@@ -1,0 +1,79 @@
+/* nv-visuals: tables, legends and diagram figures for transcribed notes.
+   Palette = openai-architecture-diagram tints (pale fill + darker line of the same hue).
+   One tint = one category inside a table; the legend above the table names each category. */
+:root {
+  --nv-ink: #111111; --nv-muted: #666666; --nv-rule: #d9d9d9; --nv-head: #f6f6f6;
+  --nv-gray-f: #ececec;   --nv-gray-l: #4d4d4d;
+  --nv-blue-f: #dbe7fa;   --nv-blue-l: #3f63a8;
+  --nv-green-f: #dcefd0;  --nv-green-l: #4f8a30;
+  --nv-red-f: #f8ddd6;    --nv-red-l: #a4462f;
+  --nv-violet-f: #e5dcf7; --nv-violet-l: #5f47a0;
+  --nv-rose-f: #f9e2ec;   --nv-rose-l: #a85070;
+  --nv-amber-f: #fbeacb;  --nv-amber-l: #9a6a15;
+  --nv-teal-f: #d7efea;   --nv-teal-l: #25705f;
+}
+/* ---- Table: white card, ink outline, rounded, hairline grid (like the diagram cards) ---- */
+table.nv-table {
+  width: auto; min-width: 55%; margin: 0.4rem auto 1.4rem;
+  border-collapse: separate !important; border-spacing: 0;
+  border: 0.8px solid var(--nv-ink); border-radius: 10px; overflow: hidden;
+  font-size: 0.92em; color: var(--nv-ink); background: #fff;
+  font-variant-numeric: tabular-nums;
+}
+table.nv-table th, table.nv-table td {
+  padding: 0.5em 0.9em; text-align: center; vertical-align: middle;
+  border: 0 !important; border-right: 1px solid var(--nv-rule) !important;
+  border-bottom: 1px solid var(--nv-rule) !important; box-shadow: none !important;
+}
+table.nv-table tr > :last-child { border-right: 0 !important; }
+table.nv-table tbody tr:last-child > * { border-bottom: 0 !important; }
+/* header row(s) and row headers share one treatment: semibold on a light neutral ground */
+table.nv-table thead th {
+  background: var(--nv-head) !important; font-weight: 600; color: #222;
+  border-bottom: 1px solid #bdbdbd !important;
+}
+table.nv-table tbody th, table.nv-table tbody td[data-quarto-table-cell-role="th"] {
+  font-weight: 600; background: var(--nv-head); color: #222; white-space: nowrap;
+}
+table.nv-table td { min-width: 5.5em; }
+/* legend sits on the table's own axis, close above it */
+.nv-legend { margin: 0.6rem 0 0.35rem !important; }
+table.nv-table .nv-strong { font-weight: 700; }
+
+/* ---- Tinted cells: pale fill only, text in the tint's dark line colour (one signal, not two) ---- */
+table.nv-table .nv-gray   { background: var(--nv-gray-f) !important;   color: #2b2b2b; }
+table.nv-table .nv-blue   { background: var(--nv-blue-f) !important;   color: #2c4a82; }
+table.nv-table .nv-green  { background: var(--nv-green-f) !important;  color: #3a6a22; }
+table.nv-table .nv-red    { background: var(--nv-red-f) !important;    color: #8a3622; }
+table.nv-table .nv-violet { background: var(--nv-violet-f) !important; color: #4b3782; }
+table.nv-table .nv-rose   { background: var(--nv-rose-f) !important;   color: #8a3e5a; }
+table.nv-table .nv-amber  { background: var(--nv-amber-f) !important;  color: #7a530f; }
+table.nv-table .nv-teal   { background: var(--nv-teal-f) !important;   color: #1d5a4c; }
+
+/* ---- Legend pills above a table (same pill as the diagram kit: radius 50%, 0.6pt line) ---- */
+.nv-legend { text-align: center; margin: 1rem 0 0.2rem; line-height: 2; }
+.nv-pill {
+  display: inline-block; padding: 0.05em 0.75em; margin: 0 0.2em;
+  border-radius: 999px; border: 0.6px solid var(--nv-gray-l);
+  font-size: 0.76em; color: var(--nv-ink); background: var(--nv-gray-f);
+}
+.nv-pill.nv-blue   { background: var(--nv-blue-f);   border-color: var(--nv-blue-l); }
+.nv-pill.nv-green  { background: var(--nv-green-f);  border-color: var(--nv-green-l); }
+.nv-pill.nv-red    { background: var(--nv-red-f);    border-color: var(--nv-red-l); }
+.nv-pill.nv-violet { background: var(--nv-violet-f); border-color: var(--nv-violet-l); }
+.nv-pill.nv-rose   { background: var(--nv-rose-f);   border-color: var(--nv-rose-l); }
+.nv-pill.nv-amber  { background: var(--nv-amber-f);  border-color: var(--nv-amber-l); }
+.nv-pill.nv-teal   { background: var(--nv-teal-f);   border-color: var(--nv-teal-l); }
+
+/* ---- Notes written beside / under a table ---- */
+.nv-notes { text-align: center; color: #333; font-size: 0.88em; margin: -0.9rem 0 1rem; }
+
+/* ---- Small tables drawn side by side stay side by side ---- */
+.nv-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1rem; align-items: flex-start; }
+.nv-row table.nv-table, .nv-small table.nv-table { min-width: 0; margin: 0.2rem auto; font-size: 0.85em; }
+.nv-row .nv-caption, .nv-small .nv-caption { margin: 0.25rem 0 0.6rem; }
+.nv-row > .nv-small { flex: 0 0 auto; }
+
+/* ---- Captions and diagram figures ---- */
+.nv-caption { text-align: center; color: var(--nv-muted); font-size: 0.85em; margin: -0.8rem 0 1.4rem; }
+img.nv-diagram, .nv-diagram img { max-width: 100%; height: auto; }
