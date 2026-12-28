@@ -1,10 +1,10 @@
 ---
 name: revisit
 description: >-
-  Export a Cursor chat (current or any other) to /tmp as user+assistant
-  turns only, then force-read the entire export. Use when the user says
-  revisit, /revisit, export this chat, re-read the last N turns, or asks
-  the agent to reload conversation history from Cursor's JSONL transcripts.
+  Export a Cursor or Antigravity chat (current or any other) to /tmp as
+  user+assistant turns only, then force-read the entire export. Use when the
+  user says revisit, /revisit, export this chat, re-read the last N turns, or
+  asks the agent to reload conversation history from JSONL transcripts.
 disable-model-invocation: true
 ---
 
@@ -144,16 +144,33 @@ python3 .cursor/skills/revisit/scripts/export_chat.py --turns 25
 
 `--list` scans every `~/.cursor/projects/*/agent-transcripts/` folder, so chats from other windows and other workspaces show up. `--name` matches the sidebar title from Cursor's `composerHeaders` table.
 
+## Exporting in Antigravity
+
+For Antigravity chats (CLI or app), run `scripts/export_antigravity_chat.py` instead of `export_chat.py`. It reads `~/.gemini/antigravity-cli/brain/<chat-id>/.system_generated/logs/transcript_full.jsonl` (falling back to `transcript.jsonl` and `~/.gemini/antigravity/brain/`), auto-detects the running chat via `$ANTIGRAVITY_CONVERSATION_ID`, and writes `/tmp/antigravity-revisit/<chat-id>/conversation.md` + `meta.json` with the exact same delimiters.
+
+```bash
+python3 .cursor/skills/revisit/scripts/export_antigravity_chat.py --turns 0
+python3 .cursor/skills/revisit/scripts/export_antigravity_chat.py --turns 25
+python3 .cursor/skills/revisit/scripts/export_antigravity_chat.py --list
+python3 .cursor/skills/revisit/scripts/export_antigravity_chat.py --chat-id <UUID> --turns 25
+python3 .cursor/skills/revisit/scripts/export_antigravity_chat.py --name "substring" --turns 10
+```
+
+Only `USER_INPUT` (`<USER_REQUEST>` body, `USER_EXPLICIT` by default) and `PLANNER_RESPONSE` visible `content` are kept. Tool calls, tool results (`GENERIC`), `thinking`, `SYSTEM_MESSAGE`, and `CHECKPOINT` records are dropped.
+
+The exact same **Full-read mandate** applies: read `EXPORT_PATH` end to end, sequentially, 1000 lines per call (fallback 500 if 1000 fails), until `offset > LINE_COUNT`.
+
 ## Verification
 
 After export, before reading:
 
 - `TURN_COUNT` matches the requested N (or all turns if the chat is shorter)
 - `conversation.md` has `TURN k / n` banners and `USER` / `ASSISTANT` delimiters
-- The file does not contain `"type": "tool_use"`
-- `SOURCE` is a real `.jsonl` under `~/.cursor/projects/`
+- The file does not contain `"type": "tool_use"` (Cursor) or tool-call JSON payloads
+- `SOURCE` is a real `.jsonl` under `~/.cursor/projects/` (Cursor) or `~/.gemini/antigravity*/brain/` (Antigravity)
 
 ## Files
 
-- `scripts/export_chat.py` — run this; stdlib only
-- [reference.md](reference.md) — JSONL layout, AgentStores, composerHeaders, flush lag
+- `scripts/export_chat.py` — Cursor exporter; stdlib only
+- `scripts/export_antigravity_chat.py` — Antigravity exporter; stdlib only
+- [reference.md](reference.md) — JSONL layouts, AgentStores, composerHeaders, flush lag

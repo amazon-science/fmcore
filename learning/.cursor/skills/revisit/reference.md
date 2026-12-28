@@ -112,3 +112,29 @@ END TURN k / n
 ```
 
 `meta.json` has `chat_id`, `name`, `source`, `export_path`, `turns_in_transcript`, `turns_exported`, `line_count`.
+
+## Antigravity chat storage (`export_antigravity_chat.py`)
+
+Antigravity writes per-conversation JSONL logs under:
+
+```
+~/.gemini/antigravity-cli/brain/<chat-id>/.system_generated/logs/transcript_full.jsonl
+~/.gemini/antigravity-cli/brain/<chat-id>/.system_generated/logs/transcript.jsonl
+```
+
+(The exporter also checks `~/.gemini/antigravity/brain/`.) `transcript_full.jsonl` is preferred because the compact `transcript.jsonl` can truncate long fields (`truncated_fields`).
+
+Current conversation ID is injected into shell commands via `$ANTIGRAVITY_CONVERSATION_ID`. Titles and parent/subagent relationships (`metadata.parentConversationId`) are queried from the local `ConversationService` (`GetConversation` / `ListConversations`) when `$ANTIGRAVITY_LS_ADDRESS` and `$ANTIGRAVITY_CSRF_TOKEN` are set, falling back cleanly to disk-only if unreachable.
+
+Record types:
+
+- `USER_INPUT` (`source == "USER_EXPLICIT"`): user turn; inner `<USER_REQUEST>...</USER_REQUEST>` is extracted.
+- `PLANNER_RESPONSE`: assistant turn; only non-empty `content` is kept (`thinking` and `tool_calls` are dropped). Consecutive responses between two user messages are merged.
+- `GENERIC` (tool results), `SYSTEM_MESSAGE`, `CHECKPOINT`: omitted.
+
+Default output:
+
+```
+/tmp/antigravity-revisit/<chat-id>/conversation.md
+/tmp/antigravity-revisit/<chat-id>/meta.json
+```
