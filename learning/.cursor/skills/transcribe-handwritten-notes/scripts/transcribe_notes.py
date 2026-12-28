@@ -34,10 +34,11 @@ SKILL_DIR = SCRIPT_DIR.parent  # AI-Learning-Gems/.cursor/skills/transcribe-hand
 ASSETS_DIR = SKILL_DIR / "assets"  # table CSS, diagram kit (typst), shared by every output
 # The OmniRoute credentials live next to the notes, not next to the skill.
 DEFAULT_ENV = Path(os.environ.get("TRANSCRIBE_NOTES_ENV", Path.home() / "workplace/raw-notes/.env"))
-PROMPT_VERSION = "v11"
+PROMPT_VERSION = "v13"
 
 # ---- Cropping parameters (pixels at RENDER_WIDTH; validated against manual screenshots) ----
 RENDER_WIDTH = 2048  # every page is rendered at this width (CPU only, ~1s per tall page)
+WHOLE_PAGE_MAX_ASPECT = 1.8  # standard book/letter/A4 pages stay intact as 1 image (never slice figures/tables)
 TARGET_ASPECT = 0.54  # target chunk height / width  (~1100px), matches the manual screenshots
 MIN_ASPECT = 0.32  # never cut a chunk shorter than this (~650px)
 MAX_ASPECT = 0.70  # never let a chunk grow taller than this (~1430px)
@@ -60,21 +61,28 @@ Transcribe EXACTLY what is written into Markdown with LaTeX math, and re-draw ev
 FIDELITY
 1. Transcribe verbatim: keep the author's wording, spelling, abbreviations, symbols, numbering and order.
    Do NOT summarize, paraphrase, correct, complete, reorder or explain. Never add content that is not visible.
+   Never silently "fix" an apparent typo in the printed source (e.g., if it says $A \to B$, write $A \to B$, NOT $A \leftrightarrow B$).
+   Always preserve spaces after punctuation (e.g. `n = ab. Let`, NOT `n = ab.Let`), all parentheses, and exact English words.
+   Always transcribe lead-in sentences immediately before tables/figures (e.g. "Here is the table for ...:").
 2. The slice may start or end mid-sentence, mid-list or mid-derivation. Transcribe the partial text as-is;
    do not invent the missing part and do not add "..." to mark the cut.
    If a line at the very top or bottom edge is cut so badly that it is unreadable, skip it.
 3. If a word is genuinely illegible, give your best guess followed by [?]. Omit crossed-out text.
 
 MATH
-4. Inline math: $...$ (e.g. $a_1, \dots, a_N$, $\bar{x}$, $N$).
+4. Inline math: $...$ (e.g. $a_1, \dots, a_N$, $\bar{x}$, $N$). EVERY opening `$` MUST have a matching closing `$` on the same item/line!
+   Check balanced delimiters inside every formula: every `(`, `[`, `\{` MUST have its matching closing `)`, `]`, `\}` (especially nested ones like `)}`).
+   Place closing quotation marks OUTSIDE math mode (e.g. `$x \in A$”`, NEVER `$x \in A''$`).
 5. Display math (formulas written on their own line): put $$ on its own line before and after:
 $$
 \hat{\mu} = \frac{1}{n} \sum_{i=1}^{n} x_i
 $$
    Multi-line derivations go in ONE block using \begin{aligned} ... \end{aligned} with & alignment and \\ line breaks.
 6. Never use \( \) or \[ \]. Use standard LaTeX: \frac, \sum, \prod, \int, \bar{x}, \hat{\theta}, \mathbb{E}, \mathbb{P}, \Pr,
-   \mathrm{Var}, \sigma^2, \mu, \in, \subseteq, \approx, \neq, \leq, \geq, \Rightarrow, \implies, \therefore, \sim, \overset{iid}{\sim}.
+   \mathrm{Var}, \sigma^2, \mu, \in, \notin, \subseteq, \approx, \neq, \leq, \geq, \Rightarrow, \implies, \therefore, \sim, \overset{iid}{\sim}.
+   Distinguish visually similar relation symbols exactly: e.g. `\precsim` (curved ≺ over ∼) vs `\preceq` (≺ over straight =), `\to` vs `\leftrightarrow`, `\neg`/`\lnot`, `\subseteq` vs `\subset`.
    Any single-letter variable or symbol in prose (e.g. N, n, X, x_i, theta) must be written as inline math.
+   Small stacked superscript/subscript exercise icons (such as Proof Designer's tiny roman `P` stacked over `D` beside an exercise number) MUST be transcribed consistently as `$^{\mathrm{P}}_{\mathrm{D}}$` (never `B`, never `\mathbb{P}`, never `\^`, never omitted).
 
 STRUCTURE
 7. Use # / ## / ### headings ONLY for text that is visibly a title or heading (large, boxed, or underlined line standing alone).
@@ -94,14 +102,16 @@ STRUCTURE
 
 VISUALS: classify every real visual as exactly one of TABLE, DIAGRAM or PLOT and write it as a fenced YAML spec block
 (```table / ```diagram / ```plot ... ```) on its own lines, where it appears. Inside specs, text values are short
-Markdown strings and may contain $...$ math; quote every string that contains : # $ or starts with a symbol.
+Markdown strings and may contain $...$ math; ALWAYS use single-quoted YAML strings (e.g. '$\neg P$', '$\bigcup \mathcal{F}$')
+for any value containing LaTeX backslashes so YAML preserves backslashes literally (never double-quote unescaped `\neg`, `\notin`, `\bigcup`).
 EVERY spec starts with `bbox: [left, top, right, bottom]`: where the drawing (with its labels) is in THIS image, as
 fractions of the image width/height. It is used to crop the drawing for a close-up second look.
 Tints: gray blue green red violet rose amber teal. One tint = one category within a visual; give a
 legend entry for each tint used; leave neutral cells untinted. If the author coloured/hatched cells, mirror it.
-Captions: only text the author wrote as a caption/title for the visual; otherwise omit `caption`.
+Captions: include the exact caption/label printed above or below the visual (e.g. 'Figure 2', '$A \cup B$ — Figure 3'); otherwise omit `caption`.
 
 V1. TABLE = a grid of cells (incl. confusion matrices, truth tables, value grids). Write the visible text of every cell.
+    NEVER drop any leading column (e.g. input column `P`) or any row — verify exact row and column counts match the image (e.g. an 8x8 grid has 8 rows).
 ```table
 bbox: [0.10, 0.40, 0.85, 0.62]
 caption: "Confusion matrix"            # optional, only if written or obvious
@@ -148,6 +158,18 @@ edges:
    Two separate arrows drawn in opposite directions (e.g. top arrow "Probability" A→B, bottom arrow "Statistics" B→A)
    are two edges, each with its own label; use two-way only for one line with heads at both ends.
    Edge kind: flow (main sequence, thick), link (secondary), two-way, dashed (implies / maps to), plain (no arrowhead).
+   For a directed graph **self-loop** (an arrow from a vertex back to itself), emit `{from: x, to: x, kind: link}` (optional `angle:` in degrees: 0=right, 90=up, 180=left, -90=down).
+   For **Venn diagrams** (2 or 3 overlapping or disjoint circles inside a universal box U, shaded or unshaded), use `venn:` instead of `nodes`/`groups`:
+```diagram
+bbox: [0.20, 0.10, 0.80, 0.45]
+caption: 'Figure 2'
+venn:
+  universe: 'U'
+  sets: ['A', 'B']                  # 2 or 3 set labels
+  disjoint: false                   # true for non-overlapping circles
+  shade: 'A & B'                    # boolean expr using & (and), | (or), \ (diff), ^ (symdiff), ~ (not), parens; omit if unshaded
+  label: '$A \cap B$'               # optional formula printed under the box
+```
    route: "-|" or "|-" for an L-shaped connection when nodes are not in the same row/column.
    Edge labels: 1-3 words, lowercase. Lay nodes out to mirror the drawing; avoid edges that cross.
    Nodes carry MEANING, not drawing descriptions: a stick figure, cloud or thought bubble is NOT a node titled "person"
@@ -333,12 +355,27 @@ def plan_cuts(profile: np.ndarray, width: int) -> List[Tuple[int, int, bool]]:
 
 
 def crop_pdf(pdf_path: Path, chunk_dir: Path) -> List[Chunk]:
-    """Render every page at RENDER_WIDTH px wide and save whitespace-aligned chunk PNGs."""
+    """Render every page at RENDER_WIDTH px wide; keep standard book pages whole, slice tall pages."""
     chunk_dir.mkdir(parents=True, exist_ok=True)
     chunks: List[Chunk] = []
     with pymupdf.open(pdf_path) as doc:
         for page_index, page in enumerate(doc):
             zoom = RENDER_WIDTH / page.rect.width
+            aspect = page.rect.height / page.rect.width
+            if aspect <= WHOLE_PAGE_MAX_ASPECT:
+                # Standard book / letter / A4 page: keep intact so tables/diagrams/formulas never get sliced
+                pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
+                # Skip completely blank pages (all pixels >= INK_LEVEL)
+                gray = np.frombuffer(
+                    page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), colorspace=pymupdf.csGRAY, alpha=False).samples,
+                    dtype=np.uint8,
+                )
+                if not np.any(gray < INK_LEVEL):
+                    continue
+                out = chunk_dir / f"chunk_{len(chunks) + 1:03d}.png"
+                pix.save(out)
+                chunks.append(Chunk(page=page_index, y0=0, y1=pix.height, forced=False, path=str(out)))
+                continue
             profile = ink_profile(page, zoom)
             for y0, y1, forced in plan_cuts(profile, RENDER_WIDTH):
                 chunk = Chunk(page=page_index, y0=y0, y1=y1, forced=forced)
@@ -549,7 +586,12 @@ def lint_markdown(text: str) -> List[str]:
 # sub/superscripts, "@word" a citation, "<word>" raw HTML, single newlines merge lines, and lists
 # need a blank line before them. These deterministic rewrites keep the text exactly as transcribed.
 # ---------------------------------------------------------------------------------------------
-_INLINE_MATH = re.compile(r"(?<![\\$])\$(?=[^\s$])(?:\\.|[^$\\])*?(?<=[^\s\\])\$(?!\d)")
+# Match LaTeX math starting with \, ^, _, or { even if immediately followed by a digit (e.g. $^{\mathrm{P}}_{\mathrm{D}}$4.);
+# otherwise keep the trailing (?!\d) guard so currency like "$5 ... $10" is not treated as math.
+_INLINE_MATH = re.compile(
+    r"(?<![\\$])\$(?=[\\^_{])(?:\\.|[^$\\])*?(?<=[^\s\\])\$"
+    r"|(?<![\\$])\$(?=[^\s$])(?:\\.|[^$\\])*?(?<=[^\s\\])\$(?!\d)"
+)
 _BULLET = re.compile(r"^\s*[-*+]\s+")
 _DECIMAL_ITEM = re.compile(r"^\s*\d{1,3}\.\s+")
 # markers Pandoc would turn into lists that do not keep the author's label: (a) (iv) (1) a) iv) A. 1)
@@ -625,14 +667,16 @@ def _convert_text_lines(lines: List[str]) -> List[str]:
 
 def _escape_inline(text: str) -> str:
     """Escape a one-line Markdown string (table cell, caption) for Pandoc, keeping math and **bold**."""
-    text = text.replace("\\n", "\n")  # spec "\n" (literal backslash-n) = line break inside a cell
     out, pos = [], 0
     for p in _PROTECTED.finditer(text):
         seg = text[pos:p.start()]
+        # spec "\n" (literal backslash-n) = line break ONLY outside math and not before an ASCII letter
+        seg = re.sub(r"\\n(?![A-Za-z])", "\n", seg)
         # outside math a lone backslash is a literal character ("Actual \ Predicted"), not an escape
         out += [_escape_text(re.sub(r"\\(?![\\$*_`])", r"\\\\", seg)), p.group(0)]
         pos = p.end()
-    out.append(_escape_text(re.sub(r"\\(?![\\$*_`])", r"\\\\", text[pos:])))
+    tail = re.sub(r"\\n(?![A-Za-z])", "\n", text[pos:])
+    out.append(_escape_text(re.sub(r"\\(?![\\$*_`])", r"\\\\", tail)))
     joined = "".join(out).replace("\n", "<br>")
     # a caption / note starting with "(d) ..." or "A) ..." would become an ordered list: escape the marker
     m = _FANCY_MARKER.match(joined)
@@ -793,6 +837,61 @@ def transcription_jobs(images: List[Path], title: str) -> List[dict]:
     return jobs
 
 
+MATH_REPAIR_SYSTEM = r"""You check and fix a single inline LaTeX formula from a transcription of a math page image.
+The automated check detected unbalanced delimiters (such as missing `)`, `(`, `\}`, or `\{`) in the extracted formula.
+Look closely at the image, find that exact formula, and return ONLY the corrected formula (without surrounding `$` signs and without any commentary or explanation).
+Keep every symbol identical to the image — only fix missing/extra delimiters or obvious OCR character slips inside that formula."""
+
+
+def find_unbalanced_inline_math(text: str) -> List[str]:
+    """Return inline $...$ formulas (outside visual fences and $$ blocks) with unbalanced () or \\{\\}."""
+    stripped = _SPEC_FENCE.sub("", text)
+    # Remove $$ ... $$ display blocks
+    stripped = re.sub(r"^\$\$\s*\n.*?\n\$\$\s*$", "", stripped, flags=re.DOTALL | re.MULTILINE)
+    bad: List[str] = []
+    for line in stripped.split("\n"):
+        # Only flag parens unbalanced within a single $...$ span (and exclude prose-split set builders with \mid)
+        for m in re.finditer(r"(?<![\\$])\$([^$\n]+?)\$", line):
+            s = m.group(1).strip()
+            p_diff = s.count("(") - s.count(")")
+            # Skip single-token fragments like "$q\}$" that are part of prose-split set builders
+            b_diff = len(re.findall(r"\\\{", s)) - len(re.findall(r"\\\}", s))
+            if p_diff != 0:
+                bad.append(s)
+            elif b_diff != 0 and line.count(r"\{") != line.count(r"\}"):
+                bad.append(s)
+    return list(dict.fromkeys(bad))
+
+
+def repair_unbalanced_math(llm, images: List[Path], texts: List[str], cache_dir: Path, title: str) -> List[str]:
+    """Targeted vision-model repair for any inline math span with unbalanced () or \\{\\}."""
+    jobs = []
+    locs: List[Tuple[int, str]] = []
+    for ci, (img, txt) in enumerate(zip(images, texts)):
+        for bad in find_unbalanced_inline_math(txt):
+            prompt = f"This inline math formula was transcribed with unbalanced delimiters:\n{bad}\n\nReturn ONLY the exact verbatim formula as printed in the image (no $ signs, no commentary)."
+            key = _cache_key("mathfix", PROMPT_VERSION, MATH_REPAIR_SYSTEM, prompt, img.read_bytes())
+            jobs.append(dict(key=key, system=MATH_REPAIR_SYSTEM, prompt=prompt, images=[img]))
+            locs.append((ci, bad))
+    if not jobs:
+        return texts
+    results = run_parallel(llm, jobs, cache_dir, f"{title} math-repair")
+    out = list(texts)
+    for (ci, bad), raw in zip(locs, results):
+        if not raw:
+            continue
+        fixed = raw.strip().strip("$").strip()
+        if not fixed:
+            continue
+        p_ok = fixed.count("(") == fixed.count(")")
+        b_ok = len(re.findall(r"\\\{", fixed)) == len(re.findall(r"\\\}", fixed))
+        sim = difflib.SequenceMatcher(None, _squash(bad), _squash(fixed), autojunk=False).ratio()
+        if p_ok and b_ok and sim >= 0.85 and f"${bad}$" in out[ci]:
+            out[ci] = out[ci].replace(f"${bad}$", f"${fixed}$", 1)
+            print(f"[{title}] math-repair fixed unbalanced delimiters in chunk {ci + 1}", flush=True)
+    return out
+
+
 def transcribe_images(llm, images: List[Path], title: str, work_dir: Path, stitch_llm: bool,
                       originals: Optional[List[Path]] = None, visual_rounds: int = 3) -> str:
     raw = run_parallel(llm, transcription_jobs(images, title), work_dir / "cache", f"{title} chunks")
@@ -800,6 +899,7 @@ def transcribe_images(llm, images: List[Path], title: str, work_dir: Path, stitc
     if failed:
         raise RuntimeError(f"{len(failed)} chunk(s) failed to transcribe (re-run to retry): {failed}")
     texts = [clean_markdown(r) for r in raw]
+    texts = repair_unbalanced_math(llm, originals or images, texts, work_dir / "cache", title)
     if visual_rounds > 0:  # fixed multi-turn workflow per visual: crop -> redraft -> (render -> critique) x N
         texts = VL.perfect_visuals(llm, originals or images, texts, work_dir, title,
                                    run_parallel=run_parallel, cache_key=_cache_key,

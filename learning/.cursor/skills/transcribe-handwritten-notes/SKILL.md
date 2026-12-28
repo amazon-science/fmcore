@@ -37,9 +37,9 @@ A variable set in the shell environment overrides the `.env` value. The Python e
 ## How it works
 
 1. **Pages.**
-   - **PDFs:** each page is rendered on the CPU with PyMuPDF at 2048px wide, in 4096px strips. A 6:1 page takes about 2s and under 200MB. A per-row ink profile finds the blank gaps between handwritten lines, and the page is cut about every 1100px at the emptiest row of a gap (never inside a stroke). Taller gaps are preferred. If a region has no gap at all, the cut goes through ink with a 70px overlap and is logged as a "forced cut".
+   - **PDFs:** standard book/letter/A4 pages (`height / width <= 1.8`) are rendered intact as one 2048px-wide image so tables, figures, and formulas are never sliced. Tall tablet pages (`height / width > 1.8`) are rendered on the CPU with PyMuPDF at 2048px wide in 4096px strips and cut at blank whitespace gaps about every 1100px (with 70px overlap forced cuts if no gap exists).
    - **Photos** (`--images`): EXIF rotation is applied and pages are downscaled to 2400px on the long side.
-2. **Transcribe**, up to 10 calls in parallel through `slowburn.create_llm(limits=dict(concurrency=10))` at temperature 0, with retries. `TRANSCRIBE_SYSTEM_PROMPT` asks for verbatim Markdown + LaTeX and for every visual as a fenced YAML spec (`table`, `diagram` or `plot`).
+2. **Transcribe**, up to 10 calls in parallel through `slowburn.create_llm(limits=dict(concurrency=10))` at temperature 0, with retries. `TRANSCRIBE_SYSTEM_PROMPT` asks for verbatim Markdown + LaTeX and for every visual as a fenced YAML spec (`table`, `diagram` or `plot`). Any inline math span with unbalanced `()` or single-line `\{\}` triggers a targeted `math-repair` vision call (`repair_unbalanced_math`) to restore missing delimiters verbatim.
 3. **Perfect every visual** with a fixed multi-turn workflow (`scripts/visual_loop.py`, `--visual-rounds N`, default 3, `0` = skip). Every table, diagram and plot runs these steps in lock-step, so each step is one parallel batch of model calls:
    1. **Crop.** The visual's `bbox` (which every spec carries) is cut from the full-resolution page. This is the reference sketch.
    2. **Redraft** (model). The close-up sketch and the first-draft spec go in; a corrected spec comes out (`REDRAFT_SYSTEM` plus a per-kind checklist).
@@ -89,7 +89,9 @@ Helpers in `assets/nv-diagram.typ` (`nv-node`, `nv-edge`, `nv-group`, `nv-group-
   - Diamonds, hexagons and cylinders become cards, because they crowd text and hide arrow tips.
 - **Edges:** right angles or straight lines only.
   - `flow` is the thick 2.4pt main sequence (`mark-scale` 40%). `link` / `two-way` / `dashed` / `plain` are thin 0.9pt.
-  - Labels are short, lowercase and muted, set beside the line. A→B plus B→A become two arcs, each carrying its own label.
+  - Two separate arrows drawn in opposite directions (e.g. A→B and B→A) become two arcs, each carrying its own label.
+  - Self-loops (`from == to`) render as smooth circular outward arcs (`nv-loop`) placed at the midpoint of the largest angular gap between incident edges.
+  - Venn diagrams (2 or 3 overlapping or disjoint circles inside a universal box `U`, shaded or unshaded) use a `venn:` spec rendered directly to exact vector SVG via nested `<g clip-path>` masks.
 - **Groups** (sets, regions, containment): `oval` is a set (solid tint line); `box` is a region (dashed grey). Groups nest; outer ones are drawn further back, and their insets grow with depth.
   - The label is a white tab sitting on the top border, wrapping at 52mm and growing upwards.
   - Sibling sets get different tints and are moved apart so they never overlap.

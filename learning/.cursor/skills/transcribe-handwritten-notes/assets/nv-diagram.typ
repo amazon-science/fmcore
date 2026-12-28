@@ -195,6 +195,31 @@
   edge(a, b, marks.at(kind), stroke: stroke, ..extra)
 }
 
+// Smooth outward circular self-loop on a node (used when edge `from == to`).
+// `angle` points outward from the node centre (0deg=right, 90deg=up, 180deg=left, -90deg=down).
+// In Fletcher's `rel: (dx, dy)` offset coords, +x is right and +y is UP.
+#let nv-loop(a, angle: 90deg, kind: "link", label: none, r-node: 3.4mm, r-loop: 3.0mm) = {
+  let stroke = if kind == "flow" { 2.4pt + flow-c } else { 0.9pt + flow-c }
+  let cx = calc.cos(angle) * (r-node + r-loop)
+  let cy = calc.sin(angle) * (r-node + r-loop)
+  // 4 points around the loop circle; for chord span θ, a circular arc uses bend = θ / 2
+  let pt(a-deg) = (to: a, rel: (cx + calc.cos(a-deg) * r-loop, cy + calc.sin(a-deg) * r-loop))
+  let p0 = pt(angle + 180deg - 32deg)
+  let p1 = pt(angle + 180deg - 130deg)
+  let p2 = pt(angle + 180deg + 130deg)
+  let p3 = pt(angle + 180deg + 32deg)
+  edge(p0, p1, "-", bend: 49deg, stroke: stroke)
+  edge(p1, p2, "-", bend: 50deg, stroke: stroke)
+  let extra = (:)
+  if label != none {
+    extra.insert("label", lbl(label))
+    extra.insert("label-side", right)
+    extra.insert("label-sep", 4.5pt)
+  }
+  edge(p2, p3, if kind == "plain" { "-" } else { "-|>" }, bend: 49deg, stroke: stroke,
+    mark-scale: if kind == "flow" { 40% } else { 70% }, ..extra)
+}
+
 // node-outset: arrow tips stop 2.5pt short of a border instead of touching it (checks.md:
 // "tips stay clear"). Spacing is roomier than the paper figure because labels sit beside lines.
 #let nv-diagram(..items) = diagram(spacing: (16mm, 13mm), edge-corner-radius: 4pt,

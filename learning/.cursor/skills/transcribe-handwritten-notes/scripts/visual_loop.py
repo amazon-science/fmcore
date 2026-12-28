@@ -49,7 +49,9 @@ def valid_spec(kind: str, text: str) -> bool:
         spec = V.parse_spec(text)
     except Exception:
         return False
-    need = {"table": ("rows", "header"), "diagram": ("nodes",), "plot": ("series",)}[kind]
+    if kind == "diagram" and spec.get("venn"):
+        return True
+    need = {"table": ("rows", "header"), "diagram": ("nodes", "groups"), "plot": ("series",)}[kind]
     return any(spec.get(k) for k in need)
 
 
@@ -100,7 +102,8 @@ def render_png(v: Visual, round_no: int) -> Tuple[Optional[Path], List[str]]:
         if v.kind == "diagram":
             V.compile_diagram(spec, out_dir, "render")
             png = out_dir / "render.png"
-            return png, diagram_defects(out_dir / "render.typ")
+            typ = out_dir / "render.typ"
+            return png, (diagram_defects(typ) if typ.exists() else [])
         return render_via_quarto(v, spec, out_dir)
     except Exception as e:
         return None, [f"render failed: {str(e)[:300]}"]
@@ -178,11 +181,14 @@ def render_via_quarto(v: Visual, spec: dict, out_dir: Path) -> Tuple[Optional[Pa
 # ---------------------------------------------------------------------------------------------
 KIND_CHECKS = {
     "table": """- every cell's text, in the right row and column; merged cells (colspan/rowspan) as drawn
-- header row(s) and row headers as drawn; nothing invented, nothing missing
+- header row(s) and row headers as drawn; nothing invented, nothing missing; NEVER drop a leading column (e.g. P) or a row (verify exact row count, e.g. an 8x8 grid has 8 rows)
+- keep the exact printed caption (e.g. "Figure 2") if shown above/below the table
+- use single-quoted YAML strings for any cell containing LaTeX backslashes (e.g. '$\\neg P$', '$\\bigcup \\mathcal{F}$') so backslashes stay literal
 - annotations written beside / under the table (totals, braces, formulas) kept as an extra column, row or `notes:`
 - colours: cells the author coloured or hatched use a matching tint, with a legend entry per tint""",
-    "diagram": """- every box / point / label the author drew is a node or group; nothing invented (no "icon", "person" titles)
-- every arrow: right direction, right ends, right label, right kind (main flow vs secondary vs dashed)
+    "diagram": """- for Venn diagrams (2 or 3 overlapping or disjoint circles inside a universal box U, with or without shaded regions), use the `venn:` spec (`sets`, `universe`, `shade`, `disjoint`, `label`, `caption`) instead of nodes/groups
+- every box / point / label the author drew is a node or group; nothing invented (no "icon", "person" titles)
+- every arrow: right direction, right ends, right label, right kind (main flow vs secondary vs dashed); for a self-loop (arrow from a vertex back to itself), emit `{from: id, to: id, kind: link}`
 - containment / sets / regions are `groups` (nested if drawn nested), never edges
 - a note written beside a shape with a leader line pointing at it: the note is a `text` node placed on that side
   (pos), joined to what it names by a `plain` edge; a set/region's own name is its group `label`
