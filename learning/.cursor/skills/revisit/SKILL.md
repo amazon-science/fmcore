@@ -1,7 +1,7 @@
 ---
 name: revisit
 description: >-
-  Export a Cursor or Antigravity chat (current or any other) to /tmp as
+  Export a Cursor or Antigravity chat (current or any other) to the project cache as
   user+assistant turns only, then force-read the entire export. Use when the
   user says revisit, /revisit, export this chat, re-read the last N turns, or
   asks the agent to reload conversation history from JSONL transcripts.
@@ -36,7 +36,7 @@ The read-mandate sentences again, with no ellipses, because this is the part tha
 ## What this skill does
 
 1. Find the JSONL transcript for the requested chat under `~/.cursor/projects/*/agent-transcripts/`.
-2. Run `scripts/export_chat.py` to write user+assistant turns (default last **25**) to `/tmp/cursor-revisit/<chat-id>/conversation.md`.
+2. Run `.agents/skills/chat-export/scripts/export_cursor_chat.py` to write user+assistant turns (default last **25**) to `.cache/chat-export/cursor/<chat-id>/conversation.md`.
 3. **Read that file end to end** at 1000 lines per call, falling back to 500 if 1000 fails, sequentially, until the last line.
 
 A **turn** is one user message plus the assistant reply that followed it. Consecutive assistant JSONL lines from tool-call rounds are merged into one assistant reply. `tool_use` blocks are dropped. Cursor-injected subagent follow-up bubbles are dropped unless `--keep-synthetic` is passed.
@@ -69,10 +69,10 @@ If the store path is missing, omit `--chat-id` and the script falls back to the 
 
 If the user named a different chat, use `--chat-id <uuid>` or `--name "substring"`. `--list` prints recent chats.
 
-**Step 2 — export.** From this skill directory (or via an absolute path):
+**Step 2 — export.** From the Git repository root (or via an absolute helper path):
 
 ```bash
-python3 .cursor/skills/revisit/scripts/export_chat.py --chat-id <CHAT-ID> --turns 25
+python3 .agents/skills/chat-export/scripts/export_cursor_chat.py --chat-id <CHAT-ID> --turns 25
 ```
 
 If the user said how many turns back, use that number. If they did not, use **25**. `--turns 0` exports the whole transcript.
@@ -80,8 +80,8 @@ If the user said how many turns back, use that number. If they did not, use **25
 Stdout looks like:
 
 ```
-EXPORT_PATH=/tmp/cursor-revisit/<chat-id>/conversation.md
-META_PATH=/tmp/cursor-revisit/<chat-id>/meta.json
+EXPORT_PATH=.cache/chat-export/cursor/<chat-id>/conversation.md
+META_PATH=.cache/chat-export/cursor/<chat-id>/meta.json
 LINE_COUNT=1209
 TURN_COUNT=25
 CHAT_ID=...
@@ -136,24 +136,24 @@ Forbidden:
 This must work for **any** Cursor chat, not only the running one.
 
 ```bash
-python3 .cursor/skills/revisit/scripts/export_chat.py --list
-python3 .cursor/skills/revisit/scripts/export_chat.py --chat-id <UUID> --turns 25
-python3 .cursor/skills/revisit/scripts/export_chat.py --name "IOAI-Report" --turns 10
-python3 .cursor/skills/revisit/scripts/export_chat.py --turns 25
+python3 .agents/skills/chat-export/scripts/export_cursor_chat.py --list
+python3 .agents/skills/chat-export/scripts/export_cursor_chat.py --chat-id <UUID> --turns 25
+python3 .agents/skills/chat-export/scripts/export_cursor_chat.py --name "IOAI-Report" --turns 10
+python3 .agents/skills/chat-export/scripts/export_cursor_chat.py --turns 25
 ```
 
 `--list` scans every `~/.cursor/projects/*/agent-transcripts/` folder, so chats from other windows and other workspaces show up. `--name` matches the sidebar title from Cursor's `composerHeaders` table.
 
 ## Exporting in Antigravity
 
-For Antigravity chats (CLI or app), run `scripts/export_antigravity_chat.py` instead of `export_chat.py`. It reads `~/.gemini/antigravity-cli/brain/<chat-id>/.system_generated/logs/transcript_full.jsonl` (falling back to `transcript.jsonl` and `~/.gemini/antigravity/brain/`), auto-detects the running chat via `$ANTIGRAVITY_CONVERSATION_ID`, and writes `/tmp/antigravity-revisit/<chat-id>/conversation.md` + `meta.json` with the exact same delimiters.
+For Antigravity chats (CLI or app), run `.agents/skills/chat-export/scripts/export_antigravity_chat.py` instead of `export_cursor_chat.py`. It reads `~/.gemini/antigravity-cli/brain/<chat-id>/.system_generated/logs/transcript_full.jsonl` (falling back to `transcript.jsonl` and `~/.gemini/antigravity/brain/`), auto-detects the running chat via `$ANTIGRAVITY_CONVERSATION_ID`, and writes `.cache/chat-export/antigravity/<chat-id>/conversation.md` + `meta.json` with the exact same delimiters.
 
 ```bash
-python3 .cursor/skills/revisit/scripts/export_antigravity_chat.py --turns 0
-python3 .cursor/skills/revisit/scripts/export_antigravity_chat.py --turns 25
-python3 .cursor/skills/revisit/scripts/export_antigravity_chat.py --list
-python3 .cursor/skills/revisit/scripts/export_antigravity_chat.py --chat-id <UUID> --turns 25
-python3 .cursor/skills/revisit/scripts/export_antigravity_chat.py --name "substring" --turns 10
+python3 .agents/skills/chat-export/scripts/export_antigravity_chat.py --turns 0
+python3 .agents/skills/chat-export/scripts/export_antigravity_chat.py --turns 25
+python3 .agents/skills/chat-export/scripts/export_antigravity_chat.py --list
+python3 .agents/skills/chat-export/scripts/export_antigravity_chat.py --chat-id <UUID> --turns 25
+python3 .agents/skills/chat-export/scripts/export_antigravity_chat.py --name "substring" --turns 10
 ```
 
 Only `USER_INPUT` (`<USER_REQUEST>` body, `USER_EXPLICIT` by default) and `PLANNER_RESPONSE` visible `content` are kept. Tool calls, tool results (`GENERIC`), `thinking`, `SYSTEM_MESSAGE`, and `CHECKPOINT` records are dropped.
@@ -171,6 +171,6 @@ After export, before reading:
 
 ## Files
 
-- `scripts/export_chat.py` — Cursor exporter; stdlib only
-- `scripts/export_antigravity_chat.py` — Antigravity exporter; stdlib only
+- `.agents/skills/chat-export/scripts/export_cursor_chat.py` — Cursor exporter; stdlib only
+- `.agents/skills/chat-export/scripts/export_antigravity_chat.py` — Antigravity exporter; stdlib only
 - [reference.md](reference.md) — JSONL layouts, AgentStores, composerHeaders, flush lag

@@ -45,6 +45,7 @@ from mcp.shared.auth import (
     OAuthToken,
 )
 
+REPO_ROOT = Path(__file__).resolve().parents[4]
 SERVER_URL = "https://mcp.notion.com/mcp"
 CONFIG_DIR = Path.home() / ".config" / "notion-mcp-export"
 CALLBACK_PORT = 53682
@@ -397,14 +398,15 @@ def print_summary(records: list[dict]) -> None:
     types = Counter(r["type"] for r in records)
     agent = [r for r in records if r["type"] == "agent.message"]
     print("\n=== EXPORT SUMMARY ===")
-    print(f"events: {len(records)}  (seq {records[0]['seq']}..{records[-1]['seq']})")
+    print(f"events: {len(records)}")
+    if records:
+        print(f"sequence range: {records[0]['seq']}..{records[-1]['seq']}")
     print(f"user.message: {types['user.message']}  agent.message: {types['agent.message']}")
     print(f"tool events: {types['agent.tool_use'] + types['agent.tool_result']}")
     print(f"read errors: {sum('[EXPORT ERROR]' in r['body'] for r in records)}")
     print(f"offloaded tool results (preview only): "
           f"{sum('Offloaded tool result' in r['body'] for r in records)}")
-    if agent:
-        print(f"last agent message tail: {agent[-1]['body'][-100:]!r}")
+
 
 
 async def cmd_find(question: str, lookback: str | None) -> None:
@@ -490,7 +492,7 @@ def main() -> None:
         _run(cmd_call(a.name, a.args))
     else:
         sid = a.session_url.rstrip("/").split("/")[-1]
-        out = a.out or Path.home() / "notion-exports" / sid  # outside any repo by default
+        out = a.out or REPO_ROOT / ".cache" / "chat-export" / "notion" / sid
         _run(cmd_export(a.session_url, out, full=True))
 
 

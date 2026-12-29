@@ -9,9 +9,9 @@ Reads JSONL transcripts Antigravity writes to:
 A turn is one USER_INPUT message plus the PLANNER_RESPONSE text that followed
 it. Tool calls, tool outputs, thinking blocks, system messages, and checkpoints
 are omitted. Default export is the last 25 turns to
-/tmp/antigravity-revisit/<chat-id>/conversation.md.
+.cache/chat-export/antigravity/<chat-id>/conversation.md.
 
-Stdlib only. See SKILL.md and reference.md in this skill for details.
+Stdlib only. See the chat-export skill for storage and session selection.
 """
 
 from __future__ import annotations
@@ -32,7 +32,8 @@ BRAIN_ROOTS = (
     HOME / ".gemini" / "antigravity-cli" / "brain",
     HOME / ".gemini" / "antigravity" / "brain",
 )
-DEFAULT_OUT_ROOT = Path("/tmp") / "antigravity-revisit"
+REPO_ROOT = Path(__file__).resolve().parents[4]
+DEFAULT_OUT_ROOT = REPO_ROOT / ".cache" / "chat-export" / "antigravity"
 
 USER_REQUEST_RE = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.DOTALL)
 ADDITIONAL_METADATA_RE = re.compile(
@@ -405,7 +406,7 @@ def write_export(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "Export an Antigravity chat to /tmp as user+assistant turns only. "
+            "Export an Antigravity chat to the project cache as user+assistant turns only. "
             "One user+assistant pair is one turn. Tool calls are omitted."
         )
     )
@@ -429,7 +430,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--out",
         default=None,
-        help="Output directory. Default: /tmp/antigravity-revisit/<chat-id>/",
+        help="Output directory. Default: .cache/chat-export/antigravity/<chat-id>/",
     )
     parser.add_argument(
         "--list",

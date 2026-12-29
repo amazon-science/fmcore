@@ -1,6 +1,6 @@
 # Cursor chat storage (revisit)
 
-Where Cursor actually keeps chats, and what `export_chat.py` reads.
+Where Cursor actually keeps chats, and what `export_cursor_chat.py` reads.
 
 ## Primary source: agent-transcripts JSONL
 
@@ -76,15 +76,15 @@ Workspace `state.vscdb` files under `User/workspaceStorage/<hash>/` also have `c
 
 `cursorDiskKV` in the same global `state.vscdb` stores composer bubbles as keys like `bubbleId:<chat-id>:<bubble-id>`. There are millions of rows. Prefix scans are too slow to use in this skill. The JSONL transcripts are the live agent conversation and are the source of truth.
 
-Do not query `cursorDiskKV` from `export_chat.py`.
+Do not query `cursorDiskKV` from `export_cursor_chat.py`.
 
 ## Export layout
 
 Default output:
 
 ```
-/tmp/cursor-revisit/<chat-id>/conversation.md
-/tmp/cursor-revisit/<chat-id>/meta.json
+.cache/chat-export/cursor/<chat-id>/conversation.md
+.cache/chat-export/cursor/<chat-id>/meta.json
 ```
 
 `conversation.md` delimiters:
@@ -135,6 +135,6 @@ Record types:
 Default output:
 
 ```
-/tmp/antigravity-revisit/<chat-id>/conversation.md
-/tmp/antigravity-revisit/<chat-id>/meta.json
+.cache/chat-export/antigravity/<chat-id>/conversation.md
+.cache/chat-export/antigravity/<chat-id>/meta.json
 ```

@@ -1,5 +1,5 @@
 ---
-description: Export a Cursor chat to /tmp (user+assistant turns only) and force-read every line. Optional number after the command is how many turns back (default 25).
+description: Export a Cursor chat to the project cache (user+assistant turns only) and force-read every line. Optional number after the command is how many turns back (default 25).
 ---
 
 # Revisit

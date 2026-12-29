@@ -7,9 +7,9 @@ Reads JSONL transcripts Cursor writes to:
 
 A turn is one user message plus the assistant text that followed it.
 tool_use blocks are omitted. Default export is the last 25 turns to
-/tmp/cursor-revisit/<chat-id>/conversation.md.
+.cache/chat-export/cursor/<chat-id>/conversation.md.
 
-See reference.md in this skill for storage details.
+See the chat-export skill for storage and session selection.
 """
 
 from __future__ import annotations
@@ -31,7 +31,8 @@ AGENT_STORES = (
 COMPOSER_DB = (
     HOME / "Library" / "Application Support" / "Cursor" / "User" / "globalStorage" / "state.vscdb"
 )
-DEFAULT_OUT_ROOT = Path("/tmp") / "cursor-revisit"
+REPO_ROOT = Path(__file__).resolve().parents[4]
+DEFAULT_OUT_ROOT = REPO_ROOT / ".cache" / "chat-export" / "cursor"
 
 USER_QUERY_RE = re.compile(r"<user_query>\s*(.*?)\s*</user_query>", re.DOTALL)
 TIMESTAMP_RE = re.compile(r"<timestamp>\s*(.*?)\s*</timestamp>")
@@ -408,7 +409,7 @@ def write_export(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "Export a Cursor chat to /tmp as user+assistant turns only. "
+            "Export a Cursor chat to the project cache as user+assistant turns only. "
             "One user+assistant pair is one turn. Tool calls are omitted."
         )
     )
@@ -432,7 +433,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--out",
         default=None,
-        help="Output directory. Default: /tmp/cursor-revisit/<chat-id>/",
+        help="Output directory. Default: .cache/chat-export/cursor/<chat-id>/",
     )
     parser.add_argument(
         "--list",
