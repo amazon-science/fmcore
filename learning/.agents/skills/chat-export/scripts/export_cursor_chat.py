@@ -6,7 +6,7 @@ Reads JSONL transcripts Cursor writes to:
     ~/.cursor/projects/<slug>/agent-transcripts/<chat-id>/<chat-id>.jsonl
 
 A turn is one user message plus the assistant text that followed it.
-tool_use blocks are omitted. Default export is the last 25 turns to
+tool_use blocks are omitted. Default export is the last 30 turns to
 .cache/chat-export/cursor/<chat-id>/conversation.md.
 
 See the chat-export skill for storage and session selection.
@@ -22,7 +22,11 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-DEFAULT_TURNS = 25
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from chat_turns import native_turns, read_chat, save_archive
+
+DEFAULT_TURNS = 30
 HOME = Path.home()
 PROJECTS_ROOT = HOME / ".cursor" / "projects"
 AGENT_STORES = (
@@ -220,7 +224,7 @@ def find_chat_id_by_name(query: str) -> str:
     return matches[0][0]
 
 
-def parse_turns(transcript: Path, keep_synthetic: bool = False) -> list[dict]:
+def parse_turns(transcript: Path, keep_synthetic: bool = False, warnings: list[str] | None = None) -> list[dict]:
     """Group JSONL records into user+assistant turns.
 
     Consecutive assistant JSONL lines (tool-call rounds) merge into one
@@ -236,8 +240,12 @@ def parse_turns(transcript: Path, keep_synthetic: bool = False) -> list[dict]:
                 continue
             try:
                 record = json.loads(line)
-            except json.JSONDecodeError:
+                if not isinstance(record, dict):
+                    raise ValueError("Transcript record is not an object")
+            except ValueError:
                 eprint(f"Skipping malformed JSONL line {line_no} in {transcript}")
+                if warnings is not None:
+                    warnings.append(f"Unparseable source line {line_no}; export is partial.")
                 continue
             role = record.get("role")
             if role == "user":
@@ -296,7 +304,7 @@ def render_markdown(
         f"- exported_at: {now}",
         f"- tool_calls: omitted (text-only)",
         "",
-        "One turn = one user message + the assistant reply that followed it.",
+        "One turn = one user prompt plus all assistant responses until the next user prompt.",
         "Delimiters wrap every turn and sit between USER and ASSISTANT.",
         "",
     ]
@@ -378,7 +386,8 @@ def write_export(
             "Looked under ~/.cursor/projects/*/agent-transcripts/"
         )
     header = load_composer_header(chat_id)
-    turns, skipped = parse_turns(transcript, keep_synthetic=keep_synthetic)
+    warnings = []
+    turns, skipped = parse_turns(transcript, keep_synthetic=keep_synthetic, warnings=warnings)
     exported = select_turns(turns, turns_n)
     markdown = render_markdown(
         chat_id=chat_id,
@@ -394,6 +403,7 @@ def write_export(
     dest.write_text(markdown, encoding="utf-8")
     meta = {
         "chat_id": chat_id,
+        "warnings": warnings,
         "name": header.get("name"),
         "source": str(transcript),
         "export_path": str(dest),
@@ -403,6 +413,7 @@ def write_export(
         "synthetic_user_turns_skipped": skipped,
     }
     (dest_dir / "meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    save_archive(dest, native_turns(turns), meta)
     return dest
 
 
@@ -410,7 +421,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Export a Cursor chat to the project cache as user+assistant turns only. "
-            "One user+assistant pair is one turn. Tool calls are omitted."
+            "A turn includes one user prompt and all following assistant responses until the next user prompt. Tool calls are omitted."
         )
     )
     parser.add_argument(
@@ -451,11 +462,14 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Keep Cursor-injected user bubbles (subagent follow-up prompts).",
     )
+    parser.add_argument("--no-read", action="store_true", help="Save the export and print metadata only.")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.turns < 0:
+        raise SystemExit("--turns must be nonnegative; 0 means all turns.")
     if args.list:
         return list_chats(limit=args.list_limit)
     if args.chat_id and args.name:
@@ -476,6 +490,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     meta_path = dest.parent / "meta.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    print("STATUS=" + ("partial" if meta.get("warnings") else "complete for the stored snapshot"))
     print(f"EXPORT_PATH={dest}")
     print(f"META_PATH={meta_path}")
     print(f"LINE_COUNT={meta['line_count']}")
@@ -483,7 +498,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"CHAT_ID={chat_id}")
     print(f"CHAT_NAME={meta.get('name') or ''}")
     print(f"SOURCE={meta.get('source')}")
-    return 0
+    if not args.no_read:
+        read_chat(dest, args.turns)
+    return 2 if meta.get("warnings") else 0
 
 
 if __name__ == "__main__":

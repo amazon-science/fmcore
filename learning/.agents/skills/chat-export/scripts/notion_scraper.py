@@ -454,9 +454,11 @@ def _app_row_nodes(row: Tag) -> list[Tag]:
     return nodes
 
 
-def _format_messages(messages: list[dict]) -> str:
+def _format_messages(messages: list[dict], records: list[dict] | None = None) -> str:
     """Render collected turns as a Markdown transcript."""
     parts: list[str] = []
+    if records is not None:
+        records.extend({**msg, "text": msg["text"].replace("****", "")} for msg in messages)
     for msg in messages:
         # Adjacent bold runs can still meet as "****" wherever a message is
         # rendered child-by-child (list items, user bubbles); collapse them.
@@ -472,7 +474,7 @@ def _format_messages(messages: list[dict]) -> str:
     return "\n\n---\n\n".join(parts) + "\n"
 
 
-def _parse_app_page(soup: BeautifulSoup) -> str:
+def _parse_app_page(soup: BeautifulSoup, records: list[dict] | None = None) -> str:
     """Parse a saved Notion app page into a Markdown transcript."""
     rows = soup.find_all(attrs={"data-agent-service-find-row": True})
     messages: list[dict] = []
@@ -509,10 +511,10 @@ def _parse_app_page(soup: BeautifulSoup) -> str:
         if body:
             messages.append({"role": "assistant", "text": body})
 
-    return _format_messages(messages)
+    return _format_messages(messages, records)
 
 
-def parse_notion_chat(html: str) -> str:
+def parse_notion_chat(html: str, records: list[dict] | None = None) -> str:
     """Parse Notion AI chat HTML and return a Markdown transcript."""
     soup = BeautifulSoup(html, "html.parser")
 
@@ -520,7 +522,7 @@ def parse_notion_chat(html: str) -> str:
     # expose one data-agent-service-find-row per turn instead.
     if not soup.find_all(attrs={"data-agent-chat-user-step-id": True}) and \
             soup.find(attrs={"data-agent-service-find-row": True}):
-        return _parse_app_page(soup)
+        return _parse_app_page(soup, records)
 
     messages: list[dict] = []
 
@@ -546,13 +548,10 @@ def parse_notion_chat(html: str) -> str:
     # otherwise fall back to the order they appear in the combined list.
     # BeautifulSoup with html.parser doesn't always set sourceline,
     # so we use a position-finding approach instead.
-    all_tags_in_order = list(soup.descendants)
+    positions = {id(tag): index for index, tag in enumerate(soup.descendants)}
 
     def _doc_position(tag: Tag) -> int:
-        try:
-            return all_tags_in_order.index(tag)
-        except ValueError:
-            return float("inf")
+        return positions.get(id(tag), float("inf"))
 
     elements.sort(key=lambda x: _doc_position(x[1]))
 
@@ -604,7 +603,7 @@ def parse_notion_chat(html: str) -> str:
                     "text": "\n\n".join(lines),
                 })
 
-    return _format_messages(messages)
+    return _format_messages(messages, records)
 
 
 # ---------------------------------------------------------------------------
@@ -634,10 +633,13 @@ def main():
         sys.exit(1)
 
     html = input_path.read_text(encoding="utf-8")
-    md = parse_notion_chat(html)
+    records = []
+    md = parse_notion_chat(html, records=records)
 
     output_path: Path = args.output or input_path.with_suffix(".md")
     output_path.write_text(md, encoding="utf-8")
+    from chat_turns import group_messages, save_archive
+    save_archive(output_path, group_messages(records), {"source": str(input_path)})
     print(f"Wrote {len(md):,} chars → {output_path}")
 
 

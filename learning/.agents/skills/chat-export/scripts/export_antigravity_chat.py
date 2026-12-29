@@ -8,7 +8,7 @@ Reads JSONL transcripts Antigravity writes to:
 
 A turn is one USER_INPUT message plus the PLANNER_RESPONSE text that followed
 it. Tool calls, tool outputs, thinking blocks, system messages, and checkpoints
-are omitted. Default export is the last 25 turns to
+are omitted. Default export is the last 30 turns to
 .cache/chat-export/antigravity/<chat-id>/conversation.md.
 
 Stdlib only. See the chat-export skill for storage and session selection.
@@ -26,7 +26,11 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-DEFAULT_TURNS = 25
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+from chat_turns import native_turns, read_chat, save_archive
+
+DEFAULT_TURNS = 30
 HOME = Path.home()
 BRAIN_ROOTS = (
     HOME / ".gemini" / "antigravity-cli" / "brain",
@@ -208,7 +212,7 @@ def extract_user_text(raw: str) -> str:
     return cleaned or raw.strip()
 
 
-def parse_turns(transcript: Path, keep_synthetic: bool = False) -> tuple[list[dict], int]:
+def parse_turns(transcript: Path, keep_synthetic: bool = False, warnings: list[str] | None = None) -> tuple[list[dict], int]:
     """Group Antigravity JSONL records into user+assistant turns.
 
     Consecutive PLANNER_RESPONSE records with non-empty content between two
@@ -225,8 +229,12 @@ def parse_turns(transcript: Path, keep_synthetic: bool = False) -> tuple[list[di
                 continue
             try:
                 record = json.loads(line)
-            except json.JSONDecodeError:
+                if not isinstance(record, dict):
+                    raise ValueError("Transcript record is not an object")
+            except ValueError:
                 eprint(f"Skipping malformed JSONL line {line_no} in {transcript}")
+                if warnings is not None:
+                    warnings.append(f"Unparseable source line {line_no}; export is partial.")
                 continue
             rec_type = record.get("type")
             if rec_type == "USER_INPUT":
@@ -283,7 +291,7 @@ def render_markdown(
         f"- exported_at: {now}",
         "- tool_calls: omitted (text-only; thinking/tool outputs/system messages omitted)",
         "",
-        "One turn = one user message + the assistant reply that followed it.",
+        "One turn = one user prompt plus all assistant responses until the next user prompt.",
         "Delimiters wrap every turn and sit between USER and ASSISTANT.",
         "",
     ]
@@ -375,7 +383,8 @@ def write_export(
         )
     meta_api = get_conversation_meta(chat_id)
     title = conversation_title(meta_api)
-    turns, skipped = parse_turns(transcript, keep_synthetic=keep_synthetic)
+    warnings = []
+    turns, skipped = parse_turns(transcript, keep_synthetic=keep_synthetic, warnings=warnings)
     exported = select_turns(turns, turns_n)
     markdown = render_markdown(
         chat_id=chat_id,
@@ -391,6 +400,7 @@ def write_export(
     dest.write_text(markdown, encoding="utf-8")
     meta = {
         "chat_id": chat_id,
+        "warnings": warnings,
         "name": title or None,
         "source": str(transcript),
         "export_path": str(dest),
@@ -400,6 +410,7 @@ def write_export(
         "synthetic_user_turns_skipped": skipped,
     }
     (dest_dir / "meta.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    save_archive(dest, native_turns(turns), meta)
     return dest
 
 
@@ -407,7 +418,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Export an Antigravity chat to the project cache as user+assistant turns only. "
-            "One user+assistant pair is one turn. Tool calls are omitted."
+            "A turn includes one user prompt and all following assistant responses until the next user prompt. Tool calls are omitted."
         )
     )
     parser.add_argument(
@@ -458,11 +469,14 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Prefer transcript.jsonl instead of transcript_full.jsonl.",
     )
+    parser.add_argument("--no-read", action="store_true", help="Save the export and print metadata only.")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.turns < 0:
+        raise SystemExit("--turns must be nonnegative; 0 means all turns.")
     if args.list:
         return list_chats(
             limit=args.list_limit,
@@ -488,6 +502,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     meta_path = dest.parent / "meta.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    print("STATUS=" + ("partial" if meta.get("warnings") else "complete for the stored snapshot"))
     print(f"EXPORT_PATH={dest}")
     print(f"META_PATH={meta_path}")
     print(f"LINE_COUNT={meta['line_count']}")
@@ -495,7 +510,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"CHAT_ID={chat_id}")
     print(f"CHAT_NAME={meta.get('name') or ''}")
     print(f"SOURCE={meta.get('source')}")
-    return 0
+    if not args.no_read:
+        read_chat(dest, args.turns)
+    return 2 if meta.get("warnings") else 0
 
 
 if __name__ == "__main__":

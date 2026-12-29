@@ -73,5 +73,25 @@ class ExporterTests(unittest.TestCase):
             self.assertNotIn('HIDDEN_CONTEXT', text)
 
 
+    def test_native_readers_use_the_same_30_turn_default(self):
+        self.assertEqual(cursor.build_parser().parse_args([]).turns, 30)
+        self.assertEqual(antigravity.build_parser().parse_args([]).turns, 30)
+
+    def test_native_exports_keep_earlier_turns_in_the_structured_archive(self):
+        from chat_turns import load_chat
+        with tempfile.TemporaryDirectory(dir=TEST_CACHE) as directory:
+            transcript = Path(directory) / 'fixture.jsonl'
+            rows = [{'role': role, 'message': {'content': text}} for role, text in
+                    [('user', 'Q1'), ('assistant', 'Commentary'), ('assistant', 'Final'), ('user', 'Q2')]]
+            transcript.write_text(''.join(json.dumps(row) + '\n' for row in rows) + '{unfinished')
+            with patch.object(cursor, 'find_transcript', return_value=transcript), \
+                 patch.object(cursor, 'load_composer_header', return_value={}):
+                out = cursor.write_export(chat_id=SID, turns_n=1, out_dir=Path(directory) / 'out', keep_synthetic=False)
+            turns, info = load_chat(out)
+            self.assertEqual(len(turns), 2)
+            self.assertEqual(turns[0]['messages'][1]['text'], 'Commentary\n\nFinal')
+            self.assertTrue(info['warnings'])
+
+
 if __name__ == '__main__':
     unittest.main()

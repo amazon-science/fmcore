@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export a Codex session and provide commands to read the full export."""
+"""Export and read the last N turns across Codex continuations; default N=30."""
 
 from __future__ import annotations
 
@@ -100,8 +100,8 @@ def find_transcript(home: Path, sid: str) -> Path:
     return paths[0]
 
 
-def load_rows(path: Path):
-    snapshot = path.read_bytes()
+def load_rows(path: Path, snapshot: bytes | None = None):
+    snapshot = path.read_bytes() if snapshot is None else snapshot
     rows = []
     warnings = []
     for number, raw in enumerate(snapshot.splitlines(), 1):
@@ -145,6 +145,9 @@ def blocks_text(content) -> str:
             if not isinstance(image, str) or image.startswith("data:"):
                 image = "image bytes omitted"
             parts.append(f"[Image reference: {image}]")
+        elif block.get("type") in {"input_file", "file", "file_reference"}:
+            reference = block.get("file_url") or block.get("path") or block.get("filename") or block.get("file_id")
+            parts.append(f"[File reference: {reference or 'attached file; embedded bytes omitted'}]")
     return "\n".join(parts)
 
 
@@ -472,7 +475,7 @@ def parser():
     result.add_argument("--session-id", help="Explicitly choose a different session ID.")
     result.add_argument("--transcript", type=Path, help="Explicitly choose a transcript file.")
     result.add_argument("--codex-home", type=Path, default=codex_home())
-    result.add_argument("--most-recent", type=int, metavar="N")
+    result.add_argument("--turns", "--most-recent", dest="most_recent", type=int, default=30, metavar="N", help="User prompts plus all intervening assistant responses; default 30, 0 means all.")
     result.add_argument("--start-from", metavar="DATE", help="Naive ISO dates are interpreted as UTC.")
     result.add_argument("--tools", action="store_true")
     result.add_argument("--thinking", action="store_true", help="Include stored reasoning summaries only.")
@@ -480,91 +483,20 @@ def parser():
     result.add_argument("--max-tool-chars", type=int, default=2000, help="Per tool record; 0 means unlimited.")
     result.add_argument("--out", type=Path)
     result.add_argument("--list", action="store_true")
-    result.add_argument("--read-export", type=Path, help="Read a page of an existing export without re-exporting.")
-    result.add_argument("--page", type=int, help="Page number for --read-export, starting at 1.")
+    result.add_argument("--read-export", type=Path, help="Read selected turns from an existing export without re-exporting.")
+    result.add_argument("--page", type=int, help=argparse.SUPPRESS)
+    result.add_argument("--from-turn", type=int, help="First absolute turn to read, inclusive.")
+    result.add_argument("--to-turn", type=int, help="Last absolute turn to read, inclusive.")
+    result.add_argument("--no-read", action="store_true", help="Save the export and print metadata only.")
     return result
 
 
 def main(argv=None) -> int:
-    command = parser()
-    args = command.parse_args(argv)
-    if args.most_recent is not None and args.most_recent <= 0:
-        command.error("--most-recent must be a positive integer.")
-    if args.max_tool_chars < 0:
-        command.error("--max-tool-chars must be 0 or greater.")
-    if args.read_export and not args.page:
-        command.error("--read-export requires --page.")
-    if args.page and not args.read_export:
-        command.error("--page requires --read-export.")
-    try:
-        if args.read_export:
-            return read_export(args.read_export.expanduser(), args.page)
-        if args.list:
-            return list_sessions(args.codex_home.expanduser())
-        wanted = session_id(args.session_id) if not args.transcript or args.session_id else None
-        path = args.transcript.expanduser().resolve() if args.transcript else find_transcript(args.codex_home, wanted)
-        rows, warnings, digest, raw_lines = load_rows(path)
-        source_meta = metadata(rows)
-        recorded = source_meta.get("id") or source_meta.get("session_id")
-        if not recorded:
-            raise ExportError("The session_meta record has no session ID.")
-        recorded = str(uuid.UUID(recorded))
-        if wanted and wanted != recorded:
-            raise ExportError(f"Transcript belongs to {recorded}, not requested session {wanted}.")
-        entries, parse_warnings = entries_from_rows(rows)
-        warnings.extend(parse_warnings)
-        turns = segment(entries)
-        total_turns = sum(turn.index > 0 for turn in turns)
-        turns = select_turns(turns, args.most_recent, args.start_from)
-        if not turns:
-            raise ExportError("No turns matched these filters; widen or remove the filters.")
-        info = {
-            "session_id": recorded, "transcript": str(path), "sha256": digest,
-            "exported_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-            "cwd": source_meta.get("cwd"), "warnings": warnings,
-        }
-        text = render(turns, info, args)
-        if args.out:
-            destination = args.out.expanduser().resolve()
-            if destination == path:
-                raise ExportError("--out cannot overwrite the source transcript.")
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            with destination.open("x", encoding="utf-8", newline="") as stream:
-                stream.write(text)
-        else:
-            output_dir = REPO_ROOT / ".cache" / "chat-export" / "codex" / recorded
-            output_dir.mkdir(parents=True, exist_ok=True)
-            with tempfile.NamedTemporaryFile(
-                mode="w", encoding="utf-8", newline="", suffix=".md",
-                prefix=f"codex-revisit-{recorded[:8]}-", delete=False, dir=output_dir,
-            ) as stream:
-                stream.write(text)
-                destination = Path(stream.name)
-        ranges = page_ranges(text)
-        print(f"STATUS: {'partial' if warnings else 'complete for the stored snapshot'}")
-        print(f"SESSION ID: {recorded}")
-        print(f"SOURCE TRANSCRIPT: {path}")
-        print(f"OUTPUT FILE: {destination}")
-        print(f"TRANSCRIPT LINES: {raw_lines}")
-        print(f"USER TURNS IN FILE: {total_turns}")
-        print(f"USER TURNS EXPORTED: {sum(turn.index > 0 for turn in turns)}")
-        print(f"OUTPUT LINE COUNT: {len(text.splitlines())}")
-        print(f"OUTPUT CHARACTERS: {len(text)}")
-        print(f"OUTPUT SHA256: {hashlib.sha256(text.encode('utf-8')).hexdigest()}")
-        for warning in warnings:
-            print(f"WARNING: {warning}")
-        executable = shlex.quote(str(Path(__file__).resolve()))
-        target = shlex.quote(str(destination))
-        print(f"READ PLAN: {len(ranges)} sequential pages, at most {PAGE_BYTES} UTF-8 bytes per page.")
-        print("Run each command separately, in order, and read its entire output yourself.")
-        for number, (start, end) in enumerate(ranges, 1):
-            print(f"PAGE {number}: characters {start + 1}-{end}")
-            print(f"python3 {executable} --read-export {target} --page {number}")
-        print(f"Coverage: characters 1-{len(text)}. Do not stop before the final page.")
-        return 2 if warnings else 0
-    except (ExportError, OSError, ValueError) as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        return 1
+    directory = str(Path(__file__).resolve().parent)
+    if directory not in sys.path:
+        sys.path.insert(0, directory)
+    from codex_history import run
+    return run(sys.modules[__name__], argv)
 
 
 if __name__ == "__main__":

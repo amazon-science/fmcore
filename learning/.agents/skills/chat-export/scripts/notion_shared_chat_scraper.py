@@ -262,7 +262,7 @@ def _extract_assistant_blocks(child: Tag) -> list[str]:
     return lines
 
 
-def parse_shared_chat(html: str) -> str:
+def parse_shared_chat(html: str, records: list[dict] | None = None) -> str:
     """Parse Notion shared-chat HTML and return a Markdown transcript."""
     soup = BeautifulSoup(html, "html.parser")
 
@@ -280,11 +280,15 @@ def parse_shared_chat(html: str) -> str:
             text = _extract_user_text(child)
             if text.strip():
                 md_parts.append(f"# User\n\n{text}")
+                if records is not None:
+                    records.append({"role": "user", "text": text})
 
         elif _is_assistant_turn(child):
             blocks = _extract_assistant_blocks(child)
             if blocks:
                 md_parts.append(f"# Assistant\n\n" + "\n\n".join(blocks))
+                if records is not None:
+                    records.append({"role": "assistant", "text": "\n\n".join(blocks)})
 
     return "\n\n---\n\n".join(md_parts) + "\n"
 
@@ -316,10 +320,13 @@ def main():
         sys.exit(1)
 
     html = input_path.read_text(encoding="utf-8")
-    md = parse_shared_chat(html)
+    records = []
+    md = parse_shared_chat(html, records=records)
 
     output_path: Path = args.output or input_path.with_suffix(".md")
     output_path.write_text(md, encoding="utf-8")
+    from chat_turns import group_messages, save_archive
+    save_archive(output_path, group_messages(records), {"source": str(input_path)})
     print(f"Wrote {len(md):,} chars → {output_path}")
 
 

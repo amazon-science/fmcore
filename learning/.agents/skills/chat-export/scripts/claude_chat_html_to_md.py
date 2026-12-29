@@ -219,6 +219,8 @@ def main() -> int:
         return 1
     out = args.output or args.html.with_suffix(".md")
     out.write_text(to_markdown(chat), encoding="utf-8")
+    from chat_turns import group_messages, save_archive
+    save_archive(out, group_messages(chat["messages"]), {"source": str(args.html)})
     n_user = sum(m["role"] == "user" for m in chat["messages"])
     print(f"Wrote {out} ({n_user} turns, {len(chat['messages'])} messages)")
     return 0
