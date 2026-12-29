@@ -7,7 +7,7 @@ Agents maintain repository structure and migration details in
 
 ## How It Works
 
-Reusable procedures live under `.agents/skills/`. The required harnesses are Codex, Claude Code, Cursor/Grok Build, and Antigravity. Remaining Cursor procedures are being migrated.
+Reusable procedures live under `.agents/skills/`. The required harnesses are Codex, Claude Code, Cursor/Grok Build, and Antigravity. Chapter procedures, reusable guidance, and helper scripts are maintained as shared skills.
 
 **Recommended model:** Claude Opus 4.5 — works well for generating both prose and D2 diagrams.
 
@@ -117,7 +117,7 @@ cp .env.example .env
 - `OPENROUTER_API_KEY`: `.agents/skills/quarto-website/scripts/chat_server.py`
 - `TRANSCRIBE_MODEL=mistral-ocr` selects native OCR with `MISTRAL_API_KEY`. Other model values use `TRANSCRIBE_BASE_URL` and `TRANSCRIBE_API_KEY`. Both modes use `TRANSCRIBE_VERIFICATION_MODEL` and `TRANSCRIBE_FIXING_MODEL` for worker selection. Verify with `transcribe_notes.py --check-config`; never read `.env` directly.
 
-### Workspace Skills (`.agents/skills/`; remaining bundles under `.cursor/skills/`)
+### Workspace Skills (`.agents/skills/`)
 
 All skills use the single **`ai-learning-gems`** conda environment (no separate envs required):
 
@@ -126,7 +126,8 @@ All skills use the single **`ai-learning-gems`** conda environment (no separate 
 | `transcribe` | `slowburn` (in `requirements.txt`), `playwright` (via `crawl4ai-setup`), `typst`, `poppler`, `imagemagick`, `TRANSCRIBE_*` in `.env` |
 | `fletcher-diagram` | `typst` (`>= 0.15.0`) + `TYPST_PACKAGE_CACHE_PATH` (Pandoc for `.docx` export) |
 | `openai-architecture-diagram` | `typst` (`>= 0.15.0`), `imagemagick` (`magick`), `poppler` (`pdfinfo`) |
-| `revisit` | stdlib only (no extra deps) |
+| `revisit` | stdlib only; existing transcript readers belong to `chat-export` |
+| `trace-citing-papers` | stdlib only; `OPENALEX_API_KEY` for paged OpenAlex retrieval |
 | `handoff` | prompt-only (no scripts/deps) |
 | `chat-export` | Optional Notion MCP mode: `uv pip install "mcp>=2.3" keyring`; HTML converters use the existing dependencies. Claude Code JSONL support is a TODO. |
 | `web-source-fetching` | `crawl4ai`, Playwright, `beautifulsoup4`, and `markdownify` from the base setup |

@@ -1,146 +1,96 @@
 # Repository architecture
 
-AI-Learning-Gems stores reusable agent procedures as skills. Agents use those skills to research, write, edit, transcribe, and render technical material.
+AI-Learning-Gems develops technical learning material with reusable agent skills and Quarto. This document describes the active files and the remaining policy decisions. Agents maintain it and explain changes in chat.
 
 ## Required harnesses
 
-Codex, Claude Code, Cursor/Grok Build, and Antigravity are the required harnesses. Each migrated skill must have a usable entry point and working helper paths in these clients. Other harnesses receive compatibility support when their existing features permit it.
+Codex, Claude Code, Cursor/Grok Build, and Antigravity are required. Shared procedures live in `.agents/skills/<name>/SKILL.md`. Claude receives a committed relative link to each complete directory under `.claude/skills/`. The other required clients use their documented shared discovery. Grok Terminal UI can use its Claude-compatible scan or a user-configured shared path; verify the actual client separately.
 
-## Standing instructions
+Root `AGENTS.md` carries short standing instructions and skill routing. Native permission settings, hooks, MCP registrations, and any genuinely required custom-agent definitions remain client-specific. Markdown instructions do not enforce a sandbox or disable tools.
 
-Root `AGENTS.md` carries the short instructions that apply to all tasks, environment guidance, and the reading and communication rules.
-
-A skill description states its purpose, scope, and trigger phrases. The skill body supplies the procedure. Reusable guidance such as writing style and source fetching is expressed as a skill.
-
-Agents reuse documents already available in their current context. They retrieve new information when it is needed and recover missing context after compaction. Updated files can supply new information.
-
-## Skill ownership
-
-The maintained location is `.agents/skills/<name>/SKILL.md`. The directory and frontmatter use the same lowercase, hyphenated name.
-
-Each skill owns the scripts, prompts, examples, and assets it needs. A skill calls a helper through a path resolved from its skill directory. Helpers that operate on the website resolve the repository root explicitly.
-
-A helper used by multiple skills belongs to an owning skill. Its callers depend on that skill and use its maintained implementation. A confirmed shared dependency is documented before code is moved or duplicated.
-
-The target layout is:
+## Active layout
 
 ```text
 AGENTS.md
 ARCHITECTURE.md
-.agents/
-  skills/
-    textbook-chapter/
-      SKILL.md
-    research-textbook-chapter/
-      SKILL.md
-    write-textbook-chapter/
-      SKILL.md
-    edit-textbook-chapter/
-      SKILL.md
-    exercises-for-textbook-chapter/
-      SKILL.md
-    verify-textbook-chapter/
-      SKILL.md
-    write-better/
-      SKILL.md
-    web-source-fetching/
-      SKILL.md
-      scripts/
-    transcribe/
-      SKILL.md
-      scripts/
-      prompts/
-      assets/
-    chat-export/
-      SKILL.md
-      scripts/
-    quarto-website/
-      SKILL.md
-      scripts/
-    deep-factual-search/
-      SKILL.md
-      prompts/
-    revisit/
-      SKILL.md
-    fletcher-diagram/
-      SKILL.md
-    openai-architecture-diagram/
-      SKILL.md
-    trace-citing-papers/
-      SKILL.md
-    handoff/
-      SKILL.md
-    update-textbook-chapter/
-      SKILL.md
-    socratic-analysis/
-      SKILL.md
-    paper-background-research/
-      SKILL.md
-.claude/
-  skills/
-    revisit -> ../../.agents/skills/revisit
+.agents/skills/
+  chat-export/
+  deep-factual-search/
+    SKILL.md
+    prompts/research-subagent.md
+  edit-textbook-chapter/
+  exercise-syntax/
+  exercises-for-textbook-chapter/
+  fletcher-diagram/
+  handoff/
+  high-quality-blogs/
+  incremental-file-writes/
+  openai-architecture-diagram/
+  paper-background-research/
+  python-environment/
+  quarto-conventions/
+  quarto-website/
+  research-textbook-chapter/
+  revisit/
+  semantic-coloring/
+  socratic-analysis/
+  source-integrity/
+  trace-citing-papers/
+  transcribe/
+    SKILL.md
+    prompts/
+    scripts/
+    assets/
+  update-textbook-chapter/
+  visualization-standards/
+  web-source-fetching/
+  write-better/
+  write-textbook-chapter/
+.claude/skills/<name> -> ../../.agents/skills/<name>
+_quarto.yml
+_extensions/
 ```
 
-The listed directory names are migration targets. Existing skills retain their useful behavior as their procedures are consolidated.
+Each skill owns its supporting files. Helpers used by other procedures retain 1 owning skill. The 3 transcription worker prompts and the preserved PDF organization prompt belong to `transcribe`. The downloader prompt belongs to `deep-factual-search`. Textbook-specific worker instructions remain inside their owning skill body. There is no central `.agents/prompts/`, `.agents/rules/`, `.agents/references/`, or shared script hierarchy.
 
-## Skill composition
+The former Cursor commands and rules have been migrated. Rule bodies are now reusable skills or part of their owning procedure. Source management belongs to `web-source-fetching`; section-depth guidance belongs to `write-textbook-chapter`. The diagram styling/check guidance and transcript-format guidance are retained within their owning skills. The active setup has no duplicate Cursor command, rule, or skill copies.
 
-A parent skill identifies its dependency skills and their input and output files. The agent applies each dependency through native skill loading or by reading its `SKILL.md`. It reuses a dependency already present in context.
+## Composition and policy
 
-The textbook skill coordinates research, writing, editing, exercises, and final verification. Each stage defines the output and checks required before the next stage starts. Verification is a proposed separate final stage.
+Each research or textbook skill names its dependencies. Apply those skills before the relevant operation and reuse their instructions from context. Research supplies the plan and readable sources before writing; editing and exercises use the saved chapter files. The existing update procedure remains separate.
 
-Scripts perform deterministic checks. The agent evaluates explanation quality and whether evidence supports claims. A failed stage preserves useful outputs and identifies the recovery step.
+The current mainline procedures are the baseline. Non-additive local alternatives remain preserved on the preserved local branch and the backup branch. Outstanding decisions include the local writing procedure, local semantic-coloring changes, general writing-guide differences, and the alternative file-write limits. Do not silently substitute those local policies. The user's settled context-reuse, reading, output, and storage instructions override older examples in migrated text.
 
-Native executable workflows may provide additional scheduling in an individual harness. The shared procedure stays in its skill.
+A globally registered named worker is unnecessary for these procedures. Use an available native generic worker with the complete skill-owned prompt and task context. Preserve required document isolation. A shared named worker under `.agents/agents/` is only justified after multiple skills are shown to need exactly the same role.
 
-## Subagents
+## Export and context recovery
 
-The default organization uses skills and their task-specific prompts. When a skill needs delegation, it stores the complete worker prompt under its own `prompts/` directory and passes the task and required context to a native generic subagent.
+`chat-export` owns Notion export, saved Notion/ChatGPT/claude.ai HTML conversion, and existing Codex/Cursor/Antigravity transcript readers. `revisit` selects the appropriate reader and requires the main agent to read the selected export completely. Codex retains its existing whole-session default unless narrowed; Cursor and Antigravity retain 25 turns. The current manual invocation fields are preserved, with Codex policy metadata for the manual skills.
 
-Delegation can be required for private document handling or independent verification. The skill states that requirement, the worker's allowed inputs, its file ownership, and its expected output.
+Claude Code JSONL export is a TODO; it is distinct from claude.ai HTML conversion. Automatic continuation-file aggregation is also a TODO. Existing readers retain explicit selection and ambiguity checks.
 
-A reusable named worker belongs in `.agents/agents/` only after multiple skills are shown to need that same role. Its Markdown file owns the role instructions. Claude can receive a relative link in `.claude/agents/`. Codex can receive a small TOML definition through `.codex/agents/` that directs it to read the Markdown. Native fields govern client-specific models and tool permissions.
+## Transcription
 
-## Harness discovery
+Native Mistral OCR is selected only by `TRANSCRIBE_MODEL=mistral-ocr` and uses `MISTRAL_API_KEY`. Other values retain the configured vision route. Both modes preserve document privacy, processing batches, verification/fixing workers, and final merging. The main agent never inspects document content.
 
-Codex, Cursor/Grok Build's editor, and Antigravity discover project skills under `.agents/skills/`. Claude receives a relative link to each complete skill directory under `.claude/skills/`.
+The default output is a merged `.qmd`. The old PDF-to-QMD organization instructions are preserved as `transcribe/prompts/pdf-to-qmd.md` for an explicitly requested private-worker organization pass. A programmatic chapter/index output mode remains a TODO. `.env.example` contains placeholders; `.env.template` is its relative compatibility link.
 
-The Grok terminal can use Claude-compatible skill discovery through those links or a configured user skill path. The editor and terminal are verified separately when both are used.
+## Storage and website
 
-Git records relative links with mode `120000`. Skill directories retain their supporting files through the link. A Windows checkout needs working symlink support.
+Sources live in `.cache/sources/`. A local ignored `sources` symlink preserves existing chapter paths. Research-run files live in root `.deep-factual-search/<run-id>/`. Browser profiles live in `.cache/web-source-fetching/browser-profiles/`. Exports and temporary subprocess files use `.cache/`; set `TMPDIR` to `.cache/tmp/`.
 
-Project-wide instructions stay at the Git root. A session working across repositories reads each target repository's `AGENTS.md` before making changes there.
+Website rendering, preview, listing generation, cleanup, asset copying, and the optional local chat backend belong to `quarto-website`. `_quarto.yml` uses skill-owned helper paths. `_extensions/` remains in Quarto's native location. The local chat backend binds to loopback.
 
-## Scripts and website configuration
+## Preserved and excluded material
 
-Source downloading and browser-profile setup belong to `web-source-fetching`. Transcription and OCR helpers belong to `transcribe`. Native chat export, Notion export, and saved ChatGPT/Claude.ai/Notion HTML conversion belong to `chat-export`. Claude Code JSONL export is a TODO and has no implementation in the skill.
+`ml-paper-writing` and its Claude link are local-only through Git exclusions. They remain available and are not part of new mainline commits. `call-summary` is excluded. `trace-citing-papers` imports the approved existing OpenAlex implementation without extending it.
 
-Website listing, rendering, preview, cleanup, asset copying, and the local chat backend belong to `quarto-website`. `_quarto.yml` points to the skill-owned build helpers. `_extensions/` remains Quarto's native extension location.
+The sync generator, shell wrapper, verification workflow, and old plugin manifests are retired. Their original source remains on the preservation branches. Existing Kiro/OpenCode stashes remain intact. Local content and unrelated README/chapter edits remain outside migration commits.
 
-Skill-specific entry points replace the root `scripts/` directory as migration proceeds. The 2 sync scripts, their verification workflow, and the old Claude plugin manifests are retired from the active setup.
+## TODOs and validation limits
 
-## Permissions, hooks, and distribution
+A parent textbook skill, separate verification skill, executable runner, native workflow adapters, and durable retry/resume system remain proposals. Do not implement them as part of a structural migration. The preserved Fletcher multi-format helper and operator example still need compatibility review against the current 0.6.0 CLI route.
 
-Permissions and sandbox settings use each harness's native configuration. Required hooks call skill-owned checks and adapt the client event payload. MCP registrations use native client files.
+Validation checks names, metadata, relative links, dependencies, moved helpers, and existing regression tests. Installed-client discovery and a full textbook run on every required harness are separate checks; do not describe structural validation as an end-to-end harness test.
 
-The repository uses direct skill discovery and committed links. Plugin packaging is optional distribution work across repositories.
-
-## Migration state
-
-The shared skills currently on mainline are `quarto-website`, `web-source-fetching`, `chat-export`, and `transcribe`. Claude receives relative directory links under `.claude/skills/`. The other required clients use shared discovery or their supported compatibility discovery.
-
-The remaining Cursor skill bundles are `fletcher-diagram`, `openai-architecture-diagram`, `revisit`, and `handoff`. Handoff's instructions and manual activation are retained. Revisit retains its recovery procedure while calling the relocated exporters. The local variants await their separate behavior review.
-
-All maintained root-script implementations have moved into their owning skills. `_quarto.yml` invokes the website skill's helpers. Native Quarto configuration and `_extensions/` stay in place.
-
-Shared downloaded data lives in `.cache/sources/`. A local ignored `sources` symlink resolves preserved chapter paths to that cache. Browser profiles live in `.cache/web-source-fetching/browser-profiles/`. Exports use `.cache/chat-export/`, and temporary subprocess work uses `.cache/tmp/`. Deep factual search retains root `.deep-factual-search/` with per-run directories.
-
-The native Mistral backend is selected only by `TRANSCRIBE_MODEL=mistral-ocr` and uses `MISTRAL_API_KEY`. Other model values retain the vision workflow. Document content stays with authorized conversion and verification workers. Chapter/index output is a TODO. `.env.example` is the maintained placeholder file, with `.env.template` as its relative compatibility link.
-
-`ml-paper-writing` and its local Claude link are available only in this checkout through local Git exclusions. The third-party files are outside new mainline commits. Call-summary is outside the project skill set.
-
-The 3 sync files and `.agents/.claude-plugin/` are absent from the active branch. Their old source remains preserved on the preserved local branch and the backup branch.
-
-Those preservation branches retain the remaining research and textbook procedures for grouped review. Their general policy differences are separate from the mechanical storage and script-path updates already made.
-
-The README links to this document. Agents maintain it and explain relevant decisions in chat. Existing local content and unrelated working edits remain outside feature commits.
+New commits use `Abhishek Divekar <adivekar@utexas.edu>`. Force-push requires the user's explicit instruction for that push. Public privacy cleanup remains unverified until the cleaned history is deliberately published and retained remote copies are checked.
