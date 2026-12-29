@@ -1,6 +1,6 @@
 // nv-diagram: diagram kit for transcribed notes, in the openai-architecture-diagram style.
 // Tokens (palette, type scale, strokes) are copied from
-// .cursor/skills/openai-architecture-diagram/reference/styling.md; change them there first.
+// .agents/skills/openai-architecture-diagram/SKILL.md#styling-rules; change them there first.
 #import "@preview/fletcher:0.6.0" as fletcher: diagram, node, edge
 #import "@preview/mitex:0.2.6": mi
 

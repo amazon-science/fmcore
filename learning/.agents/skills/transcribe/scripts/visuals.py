@@ -760,7 +760,7 @@ def _diagram_width(svg: Path) -> str:
 
 
 # ---------------------------------------------------------------------------------------------
-# PLOTS: hvplot + bokeh, two-cell pattern (AI-Learning-Gems visualization-standards.mdc).
+# PLOTS: hvplot + bokeh, two-cell pattern (AI-Learning-Gems .agents/skills/visualization-standards/SKILL.md).
 # Values come from a hand sketch, so the caption always says they are approximate.
 # ---------------------------------------------------------------------------------------------
 _SAFE_EXPR = re.compile(r"^[\sx0-9.+\-*/()^,]*$|^[\sx0-9.+\-*/(),]*(np\.(exp|log|sqrt|sin|cos|tanh|abs|"

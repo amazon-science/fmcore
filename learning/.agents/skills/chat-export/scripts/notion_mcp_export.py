@@ -2,13 +2,13 @@
 """Export Notion AI sessions to disk by calling the hosted Notion MCP server directly.
 
 Usage:
-    python .cursor/skills/export-notion-chat/scripts/notion_mcp_export.py login    # once
-    python .cursor/skills/export-notion-chat/scripts/notion_mcp_export.py status
-    python .cursor/skills/export-notion-chat/scripts/notion_mcp_export.py logout
-    python .cursor/skills/export-notion-chat/scripts/notion_mcp_export.py find "TOPIC" [--lookback 7d]
-    python .cursor/skills/export-notion-chat/scripts/notion_mcp_export.py export SESSION_URL [-o OUT_DIR]
-    python .cursor/skills/export-notion-chat/scripts/notion_mcp_export.py tools
-    python .cursor/skills/export-notion-chat/scripts/notion_mcp_export.py call TOOL '{"json": "args"}'
+    python .agents/skills/chat-export/scripts/notion_mcp_export.py login    # once
+    python .agents/skills/chat-export/scripts/notion_mcp_export.py status
+    python .agents/skills/chat-export/scripts/notion_mcp_export.py logout
+    python .agents/skills/chat-export/scripts/notion_mcp_export.py find "TOPIC" [--lookback 7d]
+    python .agents/skills/chat-export/scripts/notion_mcp_export.py export SESSION_URL [-o OUT_DIR]
+    python .agents/skills/chat-export/scripts/notion_mcp_export.py tools
+    python .agents/skills/chat-export/scripts/notion_mcp_export.py call TOOL '{"json": "args"}'
 
 Auth: sign in once. OAuth tokens live in the OS keychain (service
 "notion-mcp-export"); the access token is refreshed silently via the cached

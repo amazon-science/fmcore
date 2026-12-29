@@ -107,7 +107,7 @@ Other model values use the configured vision endpoint with `TRANSCRIBE_BASE_URL`
 
 Both modes retain document isolation, 30-page processing batches, verification/fixing workers, and final merging. Configure the verification and fixing model names in both modes. `--check-config` validates the keys for the selected backend and masks credentials.
 
-TODO: consider an explicitly selected chapter/index output mode after review. Current output remains one merged `.qmd`.
+The default output remains one merged `.qmd`. For an explicitly requested chapter/index organization, an authorized private worker can use the preserved [PDF organization procedure](prompts/pdf-to-qmd.md) after transcription. The main agent receives metadata only. TODO: a programmatic chapter/index output mode remains unimplemented.
 
 ### Step 2 — Stage Input & Handle by Input Format
 
