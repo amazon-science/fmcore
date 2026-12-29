@@ -5,7 +5,8 @@ AI-Learning-Gems develops technical learning material with agent skills and Quar
 ## Communication
 
 - Before a substantial task, state your interpretation in 3–6 detailed bullets. Cover every requested outcome and any ambiguity that affects the work.
-- Put analysis, findings, comparisons, and decisions in chat. Create a report or data export only when the user explicitly requests that file.
+- Communicate all plans, explanations, findings, decisions, completed changes, and remaining work in chat. Assume the user will not read intermediate documents.
+- Never substitute a report, CSV, architecture document, or file link for the full explanation in chat. Create a report or data export only when the user explicitly requests that file.
 - Keep `ARCHITECTURE.md` current as an agent-maintained document and explain its relevant changes in chat.
 - Use literal wording without mannered prose. Use plain words, digits, concrete quantities, and consistent terms. Explain an unfamiliar concept before relying on its name.
 
