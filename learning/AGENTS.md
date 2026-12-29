@@ -44,3 +44,11 @@ AI-Learning-Gems develops technical learning material with agent skills and Quar
 - Root instructions and the user's later decisions override older procedure examples about rereading, reading limits, opening format, temporary paths, and report files. Do not reopen unchanged text already available in context.
 - A skill's tool restrictions are instructions unless the harness actually enforces them. Do not claim that Markdown disables a tool or guarantees a security boundary.
 - Preserve current mainline policy where local alternatives remain unresolved. Flag conflicts involving writing style, semantic coloring, diagram choice, or file-write limits when they affect a task; do not replace the policy silently.
+
+## Commits during a turn
+
+- When a user turn produces substantive changes to repository code, agent configuration, skills, scripts, or maintained documentation, create at least 1 local commit before the final reply. Commit completed, authorized work during that turn rather than carrying it uncommitted into the next user prompt.
+- Read-only turns and turns that change only local caches or temporary files do not require a commit. Do not create empty commits to meet the cadence.
+- Split independent features, fixes, and configuration changes into separate meaningful commits. Make multiple commits within a turn when appropriate. Keep each commit coherent and reviewable; do not mix unrelated work or split a single change artificially.
+- Judge generated files by their purpose. Generated outputs intended to be maintained or distributed can belong in a commit when authorized. Do not automatically classify every generated file as temporary. Keep ignored caches, temporary outputs, and local artifacts out unless the user requests their inclusion.
+- Commit only the authorized task changes. Preserve pre-existing edits and untracked content, and retain the existing exclusions for local-only skills and textbook content during configuration work unless the user changes that scope. Stage exact paths, inspect the staged diff, and run the checks appropriate to the change before committing. A local commit does not authorize a push.
