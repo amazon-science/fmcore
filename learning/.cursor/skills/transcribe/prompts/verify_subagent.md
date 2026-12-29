@@ -24,6 +24,8 @@ You are a strict transcription-accuracy reviewer. Compare every source page imag
      - what the transcript currently has verbatim, and
      - the exact mechanical fix to apply.
 
+- Also identify which page number(s) in `{{PAGE_RANGE}}` contain the document's **Table of Contents** (if any). Do NOT copy TOC entries into your reply — only list the page number(s).
+
 ## Required Audit Log Format
 Write/append to `{{AUDIT_LOG_PATH}}`:
 
@@ -38,11 +40,13 @@ Write/append to `{{AUDIT_LOG_PATH}}`:
 
 SUMMARY: <clean>/<non_blank> non-blank pages clean, <flagged> flagged, <blank> blank.
 FLAGGED_PAGES: [<comma-separated page numbers, or none>]
+TOC_PAGES: [<comma-separated page numbers containing a Table of Contents, or none>]
 ```
 
 ## Final Reply to Main Agent
 Return ONLY:
 - `SUMMARY` line,
 - `FLAGGED_PAGES` line,
+- `TOC_PAGES` line,
 - path to `{{AUDIT_LOG_PATH}}`, and
-- the per-page status lines written to the audit log. Do NOT dump full transcript prose or quote large passages of sensitive document text beyond the short offending snippets.
+- concise per-page status counts/references (do NOT dump full transcript prose, TOC titles, or large passages of sensitive document text).

@@ -19,19 +19,24 @@ End-to-end, privacy-first transcription workflow designed so **any brand-new age
 
 ## Privacy Rules (NON-NEGOTIABLE — Read First)
 
-**Assume EVERY document passed to this skill is strictly private.**
+**Assume EVERY document passed to this skill is strictly private (e.g., medical records, confidential notes, private books).** The user may configure subagents on ZDR (zero-data-retention) models while the main agent runs on a different harness/model.
 
-1. **Main agent must NEVER read document content:** Do NOT open, read, inspect, or dump the source PDF, split PDF, chunk PNGs, seam PNGs (`debug_seams/*.png`), visual sketches/renders (`sketch.jpg`, `render.png`, `critique.md`), or transcribed `.qmd` / `stitched.md` / `chunks_md/` text.
+1. **Main agent must NEVER read the document or ANY artifact derived from its content:**
+   - Do NOT open, read, inspect, search, or print the source PDF, split PDF, chunk PNGs, seam PNGs (`debug_seams/*.png`), visual sketches/renders (`sketch.jpg`, `render.png`, `critique.md`), `visuals/details.json`, `extracted-toc.md`, or transcribed `.qmd` / `stitched.md` / `chunks_md/` text.
+   - Do NOT read Table of Contents titles, headings, captions, or prose snippets from the document.
+   - When reading `review-log.md`, `fix-log.md`, or `toc-fix-log.md`, read only the structured status lines/counts/page numbers — never echo large passages of document content into chat.
 2. **Main agent may read ONLY:**
-   - `--check-config` stdout (masked key only),
+   - `--check-config` stdout (masked API key only),
    - structural JSON metadata (`inspect_pdf.py` output, `debug_seams/report.json`, `chunks.json`),
-   - `visuals/summary.json` (kinds, rounds, and numeric scores only — not text),
+   - `visuals/summary.json` (pure numeric/metadata only: `visual`, `kind`, `rounds`, `scores`, `best`),
+   - `merge_and_toc.py` stdout (paths, batch/line/heading counts only — zero titles/text),
    - CLI logs (`dirty_cuts`, `cropbox_position`, `FAILED`, `forced cuts`, `repair rejected`, `LINT`), and
-   - the subagents' logs: `review-log.md` (audit log) and `fix-log.md` (fix log).
+   - the subagents' structured logs (`review-log.md`, `fix-log.md`, `toc-fix-log.md`).
 3. **Main agent must NEVER read `.env` directly:** Never `cat`, open, grep, or print `.env`. Always run `--check-config` first — it reads only the five `TRANSCRIBE_*` keys and masks the API key.
-4. **Only subagents inspect page images and transcripts:**
-   - **Verification subagent** (`TRANSCRIBE_VERIFICATION_MODEL`) reads the 30-page batch's images + transcript and writes `review-log.md`.
-   - **Fixing subagent** (`TRANSCRIBE_FIXING_MODEL`) reads **ONLY the flagged pages' images** + `review-log.md` + transcript, applies mechanical fixes, and writes `fix-log.md`.
+4. **Only subagents inspect page images and document text:**
+   - **Verification subagent** (`TRANSCRIBE_VERIFICATION_MODEL`) reads each 30-page batch's images, rendered figures, and batch transcript; records `FLAGGED_PAGES` and `TOC_PAGES` in `review-log.md`.
+   - **Fixing subagent** (`TRANSCRIBE_FIXING_MODEL`) reads **ONLY the flagged pages' images** + `review-log.md` + batch transcript, applies mechanical fixes, and writes `fix-log.md`.
+   - **TOC-fixing subagent** (`TRANSCRIBE_FIXING_MODEL`) reads the merged `.qmd`, `extracted-toc.md`, and **ONLY `TOC_PAGES` images**, aligns heading levels cleanly, and writes `toc-fix-log.md` (counts + line/level changes only).
 
 ## Canonical Folder Layout
 
@@ -46,19 +51,25 @@ sources/<doc-slug>/
 │   ├── report.json                    # numeric cut metadata (main agent MAY read)
 │   └── p0_cutNNN_yNNN.png             # seam previews (main agent must NOT read)
 └── transcribed/
-    ├── <original>-p1-30.qmd           # batch transcript (or <original>.qmd if <= 30 pages)
-    ├── <original>-p31-60.qmd          # next batch, etc.
-    ├── review-log.md                  # verification subagent audit log (main agent reads)
-    ├── fix-log.md                     # fixing subagent log (main agent reads)
+    ├── <original>.qmd                 # final merged single-document Quarto file (all batches)
+    ├── <original>-p1-30.qmd           # intermediate 30-page processing batch
+    ├── <original>-p31-60.qmd          # next 30-page processing batch, etc.
+    ├── review-log.md                  # verification subagent audit log (incl. TOC_PAGES)
+    ├── fix-log.md                     # fixing subagent log
+    ├── toc-fix-log.md                 # TOC-fixing subagent log (counts + L: H_old -> H_new)
     ├── figures/
     │   ├── nv-visuals.css
     │   ├── <slug>-diagram-N.{typ,svg,png}
     │   └── <slug>-plot-N-sketch.jpg
-    └── .work/<batch-title>/
-        ├── chunks/                    # chunk_NNN.png sent to transcription & subagents
-        ├── chunks.json                # maps chunk_NNN.png -> true 0-based page index
-        ├── visuals/summary.json       # numeric visual scores per round
-        └── cache/                     # cached LLM responses (re-runs are free)
+    └── .work/
+        ├── <original>/
+        │   └── extracted-toc.md       # line-numbered heading outline (subagents ONLY)
+        └── <batch-title>/
+            ├── chunks/                # chunk_NNN.png sent to transcription & subagents
+            ├── chunks.json            # maps chunk_NNN.png -> true 0-based page index
+            ├── visuals/summary.json   # strictly numeric visual scores per round
+            ├── visuals/details.json   # critique issue text (subagents ONLY; main agent must NOT read)
+            └── cache/                 # cached LLM responses (re-runs are free)
 ```
 
 ## Step-by-Step Workflow (Follow in Exact Order)
@@ -176,10 +187,26 @@ The fixing subagent reads **ONLY the flagged pages' images**, `review-log.md`, a
 
 **Main agent reads `fix-log.md`**, reports counts (`clean`, `blank`, `fixed`, `false positives`, `needs re-render`, visual scores `< 8`, `LINT`), and then proceeds to the next 30-page batch (`31-60`, etc.) until the whole document is complete.
 
-### Step 6 — Final Wrap-Up (Optional)
+### Step 6 — Merge Into One `.qmd` & Run TOC-Fixing Subagent
 
-- Do **not** read the `.qmd` contents into chat when merging multiple batch `.qmd` files — concatenate them programmatically if the user asks for one combined file.
-- Flag any `NEEDS_RERENDER` visuals or visual scores `< 8` from `summary.json` for user follow-up.
+30-page batches are purely **processing checkpoints**. The final deliverable is **one single combined Quarto `.qmd` file** (`sources/<doc-slug>/transcribed/<original>.qmd`) with aligned headings and `toc: true`.
+
+1. **Merge batches deterministically (no LLM, zero stdout leak):**
+   ```bash
+   python .cursor/skills/transcribe/scripts/merge_and_toc.py merge \
+     "sources/<doc-slug>/transcribed" \
+     --stem "<stem>" \
+     --output "sources/<doc-slug>/transcribed/<stem>.qmd"
+   ```
+   *(Skip merge if the document was `<= 30` pages and already wrote `<stem>.qmd` directly.)*
+2. **Extract line-numbered heading outline (zero stdout leak — main agent must NOT read `extracted-toc.md`):**
+   ```bash
+   python .cursor/skills/transcribe/scripts/merge_and_toc.py toc \
+     "sources/<doc-slug>/transcribed/<stem>.qmd" \
+     --output "sources/<doc-slug>/transcribed/.work/<stem>/extracted-toc.md"
+   ```
+3. **Run the TOC-Fixing Subagent** using `TRANSCRIBE_FIXING_MODEL` with [prompts/fix_toc_subagent.md](prompts/fix_toc_subagent.md) **verbatim** (substituting `{{MERGED_QMD_PATH}}`, `{{EXTRACTED_TOC_PATH}}`, `{{TOC_PAGES}}` aggregated from `review-log.md`, `{{CHUNK_IMAGES_DIR}}`, `{{AUDIT_LOG_PATH}}`, `{{TOC_FIX_LOG_PATH}}`, `{{FIXING_MODEL}}`).
+4. **Main agent reads `toc-fix-log.md`** (counts and level changes only — never document titles), flags any `NEEDS_RERENDER` visuals or visual scores `< 8` from `summary.json`, and reports the final summary.
 
 ## Pipeline Internals & Visuals
 
@@ -200,7 +227,9 @@ Every drawing uses one shared palette (`gray blue green red violet rose amber te
 
 - `prompts/verify_subagent.md` — verbatim prompt template for the Verification Subagent
 - `prompts/fix_subagent.md` — verbatim prompt template for the Fixing Subagent
+- `prompts/fix_toc_subagent.md` — verbatim prompt template for the TOC-Fixing Subagent
 - `scripts/transcribe_notes.py` — main pipeline, `--check-config`, `--pages START-END`, auto-split hook
+- `scripts/merge_and_toc.py` — privacy-safe batch `.qmd` merger & line-numbered TOC extractor
 - `scripts/inspect_pdf.py` — structural JSON pre-flight PDF inspector
 - `scripts/split_onenote_pdf.py` — whitespace-aware vector splitter for tall single-page PDFs
 - `scripts/visuals.py` — table, Typst/Fletcher diagram, Venn SVG, and `hvplot`+`bokeh` plot renderer

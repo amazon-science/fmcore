@@ -180,19 +180,25 @@ def render_via_quarto(v: Visual, spec: dict, out_dir: Path) -> Tuple[Optional[Pa
     shutil.copyfile(_CSS, out_dir / "figures" / "nv-visuals.css")
     page = out_dir / "render.qmd"
     page.write_text("\n".join(front + ["---", "", qmd, ""]))
+    quarto_env = dict(os.environ)
+    env_bin = str(AI_ENV_PY.parent)
+    if env_bin not in quarto_env.get("PATH", "").split(os.pathsep):
+        quarto_env["PATH"] = f"{env_bin}{os.pathsep}{quarto_env.get('PATH', '')}"
     for _attempt in range(2):  # quarto occasionally segfaults under parallel load: retry once
         res = subprocess.run(["quarto", "render", page.name, "--to", "html"], cwd=out_dir,
-                             capture_output=True, text=True, timeout=300)
+                             env=quarto_env, capture_output=True, text=True, timeout=300)
         if res.returncode == 0:
             break
     if res.returncode:
-        return None, ["quarto render failed: " + (res.stderr or res.stdout).strip()[-300:]]
+        err_text = (res.stderr or res.stdout).strip()
+        return None, ["quarto render failed: " + err_text[:600]]
     shots = out_dir / "shots"
     res = subprocess.run([str(AI_ENV_PY), str(SNAPSHOT), str(out_dir / "render.html"), "-o", str(shots),
                           "--width", "900"], capture_output=True, text=True, timeout=180)
     png = shots / "visual-01.png"
     if res.returncode or not png.exists():
-        return None, ["screenshot failed: " + (res.stderr or res.stdout).strip()[-300:]]
+        err_text = (res.stderr or res.stdout).strip()
+        return None, ["screenshot failed: " + err_text[:600]]
     final = out_dir / "render.png"
     shutil.copyfile(png, final)
     return final, []
@@ -377,6 +383,7 @@ def perfect_visuals(llm, images: List[Path], texts: List[str], work_dir: Path, t
     # while still improving; otherwise the best-scoring critiqued spec wins.
     out = list(texts)
     summary = []
+    details = []
     for v in visuals:
         scored = [h for h in v.history if h[1] >= 0]
         best = max(scored, key=lambda h: h[1]) if scored else None
@@ -391,8 +398,11 @@ def perfect_visuals(llm, images: List[Path], texts: List[str], work_dir: Path, t
             final += f"\nsketch: {json.dumps(str(v.sketch))}"
         (v.folder / "final.yaml").write_text(final + "\n")
         out[v.chunk] = out[v.chunk].replace(v.block, f"```{v.kind}\n{final.strip()}\n```", 1)
+        # Keep summary.json strictly numeric/metadata-only so the main agent never reads document text.
         summary.append({"visual": v.vid, "kind": v.kind, "rounds": len(v.history),
-                        "scores": [h[1] for h in v.history], "best": best[1] if best else None,
+                        "scores": [h[1] for h in v.history], "best": best[1] if best else None})
+        details.append({"visual": v.vid, "kind": v.kind,
                         "last_issues": v.history[-1][2][:400] if v.history else ""})
     (vdir / "summary.json").write_text(json.dumps(summary, indent=1))
+    (vdir / "details.json").write_text(json.dumps(details, indent=1))
     return out
