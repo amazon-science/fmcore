@@ -135,15 +135,15 @@ When you are about to write something, ask: **"Am I making a specific claim that
 | 6 | `.agents/skills/exercise-syntax/SKILL.md` | Exercise div syntax (not needed for writing, but useful to avoid conflicts) | If the chapter will later have exercises |
 | 7 | `.agents/skills/python-environment/SKILL.md` | Conda environment activation | Any terminal commands |
 
-**Per-section re-read and proof-of-work (MANDATORY):** Before writing each body section (Steps 2), you must:
-1. Re-read `.agents/skills/source-integrity/SKILL.md`, `.agents/skills/write-better/SKILL.md`, and `.agents/skills/visualization-standards/SKILL.md` from disk.
+**Per-section application and proof-of-work (MANDATORY):** Before writing each body section (Steps 2), you must:
+1. Apply `.agents/skills/source-integrity/SKILL.md`, `.agents/skills/write-better/SKILL.md`, and `.agents/skills/visualization-standards/SKILL.md` from context. Retrieve only required text that is missing or changed, following root `AGENTS.md`.
 2. Produce a **Rules Application Analysis** in the chat. This is not a generic restatement of rules. It is a section-specific proof-of-work paragraph that maps:
    - At least 3 specific `.agents/skills/write-better/SKILL.md` rules to concrete decisions for THIS section (e.g., "This section explains X. The given-new contract means I start with [familiar concept] and end with [new term].")
    - At least 2 specific `.agents/skills/source-integrity/SKILL.md` rules to THIS section's sources (e.g., "This section cites Author Y's framework. This is a Hard Ban category item, so I must read `.cache/sources/path/file.md` lines N-M before writing.")
    - Every source that will contribute to this section, with file paths and the line numbers you will read.
 3. After writing the section, produce a **Source Audit Table** (see `.agents/skills/source-integrity/SKILL.md` for format). Every source must show `YES` under Verified. If any shows `NO — MUST FIX`, stop and fix before proceeding.
 
-By the third or fourth section, the detailed rules (emphasis hierarchy, given-new contract, Fletcher node and arrow styles, Hard Ban categories) will have faded from context. The proof-of-work forces re-engagement. A generic restatement ("I will follow the rules") is not proof of work. The analysis must reference specific content from the section being written.
+Apply the detailed rules already in context: emphasis hierarchy, given-new contract, Fletcher node and arrow styles, and Hard Ban categories. Retrieve missing required text only when needed. A generic restatement ("I will follow the rules") is not proof of work. The analysis must reference specific content from the section being written.
 
 ---
 
@@ -865,8 +865,8 @@ Every example must pass the **"15-year-old to 35-year-old test":**
    - Check: does it contain at least one `.md`, `.tex`, or `.txt` file with >500 characters?
    - **If YES:** source is readable, move on.
    - **If NO** (e.g., only PDFs, only HTML, only images):
-     - **STOP. Read `.agents/skills/web-source-fetching/SKILL.md` and `.agents/skills/web-source-fetching/SKILL.md` IN FULL using the Read tool BEFORE running any extraction command.** Do NOT guess the command. Do NOT rely on memory. Do NOT assume you know which tool to use. The rules files contain a decision tree, tool comparison table, and site-specific strategies. Read them EVERY TIME, even if you think you already know the answer. The most common failure pattern is an agent that "remembers" the wrong command and either fails silently or produces garbage.
-     - **Only AFTER reading both rules files**, determine the correct extraction method based on what the rules say.
+     - **Apply `.agents/skills/web-source-fetching/SKILL.md` before extraction.** Use the guide already in context; retrieve missing required text under the root reading rule before selecting a command. Its decision tree, tool comparison, and site-specific strategies replace guessed commands.
+     - Determine the extraction method from that guide. Do not reread unchanged text merely to confirm it.
      - Execute the extraction command the rules specify.
      - **Verify** the extraction produced a `.md` or `.txt` file with >500 characters of actual content
    - **The rule is absolute:** every source folder must contain at least one LLM-readable text file (`.md`, `.tex`, `.txt`). If only binary formats exist after extraction attempts, note this in the chat as a source that may have missing content.
@@ -919,9 +919,8 @@ For EACH source folder:
 2. Check: does the folder contain at least one .md, .tex, or .txt file?
 3. If YES: read ALL text files (.md, .tex, .txt, .bib) in the folder. Not just one file. ALL of them.
 4. If NO (folder contains only PDFs, images, or other binary files):
-   - STOP. Read the rules file at `.agent/rules/web-source-fetching.md` IN FULL using the Read tool.
-   - Read the rules file at `.agent/rules/source-management.md` IN FULL using the Read tool.
-   - Follow the extraction method specified in those rules files. Do NOT guess the command.
+   - Apply `.agents/skills/web-source-fetching/SKILL.md`. Read it in full on first use in this worker; afterward recover only missing required text.
+   - Follow its extraction method. Do NOT guess the command or reread unchanged instructions already in context.
    - After extraction, verify the output file has >500 characters of real content.
    - If extraction fails, report: **SOURCE UNAVAILABLE: `[path]` — [reason].**
 
@@ -959,14 +958,14 @@ For EACH source, write 5 paragraphs:
 
    **CRITICAL — Readability verification and extraction (sub-agent responsibility).** After listing a source folder's contents, the sub-agent must check: does the folder contain at least one `.md`, `.tex`, or `.txt` file with real content? If the folder contains ONLY binary files (PDFs, DOCX, images) with no extracted text, the sub-agent MUST extract them to a readable format BEFORE attempting to read the source content. This extraction step is mandatory and must happen before the sub-agent writes its 5-paragraph report.
 
-   **STOP — READ THE RULES FILES FIRST. DO NOT GUESS THE COMMANDS.**
+   **APPLY THE FETCHING GUIDE. RETRIEVE MISSING REQUIRED TEXT; DO NOT GUESS COMMANDS.**
    
-   This is the single most common failure pattern: the sub-agent "remembers" or "guesses" which extraction command to use, gets it wrong, and either fails silently or produces garbage output. The rules files (`.agents/skills/web-source-fetching/SKILL.md` and `.agents/skills/web-source-fetching/SKILL.md`) contain a detailed decision tree, tool comparison table, and site-specific strategies that are updated over time. What the sub-agent "remembers" from training data may be outdated or wrong.
+   Select commands from `.agents/skills/web-source-fetching/SKILL.md`, not from training data. The guide contains the decision tree, tool comparison, folder conventions, figure conversion commands, and site-specific strategies. Use its text already in this worker’s context, retrieving it only if required text is missing or changed.
    
    **The mandatory sequence is:**
-   1. **Read `.agents/skills/web-source-fetching/SKILL.md` IN FULL** using the Read tool. Read the entire file, not just the first section. The decision tree is near the top, but the site-specific strategies and tool comparison table are further down.
-   2. **Read `.agents/skills/web-source-fetching/SKILL.md` IN FULL** using the Read tool. This contains the folder naming conventions and PDF figure conversion commands.
-   3. **Only AFTER reading both files**, determine the correct extraction command based on what the rules say — not based on what you "think" the command is.
+   1. **Apply `.agents/skills/web-source-fetching/SKILL.md`.** Read it in full on first use in this worker; afterward recover only missing required text.
+   2. Include its folder conventions and PDF figure conversion instructions when relevant.
+   3. Determine the extraction command from the guide, not from an assumed command.
    4. Execute the extraction.
    5. Verify the output (`.md` or `.txt` file with >500 characters of real content).
    
@@ -974,7 +973,7 @@ For EACH source, write 5 paragraphs:
    
    **Anti-pattern (DO NOT DO THIS):** "The source is a PDF, I'll try to read it directly with the Read tool." This may work for some PDFs but will produce garbled output for others (especially slide decks, scanned documents, and multi-column papers). Always extract to markdown first.
 
-   The sub-agent must also **download any missing sources.** If a source listed in the TEXTBOOK-PLAN for this section does not exist locally at all, the sub-agent must follow the same mandatory sequence: read `.agents/skills/web-source-fetching/SKILL.md` and `.agents/skills/web-source-fetching/SKILL.md` IN FULL first, then determine the correct download method, download the source, verify it, and extract it to readable format if needed. **Do NOT guess the download command. Read the rules first.** Source-downloading and extraction is the responsibility of BOTH the research workflow and the writing workflow sub-agents, not just one.
+   The sub-agent must also **download any missing sources.** If a source listed in the TEXTBOOK-PLAN for this section does not exist locally at all, the sub-agent must follow the same mandatory sequence: apply `.agents/skills/web-source-fetching/SKILL.md`, reading it in full on first use in this worker and afterward recovering only missing required text, then determine the correct download method, download the source, verify it, and extract it to readable format if needed. **Do NOT guess the download command. Apply the guide already loaded, retrieving missing required text when needed.** Source-downloading and extraction is the responsibility of BOTH the research workflow and the writing workflow sub-agents, not just one.
 
 3. For **each source**, the sub-agent writes a **5-paragraph detailed report** covering:
    - **Paragraph 1 (Content overview):** What important content this source contains that is relevant to this section. What is the source about at a high level, and what are its key claims? List ALL files that were read from this source folder.
@@ -988,7 +987,7 @@ For EACH source, write 5 paragraphs:
    **CRITICAL — Handling unavailable sources:** If the sub-agent flags ANY source as unavailable, the main agent MUST:
    - **(a) Alert the user in chat:** "⚠️ SOURCE UNAVAILABLE: `.cache/sources/path/` — [description]. This source was listed for Section N. I will NOT use any content attributed to this source until it is downloaded and readable."
    - **(b) NOT use that source's content.** Do not write from the TEXTBOOK-PLAN's summary of the source. Do not use quotes, statistics, or claims that the plan attributes to the unavailable source. Do not fill the gap from training data or world knowledge.
-   - **(c) Attempt to download the source** using the methods from `.agents/skills/web-source-fetching/SKILL.md` and `.agents/skills/web-source-fetching/SKILL.md`. If successful, read it and proceed. If unsuccessful, drop all claims from that source.
+   - **(c) Attempt to download the source** using the methods from `.agents/skills/web-source-fetching/SKILL.md` already in context, retrieving the guide only if needed text is missing or changed. If successful, read it and proceed. If unsuccessful, drop all claims from that source.
    - **(d) Continue writing the section** using only the sources that ARE available and readable. The section may be shorter or cover fewer points; that is acceptable. A shorter section with verified content is infinitely better than a longer section with hallucinated content.
 6. **CRITICAL — Per-Section Verification Manifesto (MANDATORY):** After receiving the sub-agent report and BEFORE reading any sources, the main agent must write a 2-paragraph manifesto in the chat. This manifesto serves as a pre-commitment device that forces the agent to plan its reading carefully and acknowledge the risks of skipping reads. The manifesto must contain:
 
@@ -1161,14 +1160,14 @@ Before doing anything else for this section, restate the key instructions to you
 
 This restatement is not optional. It prevents instruction drift that occurs when writing long content across many sections.
 
-### 2B. Re-read rules files (MANDATORY before EVERY section)
+### 2B. Apply rules already in context before each section
 
-Before writing, re-read these files from disk:
-- `.agents/skills/write-better/SKILL.md` — Re-read in full. Focus on: emphasis hierarchy, given-new contract, pronoun clarity ("this + noun"), nominalization detection, mathematical vs narrative modes, AI tell avoidance (banned words, em dash prohibition), and inline citation format.
-- `.agents/skills/visualization-standards/SKILL.md` — Apply the Fletcher guide already in context for new diagrams; retrieve it only when needed text is missing, the hvplot two-cell pattern, and the source image handling rules.
-- `.agents/skills/quarto-conventions/SKILL.md` — Re-read heading levels (one `##` per section file), image path resolution (relative to index file), and callout syntax.
+Use the loaded instructions to check this section:
+- `.agents/skills/write-better/SKILL.md`: emphasis, given-new flow, clear referents, nominalizations, noun stacks, narrative and mathematical modes, vocabulary, and citations.
+- `.agents/skills/visualization-standards/SKILL.md`: Fletcher for new diagrams, the Python plotting pattern, and source image handling.
+- `.agents/skills/quarto-conventions/SKILL.md`: heading levels, paths relative to the index, and callout syntax.
 
-This re-read is not optional. Skipping it is the #1 cause of quality degradation in later sections.
+Do not reopen unchanged rules already in context. If required text is missing or changed, retrieve only what is needed under root `AGENTS.md`. The section check remains required; repeated retrieval is not required.
 
 ### 2C. Execute Per-Section Source Scouring (from Step 0C protocol)
 
@@ -1350,9 +1349,9 @@ Chat: "✓ Light engagement pass complete"
 
 ### 5D. Final Rules Validation (MANDATORY)
 
-**Re-read ALL rules files one final time** and validate the entire chapter against them:
+**Apply the rules already in context** to validate the entire chapter. Retrieve only required text that is missing or changed:
 
-1. **Re-read** `.agents/skills/write-better/SKILL.md` — then scan ALL section files for:
+1. **Apply** `.agents/skills/write-better/SKILL.md` — then scan ALL section files for:
    - Em dashes (must be zero)
    - Banned AI-tell words (delve, tapestry, navigate, etc.)
    - Filler phrases ("It's worth noting that...")
@@ -1360,19 +1359,19 @@ Chat: "✓ Light engagement pass complete"
    - Unlinked citations: parentheticals like `(Author et al., YYYY)` without `](http` hyperlinks
    - Synonym cycling (same concept called different names)
 
-2. **Re-read** `.agents/skills/quarto-conventions/SKILL.md` — then verify ALL section files for:
+2. **Apply** `.agents/skills/quarto-conventions/SKILL.md` — then verify ALL section files for:
    - Exactly ONE `##` heading per section file
    - `{#sec-*}` labels on all section headings
    - Image paths prefixed with `[Topic Name]/` (not bare `images/`)
    - `{{< include >}}` paths quoted in index file
 
-3. **Re-read** `.agents/skills/visualization-standards/SKILL.md` — then verify:
+3. **Apply** `.agents/skills/visualization-standards/SKILL.md` — then verify:
    - All source images attributed in captions
    - No explicit `width` tags on images
    - New diagrams use the maintained Typst/Fletcher guide
    - Plots use the two-cell hvplot/bokeh pattern
 
-4. **Re-read** `.agents/skills/exercise-syntax/SKILL.md` — for awareness of formatting the exercises workflow will later add
+4. **Apply** `.agents/skills/exercise-syntax/SKILL.md` — for awareness of formatting the exercises workflow will later add
 
 Fix any violations found. Chat: "✓ Final rules validation complete"
 
