@@ -64,3 +64,5 @@ tmp/
 reports/
 emails/
 providers/
+/.cache/
+/sources

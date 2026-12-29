@@ -18,10 +18,11 @@ Create exactly one diagram for the subject given with `/fletcher-diagram`. If no
 From the repository root, using `ai-learning-gems`:
 
 ```bash
+mkdir -p .cache/figures
 conda run -n ai-learning-gems typst --version
 conda run -n ai-learning-gems typst compile \
   .cursor/skills/fletcher-diagram/examples/transformer-encoder.typ \
-  /tmp/transformer-encoder.svg
+  .cache/figures/transformer-encoder.svg
 ```
 
 [Fletcher 0.6.0](https://typst.app/universe/package/fletcher/) requires Typst 0.15.0 or newer. The examples pin the import to `@preview/fletcher:0.6.0`; do not mix in API snippets written for 0.5.x.

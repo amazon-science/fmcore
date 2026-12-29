@@ -5,31 +5,31 @@ Authenticated webpage extraction to Markdown using Crawl4AI.
 Uses persistent browser profiles created by setup_browser_profile.py
 to access login-gated content (Substack, Medium, etc.)
 
-Output follows the sources/ folder naming convention:
-    sources/{domain}/{url_path}/
+Output follows the .cache/sources/ folder naming convention:
+    .cache/sources/{domain}/{url_path}/
     ├── content.md             ← Markdown with local image paths
     └── images/                ← Downloaded images
         ├── figure1.png
         └── ...
 
 Usage:
-    python scripts/authenticated_extract.py <url> [--profile NAME] [-o OUTPUT_DIR] [-s SELECTOR]
+    python .agents/skills/web-source-fetching/scripts/authenticated_extract.py <url> [--profile NAME] [-o OUTPUT_DIR] [-s SELECTOR]
 
 Examples:
     # Substack subscriber-only post (auto-derives output path)
-    python scripts/authenticated_extract.py "https://substack.com/home/post/p-189051354" --profile substack
+    python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://substack.com/home/post/p-189051354" --profile substack
 
     # Public blog (no auth needed, but uses JS rendering)
-    python scripts/authenticated_extract.py "https://lilianweng.github.io/posts/2024-11-28-reward-hacking/"
+    python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://lilianweng.github.io/posts/2024-11-28-reward-hacking/"
 
     # Medium member article with explicit output dir override
-    python scripts/authenticated_extract.py "https://medium.com/@author/article-id" --profile medium -o sources/medium.com/custom-path/
+    python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://medium.com/@author/article-id" --profile medium -o .cache/sources/medium.com/custom-path/
 
     # Custom CSS selector override
-    python scripts/authenticated_extract.py "https://example.com/page" -s "div.main-content"
+    python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://example.com/page" -s "div.main-content"
 
     # Skip image downloading
-    python scripts/authenticated_extract.py "https://example.com/page" --no-images
+    python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://example.com/page" --no-images
 """
 import os
 import re
@@ -45,8 +45,7 @@ from urllib.parse import urlparse, unquote
 import requests
 from crawl4ai import AsyncWebCrawler, BrowserConfig, CrawlerRunConfig
 
-PROFILES_DIR = Path(__file__).parent / ".browser-profiles"
-SOURCES_DIR = Path(__file__).parent.parent / "sources"
+from source_paths import PROFILES_DIR, SOURCES_DIR, url_to_source_path
 
 USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -88,34 +87,6 @@ def get_site_config(url: str) -> dict:
         "wait_until": "networkidle",
         "delay_before_return_html": 2.0,
     }
-
-
-def url_to_source_path(url: str) -> Path:
-    """
-    Convert a URL to the standard sources/ folder path.
-
-    Convention (from web-source-fetching.md):
-      1. Strip https:// and http://
-      2. Strip www.
-      3. Use the remaining URL as the folder path
-      4. Strip trailing slashes
-
-    Examples:
-      https://substack.com/home/post/p-189051354
-        → sources/substack.com/home/post/p-189051354/
-      https://lilianweng.github.io/posts/2024-11-28-reward-hacking/
-        → sources/lilianweng.github.io/posts/2024-11-28-reward-hacking/
-      https://magazine.sebastianraschka.com/p/a-dream-of-spring
-        → sources/magazine.sebastianraschka.com/p/a-dream-of-spring/
-    """
-    parsed = urlparse(url)
-    hostname = (parsed.hostname or "").removeprefix("www.")
-    path = parsed.path.strip("/")
-    # Remove .html/.htm extensions from final component
-    if path.endswith(".html") or path.endswith(".htm"):
-        path = re.sub(r'\.html?$', '', path)
-    folder = f"{hostname}/{path}" if path else hostname
-    return SOURCES_DIR / folder
 
 
 def guess_extension(url: str, content_type: Optional[str] = None) -> str:
@@ -238,7 +209,7 @@ async def extract(
         if not profile_dir.exists():
             print(f"Profile '{profile}' not found at {profile_dir}")
             print(
-                f"Create it first: python scripts/setup_browser_profile.py <login_url> {profile}"
+                f"Create it first: python .agents/skills/web-source-fetching/scripts/setup_browser_profile.py <login_url> {profile}"
             )
             sys.exit(1)
         browser_config = BrowserConfig(
@@ -309,15 +280,15 @@ if __name__ == "__main__":
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Output path convention:
-  By default, output goes to sources/{domain}/{url_path}/ following the
+  By default, output goes to .cache/sources/{domain}/{url_path}/ following the
   project's web-source-fetching naming convention. Use -o to override.
 
 Examples:
   %(prog)s "https://substack.com/home/post/p-189051354" --profile substack
-    → sources/substack.com/home/post/p-189051354/content.md
+    → .cache/sources/substack.com/home/post/p-189051354/content.md
 
   %(prog)s "https://lilianweng.github.io/posts/2024-11-28-reward-hacking/"
-    → sources/lilianweng.github.io/posts/2024-11-28-reward-hacking/content.md
+    → .cache/sources/lilianweng.github.io/posts/2024-11-28-reward-hacking/content.md
 
   %(prog)s "https://medium.com/@user/post-slug" --profile medium -o custom/path/
     → custom/path/content.md
@@ -331,7 +302,7 @@ Examples:
         "-o",
         "--output",
         dest="output_dir",
-        help="Output directory override (default: auto-derived from URL into sources/)",
+        help="Output directory override (default: auto-derived from URL into .cache/sources/)",
     )
     parser.add_argument(
         "-s",

@@ -348,7 +348,7 @@ Every time the text mentions a specific paper, method, framework, benchmark, or 
 
 Subsequent mentions in the same section can use just the short name without re-citing.
 
-**Where to find citation info:** Each section has a **"Sources for this section"** collapsible callout at the top containing a table with the source name, URL, and venue. Use this table to look up the correct URL, authors, and venue for every reference mentioned in the section's prose. If a reference is mentioned in the prose but not in the source table, search for it in other section source tables or in the `sources/` directory.
+**Where to find citation info:** Each section has a **"Sources for this section"** collapsible callout at the top containing a table with the source name, URL, and venue. Use this table to look up the correct URL, authors, and venue for every reference mentioned in the section's prose. If a reference is mentioned in the prose but not in the source table, search for it in other section source tables or in the `.cache/sources/` directory.
 
 **Format:** `ShortName ([Authors, Venue Year](URL))`
 
@@ -867,9 +867,9 @@ PEDAGOGY FIX MANIFEST
 Flag 1: Analogy accuracy in _01-introduction.qmd line 30
   Description: "send 60% of the patient" creates false mental model
   Relevant sources (from _01's source table):
-    - sources/arxiv-1701.06538/ (Shazeer 2017 — core MoE equation, gating)
-    - sources/arxiv-2101.03961/ (Fedus 2022 — top-1 routing, aux loss)
-    - sources/arxiv-2401.04088/ (Mixtral — top-2 routing)
+    - .cache/sources/arxiv-1701.06538/ (Shazeer 2017 — core MoE equation, gating)
+    - .cache/sources/arxiv-2101.03961/ (Fedus 2022 — top-1 routing, aux loss)
+    - .cache/sources/arxiv-2401.04088/ (Mixtral — top-2 routing)
 
 Flag 2: Premature abstraction in _01-introduction.qmd line 30
   Description: "gradient is zero almost everywhere" — mechanism not yet shown
@@ -892,7 +892,7 @@ Flag 2: Premature abstraction in _01-introduction.qmd line 30
 
 Before touching any flagged paragraph:
 
-1. For each flag in the manifest, read the listed source files from `AI-Learning-Gems/sources/`. Focus on the parts of each source that describe the mechanism the flagged paragraph discusses. For arXiv sources, read the relevant `.tex` section (the manifest may specify which). For blog sources, read the `content.md`.
+1. For each flag in the manifest, read the listed source files from `AI-Learning-Gems/.cache/sources/`. Focus on the parts of each source that describe the mechanism the flagged paragraph discusses. For arXiv sources, read the relevant `.tex` section (the manifest may specify which). For blog sources, read the `content.md`.
 2. Read the section files that contain flags AND any section files referenced in the manifest's cross-section notes (e.g., if a flag says "mechanism introduced in `_02`", read `_02`).
 3. You do NOT need to read every section file in full. Read the flagged sections completely, and read other sections only to locate specific mechanisms referenced in the flags.
 

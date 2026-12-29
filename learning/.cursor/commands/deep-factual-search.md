@@ -107,6 +107,17 @@ Output EXACTLY 5 paragraphs:
 
 ## Step 1: Spawn the Research & Download Subagent
 
+Create this run's storage from the Git repository root:
+
+```bash
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+RUN_DIR="$REPO_ROOT/.deep-factual-search/$(date -u +%Y%m%dT%H%M%SZ)-$$"
+mkdir -p "$RUN_DIR/research"
+touch "$RUN_DIR/.research_start"
+```
+
+Pass the resolved `RUN_DIR` to the downloader. Substitute it in the commands below. Shared sources use `REPO_ROOT/.cache/sources/`.
+
 **Immediately after outputting your Proof of Reading**, spawn a `generalPurpose` subagent with the following prompt. Do NOT do any web searching yourself. Do NOT use `WebFetch` or `WebSearch`. Your only job before spawning the subagent is to understand the query well enough to pass it along.
 
 ### Mandatory Subagent Prompt Template
@@ -142,23 +153,23 @@ For EACH selected URL, download using this priority order:
 
 **Tool 1 (DEFAULT):** `authenticated_extract.py`
 ```bash
-$(conda info --base)/envs/ai-learning-gems/bin/python scripts/authenticated_extract.py "URL" --no-images
+$(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" --no-images
 ```
 
 **Tool 2 (FALLBACK for static pages):** `webpage_to_md.py`
 ```bash
-$(conda info --base)/envs/ai-learning-gems/bin/python scripts/webpage_to_md.py "URL" -o "sources/{domain}/{path}/"
+$(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "URL" -o ".cache/sources/{domain}/{path}/"
 ```
 
 **Tool 3 (PDFs):** `curl` + `mistral_ocr.py`
 ```bash
-curl -sL "URL" -o /tmp/research/document.pdf
-$(conda info --base)/envs/ai-learning-gems/bin/python scripts/mistral_ocr.py /tmp/research/document.pdf -o /tmp/research/pdf-output/
+curl -sL "URL" -o ${RUN_DIR}/research/document.pdf
+$(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/transcribe/scripts/mistral_ocr.py ${RUN_DIR}/research/document.pdf -o ${RUN_DIR}/research/pdf-output/
 ```
 
 **Tool 4 (arXiv):** LaTeX source preferred
 ```bash
-mkdir -p /tmp/research/arxiv-{ID} && cd /tmp/research/arxiv-{ID} && \
+mkdir -p ${RUN_DIR}/research/arxiv-{ID} && cd ${RUN_DIR}/research/arxiv-{ID} && \
   curl -sL "https://arxiv.org/src/{ID}" -o source.tar.gz && tar -xzf source.tar.gz
 ```
 
@@ -174,8 +185,8 @@ Do NOT treat one failure as permission to skip remaining downloads.
 After all downloads, run:
 ```bash
 echo "=== DOWNLOAD VERIFICATION ===" && \
-find sources/ -name "content.md" -newer /tmp/.research_start 2>/dev/null | wc -l && \
-find /tmp/research/ -name "*.md" 2>/dev/null | wc -l && \
+find .cache/sources/ -name "content.md" -newer ${RUN_DIR}/.research_start 2>/dev/null | wc -l && \
+find ${RUN_DIR}/research/ -name "*.md" 2>/dev/null | wc -l && \
 echo "=== END ==="
 ```
 
@@ -198,8 +209,8 @@ Total chars on disk: [approximate total]
 
 | # | Local Path | URL | Title | Written | Chars | Category |
 |---|---|---|---|---|---|---|
-| 1 | sources/example.com/article/content.md | https://example.com/article | "Title Here" | 2024-03 | 4521 | academic |
-| 2 | /tmp/research/study.md | https://nature.com/study | "Study Title" | 2023-11 | 8921 | research |
+| 1 | .cache/sources/example.com/article/content.md | https://example.com/article | "Title Here" | 2024-03 | 4521 | academic |
+| 2 | ${RUN_DIR}/research/study.md | https://nature.com/study | "Study Title" | 2023-11 | 8921 | research |
 | ... | ... | ... | ... | ... | ... | ... |
 
 Failed URLs (dropped — do not cite):
@@ -234,12 +245,12 @@ Output to chat:
 ```bash
 echo "=== RETRIEVAL VERIFICATION ===" && \
 echo "Sources from authenticated_extract.py:" && \
-find sources/ -name "content.md" -newer /tmp/.research_start 2>/dev/null | head -20 && \
+find .cache/sources/ -name "content.md" -newer ${RUN_DIR}/.research_start 2>/dev/null | head -20 && \
 echo "---" && \
 echo "Sources from other tools:" && \
-find /tmp/research/ -name "*.md" 2>/dev/null | head -20 && \
+find ${RUN_DIR}/research/ -name "*.md" 2>/dev/null | head -20 && \
 echo "=== TOTAL ===" && \
-(find sources/ -name "content.md" -newer /tmp/.research_start 2>/dev/null; find /tmp/research/ -name "*.md" 2>/dev/null) | wc -l
+(find .cache/sources/ -name "content.md" -newer ${RUN_DIR}/.research_start 2>/dev/null; find ${RUN_DIR}/research/ -name "*.md" 2>/dev/null) | wc -l
 ```
 
 ### 2C. Evaluate the count
@@ -324,21 +335,21 @@ echo "=== END CHECK ==="
 **To be absolutely crystal clear, here is what every Read call must look like:**
 
 ```
-Read(path="sources/example.com/article/content.md", limit=2000)
+Read(path=".cache/sources/example.com/article/content.md", limit=2000)
 ```
 
 **NOT this:**
 ```
-Read(path="sources/example.com/article/content.md", limit=200)  ← BANNED
-Read(path="sources/example.com/article/content.md", limit=500)  ← BANNED
-Read(path="sources/example.com/article/content.md")             ← BANNED (implicit limit)
+Read(path=".cache/sources/example.com/article/content.md", limit=200)  ← BANNED
+Read(path=".cache/sources/example.com/article/content.md", limit=500)  ← BANNED
+Read(path=".cache/sources/example.com/article/content.md")             ← BANNED (implicit limit)
 ```
 
 **If the file has more than 2000 lines, you MUST continue reading:**
 ```
-Read(path="sources/long-file.md", limit=2000)                   ← lines 1-2000
-Read(path="sources/long-file.md", limit=2000, offset=2001)      ← lines 2001-4000
-Read(path="sources/long-file.md", limit=2000, offset=4001)      ← lines 4001-end
+Read(path=".cache/sources/long-file.md", limit=2000)                   ← lines 1-2000
+Read(path=".cache/sources/long-file.md", limit=2000, offset=2001)      ← lines 2001-4000
+Read(path=".cache/sources/long-file.md", limit=2000, offset=4001)      ← lines 4001-end
 ```
 
 **REMINDER: The limit is 2000. Not 200. Not 500. Not 1000. Two thousand. 2000. Always.**
@@ -358,10 +369,10 @@ The Read tool has a hard ceiling of **100,000 characters** per call. For files w
 
 **Example:** A file with 365K chars / 1705 lines → 214 chars/line → safe_limit = floor(95000/214) = 443.
 ```
-Read(path="sources/big-file.md", limit=443)                     ← lines 1-443
-Read(path="sources/big-file.md", limit=443, offset=444)         ← lines 444-886
-Read(path="sources/big-file.md", limit=443, offset=887)         ← lines 887-1329
-Read(path="sources/big-file.md", limit=443, offset=1330)        ← lines 1330-1705
+Read(path=".cache/sources/big-file.md", limit=443)                     ← lines 1-443
+Read(path=".cache/sources/big-file.md", limit=443, offset=444)         ← lines 444-886
+Read(path=".cache/sources/big-file.md", limit=443, offset=887)         ← lines 887-1329
+Read(path=".cache/sources/big-file.md", limit=443, offset=1330)        ← lines 1330-1705
 ```
 
 This is the **ONLY** exception to the `limit: 2000` rule. You may use a limit below 2000 when (and ONLY when) the Read tool returns the "exceeds maximum allowed characters" error. The limit must be the calculated `safe_limit` — not an arbitrarily small number.
@@ -383,9 +394,9 @@ This is the **ONLY** exception to the `limit: 2000` rule. You may use a limit be
 
 **Example:**
 ```
-✓ [FULL: sources/leroy-2009-attention-residue/leroy2009.md] | 741 lines | [Leroy 2009 — Attention Residue](https://ideas.repec.org/a/eee/jobhdp/v109y2009i2p168-181.html) (Written: 2009, Accessed: 2026-04-19) | KEY: Empirical evidence that unfinished tasks create measurable attention residue reducing subsequent performance | last: "implications for future research on task"
-✓ [FULL: sources/calnewport.com/.../content.md] | 357 lines | [Cal Newport — Deep Schedules](https://calnewport.com/from-deep-tallies-to-deep-schedules/) (Written: 2016, Accessed: 2026-04-19) | KEY: Schedule deep work 4 weeks in advance; protect blocks like doctor appointments | last: "— Cal Newport, January 2024"
-✓ [FULL: sources/en.wikipedia.org/.../content.md] | 305 lines | [Wikipedia — Implementation Intentions](https://en.wikipedia.org/wiki/Implementation_intention) (Written: 2024, Accessed: 2026-04-19) | KEY: If-then planning automates action initiation; d=0.65 effect size across 94 studies | last: "## External links"
+✓ [FULL: .cache/sources/leroy-2009-attention-residue/leroy2009.md] | 741 lines | [Leroy 2009 — Attention Residue](https://ideas.repec.org/a/eee/jobhdp/v109y2009i2p168-181.html) (Written: 2009, Accessed: 2026-04-19) | KEY: Empirical evidence that unfinished tasks create measurable attention residue reducing subsequent performance | last: "implications for future research on task"
+✓ [FULL: .cache/sources/calnewport.com/.../content.md] | 357 lines | [Cal Newport — Deep Schedules](https://calnewport.com/from-deep-tallies-to-deep-schedules/) (Written: 2016, Accessed: 2026-04-19) | KEY: Schedule deep work 4 weeks in advance; protect blocks like doctor appointments | last: "— Cal Newport, January 2024"
+✓ [FULL: .cache/sources/en.wikipedia.org/.../content.md] | 305 lines | [Wikipedia — Implementation Intentions](https://en.wikipedia.org/wiki/Implementation_intention) (Written: 2024, Accessed: 2026-04-19) | KEY: If-then planning automates action initiation; d=0.65 effect size across 94 studies | last: "## External links"
 ```
 
 **Why this format:** Each receipt proves full reading (line count + last line content) AND catalogs the source (title, URL, date, what was learned). This means there is NO separate Source Processing Log at the end — the receipts ARE the log. Writing the KEY summary immediately after reading ensures accuracy (the content is fresh). The `[FULL: path]` tag enables the self-audit to count cited sources.
@@ -466,7 +477,7 @@ Every **specific factual claim** (statistic, date, quote, named finding) in your
 **Citation format (when used):**
 
 ```markdown
-From `sources/example.com/article/content.md` (line 47):
+From `.cache/sources/example.com/article/content.md` (line 47):
 > "Exact quote from the source establishing this fact."
 ```
 
@@ -601,11 +612,11 @@ You MAY add a 6th or 7th section if sources support it. You MUST NOT have fewer 
 
 | # | File | Line | Quote (first 60 chars) | Verify Command |
 |---|---|---|---|---|
-| 1 | sources/example.com/.../content.md | 47 | "The study found a 23% reduction in..." | `sed -n '47p' sources/example.com/.../content.md` |
-| 2 | /tmp/research/paper.md | 183 | "Our results contradict the earlier..." | `sed -n '183p' /tmp/research/paper.md` |
-| 3 | sources/nature.com/.../content.md | 92 | "Implementation required three phases..." | `sed -n '92p' sources/nature.com/.../content.md` |
-| 4 | sources/gov.uk/.../content.md | 31 | "The regulation specifies that all..." | `sed -n '31p' sources/gov.uk/.../content.md` |
-| 5 | /tmp/research/report.md | 256 | "Between 2019 and 2024, the rate..." | `sed -n '256p' /tmp/research/report.md` |
+| 1 | .cache/sources/example.com/.../content.md | 47 | "The study found a 23% reduction in..." | `sed -n '47p' .cache/sources/example.com/.../content.md` |
+| 2 | ${RUN_DIR}/research/paper.md | 183 | "Our results contradict the earlier..." | `sed -n '183p' ${RUN_DIR}/research/paper.md` |
+| 3 | .cache/sources/nature.com/.../content.md | 92 | "Implementation required three phases..." | `sed -n '92p' .cache/sources/nature.com/.../content.md` |
+| 4 | .cache/sources/gov.uk/.../content.md | 31 | "The regulation specifies that all..." | `sed -n '31p' .cache/sources/gov.uk/.../content.md` |
+| 5 | ${RUN_DIR}/research/report.md | 256 | "Between 2019 and 2024, the rate..." | `sed -n '256p' ${RUN_DIR}/research/report.md` |
 ```
 
 **Rules for verification seeds:**
@@ -708,15 +719,15 @@ If any check fails, fix it before submitting. Read the source. Add the quote. Or
 === RESEARCH MANIFEST ===
 Sources retrieved: 12
 Sources failed: 3
-| 1 | sources/examine.com/nutrition/intermittent-fasting/content.md | https://... | "IF Guide" | 2024-10 | 12450 | review |
-| 2 | /tmp/research/nejm-2024.md | https://... | "IF Meta-Analysis" | 2024-03 | 8200 | academic |
+| 1 | .cache/sources/examine.com/nutrition/intermittent-fasting/content.md | https://... | "IF Guide" | 2024-10 | 12450 | review |
+| 2 | ${RUN_DIR}/research/nejm-2024.md | https://... | "IF Meta-Analysis" | 2024-03 | 8200 | academic |
 ...
 ```
 
 **Step 3:** Read each file with `limit: 2000` and output enriched receipts:
 ```
-✓ [FULL: sources/examine.com/.../content.md] | 423 lines | [Examine — IF Guide](https://examine.com/...) (Written: 2024-10, Accessed: 2026-04-19) | KEY: IF produces 3-8% weight loss in 3-12 months, comparable to caloric restriction | last: "Updated October 2024"
-✓ [FULL: /tmp/research/nejm-2024.md] | 287 lines | [NEJM IF Meta-Analysis](https://nejm.org/...) (Written: 2024-03, Accessed: 2026-04-19) | KEY: No statistically significant difference between IF and continuous caloric restriction in RCTs | last: "Supplementary appendix available"
+✓ [FULL: .cache/sources/examine.com/.../content.md] | 423 lines | [Examine — IF Guide](https://examine.com/...) (Written: 2024-10, Accessed: 2026-04-19) | KEY: IF produces 3-8% weight loss in 3-12 months, comparable to caloric restriction | last: "Updated October 2024"
+✓ [FULL: ${RUN_DIR}/research/nejm-2024.md] | 287 lines | [NEJM IF Meta-Analysis](https://nejm.org/...) (Written: 2024-03, Accessed: 2026-04-19) | KEY: No statistically significant difference between IF and continuous caloric restriction in RCTs | last: "Supplementary appendix available"
 ... (10 more files)
 ```
 

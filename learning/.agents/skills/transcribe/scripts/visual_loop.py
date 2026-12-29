@@ -351,7 +351,7 @@ def perfect_visuals(llm, images: List[Path], texts: List[str], work_dir: Path, t
         for v, (png, defects) in zip(open_v, renders):
             system = CRITIQUE_SYSTEM.format(kind=v.kind, checks=checks[v.kind], spec_rules=rules[v.kind])
             if png is None:  # the spec did not render: the error goes back to the model as the critique input
-                print(f"[{title}] v{v.vid} {v.kind}: round {rnd} did not render ({defects[0][:120]})", flush=True)
+                print(f"[{title}] v{v.vid} {v.kind}: round {rnd} did not render; details stay in the worker logs", flush=True)
                 v.history.append((v.spec_text, -1.0, "; ".join(defects)))
                 prompt = (f"Current spec:\n```yaml\n{v.spec_text}\n```\n"
                           f"The renderer REJECTED this spec with: {'; '.join(defects)}\n"

@@ -32,7 +32,7 @@ End-to-end, privacy-first transcription workflow designed so **any brand-new age
    - `merge_and_toc.py` stdout (paths, batch/line/heading counts only — zero titles/text),
    - CLI logs (`dirty_cuts`, `cropbox_position`, `FAILED`, `forced cuts`, `repair rejected`, `LINT`), and
    - the subagents' structured logs (`review-log.md`, `fix-log.md`, `toc-fix-log.md`).
-3. **Main agent must NEVER read `.env` directly:** Never `cat`, open, grep, or print `.env`. Always run `--check-config` first — it reads only the five `TRANSCRIBE_*` keys and masks the API key.
+3. **Main agent must NEVER read `.env` directly:** Never `cat`, open, grep, or print `.env`. Always run `--check-config` first — it reads only the `TRANSCRIBE_*` settings and `MISTRAL_API_KEY` and masks the API key.
 4. **Only subagents inspect page images and document text:**
    - **Verification subagent** (`TRANSCRIBE_VERIFICATION_MODEL`) reads each 30-page batch's images, rendered figures, and batch transcript; records `FLAGGED_PAGES` and `TOC_PAGES` in `review-log.md`.
    - **Fixing subagent** (`TRANSCRIBE_FIXING_MODEL`) reads **ONLY the flagged pages' images** + `review-log.md` + batch transcript, applies mechanical fixes, and writes `fix-log.md`.
@@ -40,10 +40,10 @@ End-to-end, privacy-first transcription workflow designed so **any brand-new age
 
 ## Canonical Folder Layout
 
-Always stage each document under `sources/<doc-slug>/` (gitignored):
+Always stage each document under `.cache/sources/<doc-slug>/` (gitignored):
 
 ```text
-sources/<doc-slug>/
+.cache/sources/<doc-slug>/
 ├── <original>.pdf                     # untouched copy of the input PDF
 ├── split/
 │   └── <original>.pdf                 # vector-split A4 PDF (tall single-page PDFs only)
@@ -72,6 +72,8 @@ sources/<doc-slug>/
             └── cache/                 # cached LLM responses (re-runs are free)
 ```
 
+Run commands from the Git repository root with `TMPDIR` set to `REPO_ROOT/.cache/tmp/`. Create that directory before invoking subprocess tools.
+
 ## Step-by-Step Workflow (Follow in Exact Order)
 
 ### Step 1 — Check `.env` Config (ALWAYS First)
@@ -79,31 +81,42 @@ sources/<doc-slug>/
 Never read `.env` directly. Run:
 
 ```bash
-python .cursor/skills/transcribe/scripts/transcribe_notes.py --check-config
+python .agents/skills/transcribe/scripts/transcribe_notes.py --check-config
 ```
 
-It prints **only** these 5 keys (checking `$TRANSCRIBE_NOTES_ENV` / `--env`, then `<cwd>/.env`, then `<repo root>/.env`):
+It prints **only** the transcribe settings and the masked Mistral key (checking `$TRANSCRIBE_NOTES_ENV` / `--env`, then `<cwd>/.env`, then `<repo root>/.env`):
 
 | Variable | Meaning |
 |---|---|
-| `TRANSCRIBE_MODEL` | Vision model for transcription (called as `openai/<name>` via `litellm`) |
+| `TRANSCRIBE_MODEL` | Set exactly `mistral-ocr` for native Mistral OCR. Other values select the existing vision-model route. |
+| `MISTRAL_API_KEY` | Required only for native Mistral OCR. Always mask it in status output. |
 | `TRANSCRIBE_BASE_URL` | OpenAI-compatible base URL ending in `/v1` |
 | `TRANSCRIBE_API_KEY` | API key (always printed masked as `<set, N chars>`) |
 | `TRANSCRIBE_VERIFICATION_MODEL` | Lightweight vision subagent model for auditing each 30-page batch |
 | `TRANSCRIBE_FIXING_MODEL` | Higher-reasoning vision subagent model for mechanically fixing flagged pages |
 
-If `--check-config` exits non-zero (missing `.env` or any missing key), **STOP and prompt the user** to configure the missing keys in `.env` (see `.env.template`), and confirm which subagent models to use in the active harness for verification and fixing.
+If `--check-config` exits non-zero (missing `.env` or any missing key), **STOP and prompt the user** to configure the missing keys in `.env` (see `.env.example`), and confirm which subagent models to use in the active harness for verification and fixing.
 
 Use the **`ai-learning-gems`** conda environment (the only Python environment required by this repo — see `README.md`). Check its path via `$(conda info --base)/envs/ai-learning-gems/bin/python` (or `~/.conda/envs/ai-learning-gems/bin/python` if conda placed user envs under `$HOME/.conda/envs/`). All Python dependencies (`litellm`, `slowburn`, `pymupdf`, `numpy`, `PyYAML`, `python-dotenv`, `playwright`) are in `requirements.txt`; diagrams also require `typst`, `poppler` (`pdftotext`/`pdfinfo`), and `imagemagick` (`magick`).
+
+## Select the transcription backend
+
+Use native Mistral OCR only when `TRANSCRIBE_MODEL` is exactly `mistral-ocr`. That mode uses `MISTRAL_API_KEY` through the Mistral SDK. It bypasses vision transcription, seam-model calls, and visual redrafting. OCR-extracted images are retained under `figures/`.
+
+Other model values use the configured vision endpoint with `TRANSCRIBE_BASE_URL` and `TRANSCRIBE_API_KEY`. They retain the current transcription, visual repair, and caching workflow.
+
+Both modes retain document isolation, 30-page processing batches, verification/fixing workers, and final merging. Configure the verification and fixing model names in both modes. `--check-config` validates the keys for the selected backend and masks credentials.
+
+TODO: consider an explicitly selected chapter/index output mode after review. Current output remains one merged `.qmd`.
 
 ### Step 2 — Stage Input & Handle by Input Format
 
 #### For PDFs (Primary Format)
 
-1. Save/copy the input untouched to `sources/<doc-slug>/<original>.pdf`.
+1. Save/copy the input untouched to `.cache/sources/<doc-slug>/<original>.pdf`.
 2. **Pre-flight structural check** (run by the main agent; prints geometry/metadata JSON only, never document text):
    ```bash
-   python .cursor/skills/transcribe/scripts/inspect_pdf.py "sources/<doc-slug>/<original>.pdf"
+   python .agents/skills/transcribe/scripts/inspect_pdf.py ".cache/sources/<doc-slug>/<original>.pdf"
    ```
    Check these fields:
    - `page_count` and `aspect_h_over_w`: determine whether splitting is needed.
@@ -114,18 +127,18 @@ Use the **`ai-learning-gems`** conda environment (the only Python environment re
    - `bbox_types`: `stroke-path` / `fill-path` / `fill-text` means true vectors; only `fill-image` means pre-rasterized (still splits losslessly).
 3. **If single-page tall PDF (`page_count == 1` and `aspect_h_over_w > 1.8`):** vector-split it into A4 sheets first (without reading the PDF or seam PNGs):
    ```bash
-   python .cursor/skills/transcribe/scripts/split_onenote_pdf.py \
-     --input "sources/<doc-slug>/<original>.pdf" \
-     --output "sources/<doc-slug>/split/<original>.pdf" \
+   python .agents/skills/transcribe/scripts/split_onenote_pdf.py \
+     --input ".cache/sources/<doc-slug>/<original>.pdf" \
+     --output ".cache/sources/<doc-slug>/split/<original>.pdf" \
      --paper a4 \
-     --debug-dir "sources/<doc-slug>/debug_seams"
+     --debug-dir ".cache/sources/<doc-slug>/debug_seams"
    ```
-   Check `sources/<doc-slug>/debug_seams/report.json` (metadata only):
+   Check `.cache/sources/<doc-slug>/debug_seams/report.json` (metadata only):
    - Confirm `output_page_count`, `mupdf_warnings == ""`, and file size roughly similar to input (shared Form XObject grafting).
    - **If `dirty_cut_count > 0`:** re-run with wider `--search-frac` (e.g. `0.28–0.35`) or higher `--ink-delta` (e.g. `35–60` for faint gridlines/tinted paper) until `dirty_cut_count == 0` (or ask the user to inspect `debug_seams/*.png` and supply `--manual-cuts "y1,y2,..."`).
-   - Set `TARGET_PDF="sources/<doc-slug>/split/<original>.pdf"`.
+   - Set `TARGET_PDF=".cache/sources/<doc-slug>/split/<original>.pdf"`.
    - *(Note: `transcribe_notes.py` also auto-splits tall single-page PDFs into `.work/<name>/split/` if you pass the raw file directly, unless `--no-auto-split` is set. Running `split_onenote_pdf.py` explicitly first is recommended so you can check `report.json` before spending transcription calls.)*
-4. **If standard multi-page PDF (`page_count > 1` or `aspect_h_over_w <= 1.8`):** skip splitting; set `TARGET_PDF="sources/<doc-slug>/<original>.pdf"`. Each page with `h/w <= 1.8` is rendered intact as one 2048px-wide image so tables, figures, and formulas are never sliced.
+4. **If standard multi-page PDF (`page_count > 1` or `aspect_h_over_w <= 1.8`):** skip splitting; set `TARGET_PDF=".cache/sources/<doc-slug>/<original>.pdf"`. Each page with `h/w <= 1.8` is rendered intact as one 2048px-wide image so tables, figures, and formulas are never sliced.
 
 Key PDF-splitting guardrails:
 - Always use `import pymupdf` (never standalone `fitz` package).
@@ -135,22 +148,22 @@ Key PDF-splitting guardrails:
 
 #### For Page Photos (`--images`)
 
-If given a folder of phone photos/screenshots (non-PDF), skip `inspect_pdf.py` and `split_onenote_pdf.py` and invoke `transcribe_notes.py --images <folder> --title "<Title>" -o "sources/<doc-slug>/transcribed"` (EXIF rotation is applied and images are downscaled to 2400px on the long side). Then follow the exact same verification and fixing steps below.
+If given a folder of phone photos/screenshots (non-PDF), skip `inspect_pdf.py` and `split_onenote_pdf.py` and invoke `transcribe_notes.py --images <folder> --title "<Title>" -o ".cache/sources/<doc-slug>/transcribed"` (EXIF rotation is applied and images are downscaled to 2400px on the long side). Then follow the exact same verification and fixing steps below.
 
 ### Step 3 — Transcribe 30 Pages at a Time
 
 Process `TARGET_PDF` in **30-page batches** (`1-30`, `31-60`, `61-90`, ... until the final page). For documents with `<= 30` pages, run a single batch (`--pages 1-N`, or omit `--pages`).
 
 ```bash
-python .cursor/skills/transcribe/scripts/transcribe_notes.py \
+python .agents/skills/transcribe/scripts/transcribe_notes.py \
   "$TARGET_PDF" \
   --pages 1-30 \
-  -o "sources/<doc-slug>/transcribed"
+  -o ".cache/sources/<doc-slug>/transcribed"
 ```
 
-*(Note: output file is `sources/<doc-slug>/transcribed/<stem>-p1-30.qmd`. On average, 30 pages take ~30 whole-page calls for standard/split PDFs, or ~90 calls if multi-page tall pages are sliced — plus visual redraft/critique rounds and seam repairs.)*
+*(Note: output file is `.cache/sources/<doc-slug>/transcribed/<stem>-p1-30.qmd`. On average, 30 pages take ~30 whole-page calls for standard/split PDFs, or ~90 calls if multi-page tall pages are sliced — plus visual redraft/critique rounds and seam repairs.)*
 
-If any chunk call fails, re-run the exact same command (cached calls are skipped; only failed calls retry). Main agent inspects ONLY logs, `LINT` warnings, and numeric scores from `visuals/summary.json`.
+For the vision backend, a retry reuses cached chunk calls. Native OCR reuses completed batch output when its source fingerprint matches. Retry incomplete work without inspecting its document text in the main agent. Main agent inspects only structural logs, `LINT` counts, and numeric scores from `visuals/summary.json`. Workers may inspect private `.work/<batch>/lint.json` diagnostics.
 
 ### Step 4 — Mandatory Verification Subagent (Per 30-Page Batch)
 
@@ -158,11 +171,11 @@ After **each** 30-page batch finishes, spawn a **separate Verification Subagent*
 
 Pass the prompt template at [prompts/verify_subagent.md](prompts/verify_subagent.md) **verbatim**, substituting only its `{{...}}` placeholders:
 - `{{PAGE_RANGE}}` (e.g. `1-30`)
-- `{{CHUNK_IMAGES_DIR}}` (`sources/<doc-slug>/transcribed/.work/<batch-title>/chunks`)
-- `{{TRANSCRIPT_PATH}}` (`sources/<doc-slug>/transcribed/<stem>-p1-30.qmd`)
-- `{{FIGURES_DIR}}` (`sources/<doc-slug>/transcribed/figures`)
+- `{{CHUNK_IMAGES_DIR}}` (`.cache/sources/<doc-slug>/transcribed/.work/<batch-title>/chunks`)
+- `{{TRANSCRIPT_PATH}}` (`.cache/sources/<doc-slug>/transcribed/<stem>-p1-30.qmd`)
+- `{{FIGURES_DIR}}` (`.cache/sources/<doc-slug>/transcribed/figures`)
 - `{{VISUAL_ISSUES}}` (list any visual from `visuals/summary.json` whose best score is `< 8` or failed to render, or `none`)
-- `{{AUDIT_LOG_PATH}}` (`sources/<doc-slug>/transcribed/review-log.md`)
+- `{{AUDIT_LOG_PATH}}` (`.cache/sources/<doc-slug>/transcribed/review-log.md`)
 - `{{VERIFICATION_MODEL}}` (model name from `--check-config` or confirmed by user)
 
 The verification subagent compares every page image in the batch against the transcript **and every rendered figure PNG/SVG in `FIGURES_DIR`** strictly for **transcription accuracy only** (no style/content/formatting commentary), appends results to `review-log.md`, and returns `SUMMARY` + `FLAGGED_PAGES`.
@@ -180,7 +193,7 @@ Pass the prompt template at [prompts/fix_subagent.md](prompts/fix_subagent.md) *
 - `{{TRANSCRIPT_PATH}}`
 - `{{FIGURES_DIR}}`
 - `{{AUDIT_LOG_PATH}}` (`review-log.md`)
-- `{{FIX_LOG_PATH}}` (`sources/<doc-slug>/transcribed/fix-log.md`)
+- `{{FIX_LOG_PATH}}` (`.cache/sources/<doc-slug>/transcribed/fix-log.md`)
 - `{{FIXING_MODEL}}`
 
 The fixing subagent reads **ONLY the flagged pages' images**, `review-log.md`, and the transcript; marks false positives (`FALSE_POSITIVE`) without editing; applies minimal mechanical fixes (`FIXED`) for genuine discrepancies; flags unrecoverable visual renders (`NEEDS_RERENDER`); and appends its report to `fix-log.md`.
@@ -189,21 +202,21 @@ The fixing subagent reads **ONLY the flagged pages' images**, `review-log.md`, a
 
 ### Step 6 — Merge Into One `.qmd` & Run TOC-Fixing Subagent
 
-30-page batches are purely **processing checkpoints**. The final deliverable is **one single combined Quarto `.qmd` file** (`sources/<doc-slug>/transcribed/<original>.qmd`) with aligned headings and `toc: true`.
+30-page batches are purely **processing checkpoints**. The final deliverable is **one single combined Quarto `.qmd` file** (`.cache/sources/<doc-slug>/transcribed/<original>.qmd`) with aligned headings and `toc: true`.
 
 1. **Merge batches deterministically (no LLM, zero stdout leak):**
    ```bash
-   python .cursor/skills/transcribe/scripts/merge_and_toc.py merge \
-     "sources/<doc-slug>/transcribed" \
+   python .agents/skills/transcribe/scripts/merge_and_toc.py merge \
+     ".cache/sources/<doc-slug>/transcribed" \
      --stem "<stem>" \
-     --output "sources/<doc-slug>/transcribed/<stem>.qmd"
+     --output ".cache/sources/<doc-slug>/transcribed/<stem>.qmd"
    ```
    *(Skip merge if the document was `<= 30` pages and already wrote `<stem>.qmd` directly.)*
 2. **Extract line-numbered heading outline (zero stdout leak — main agent must NOT read `extracted-toc.md`):**
    ```bash
-   python .cursor/skills/transcribe/scripts/merge_and_toc.py toc \
-     "sources/<doc-slug>/transcribed/<stem>.qmd" \
-     --output "sources/<doc-slug>/transcribed/.work/<stem>/extracted-toc.md"
+   python .agents/skills/transcribe/scripts/merge_and_toc.py toc \
+     ".cache/sources/<doc-slug>/transcribed/<stem>.qmd" \
+     --output ".cache/sources/<doc-slug>/transcribed/.work/<stem>/extracted-toc.md"
    ```
 3. **Run the TOC-Fixing Subagent** using `TRANSCRIBE_FIXING_MODEL` with [prompts/fix_toc_subagent.md](prompts/fix_toc_subagent.md) **verbatim** (substituting `{{MERGED_QMD_PATH}}`, `{{EXTRACTED_TOC_PATH}}`, `{{TOC_PAGES}}` aggregated from `review-log.md`, `{{CHUNK_IMAGES_DIR}}`, `{{AUDIT_LOG_PATH}}`, `{{TOC_FIX_LOG_PATH}}`, `{{FIXING_MODEL}}`).
 4. **Main agent reads `toc-fix-log.md`** (counts and level changes only — never document titles), flags any `NEEDS_RERENDER` visuals or visual scores `< 8` from `summary.json`, and reports the final summary.

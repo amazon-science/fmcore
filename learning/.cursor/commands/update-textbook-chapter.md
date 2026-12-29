@@ -41,7 +41,7 @@ The user will provide:
 | 3 | `quarto-conventions.md` | Heading levels, LaTeX formatting, cross-references, image paths, callout syntax | Phase 5 (section edits), Phase 6 (cross-references) |
 | 4 | `visualization-standards.md` | Image priority order, source image handling, D2 diagrams, hvplot patterns | Phase 5 (adding new visualizations) |
 | 5 | `source-management.md` | Centralized source storage, folder naming, download commands, citation format | Phase 2 (downloading new sources) |
-| 6 | `web-source-fetching.md` | Site-specific fetch strategies, decision tree for choosing extraction method | Phase 2 (downloading new sources) |
+| 6 | `.agents/skills/web-source-fetching/SKILL.md` | Site-specific fetch strategies, decision tree for choosing extraction method | Phase 2 (downloading new sources) |
 | 7 | `high-quality-blogs.md` | Blog attribution rules | Phase 5 (attributing blog-sourced content) |
 | 8 | `exercise-syntax.md` | Exercise div syntax | Phase 5 (to avoid breaking existing exercises during edits) |
 | 9 | `python-env.md` | Conda environment activation | Any terminal commands |
@@ -54,7 +54,7 @@ The user will provide:
 - **Writing style:** Follow `writing-style.md`
 - **Visualizations:** Follow `visualization-standards.md`
 - **Quarto format:** Follow `quarto-conventions.md`
-- **Source handling:** Follow `source-management.md` and `web-source-fetching.md`
+- **Source handling:** Follow `source-management.md` and `.agents/skills/web-source-fetching/SKILL.md`
 
 ---
 
@@ -106,14 +106,14 @@ Total Word Count: ~[estimate]
 
 **Steps:**
 
-1. **Check for existing sources** — for each URL, check if it already exists in `AI-Learning-Gems/sources/` (see `source-management.md`). If it exists, skip downloading.
+1. **Check for existing sources** — for each URL, check if it already exists in `AI-Learning-Gems/.cache/sources/` (see `source-management.md`). If it exists, skip downloading.
 
-2. **Download new sources** — follow the rules in `source-management.md` and `web-source-fetching.md` for site-specific strategies.
+2. **Download new sources** — follow the rules in `source-management.md` and `.agents/skills/web-source-fetching/SKILL.md` for site-specific strategies.
 
 3. **Verify readability of EVERY new source (MANDATORY).** For each source folder:
    - List all files in the folder.
    - Check: does it contain at least one `.md`, `.tex`, or `.txt` file with >500 characters?
-   - If NO: **STOP. Read `web-source-fetching.md` and `source-management.md` IN FULL** before running any extraction. Follow their decision tree. Do NOT guess the command.
+   - If NO: **STOP. Read `.agents/skills/web-source-fetching/SKILL.md` and `source-management.md` IN FULL** before running any extraction. Follow their decision tree. Do NOT guess the command.
    - Verify the extraction produced readable content (>500 chars of real text).
    - See `source-integrity.md` (Source Readability Verification) for the full protocol.
 
@@ -256,7 +256,7 @@ Write `UPDATE-PLAN.md` to the chapter folder (alongside `TEXTBOOK-PLAN.md`):
    ## Source N+1: [Title]
    - URL: [url]
    - Type: [arXiv/blog/docs/etc.]
-   - Downloaded to: AI-Learning-Gems/sources/[folder]
+   - Downloaded to: AI-Learning-Gems/.cache/sources/[folder]
    - Status: ✅ Downloaded and processed
    - Key content: [2-3 sentence summary]
    - Triage: (A) REINFORCES / (B) EXTENDS

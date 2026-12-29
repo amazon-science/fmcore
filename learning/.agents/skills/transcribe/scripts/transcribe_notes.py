@@ -30,7 +30,7 @@ import visuals as V  # noqa: E402  (tables / diagrams / plots)
 import visual_loop as VL  # noqa: E402  (render -> critique -> revise workflow)
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-SKILL_DIR = SCRIPT_DIR.parent  # AI-Learning-Gems/.cursor/skills/transcribe/
+SKILL_DIR = SCRIPT_DIR.parent  # AI-Learning-Gems/.agents/skills/transcribe/
 ASSETS_DIR = SKILL_DIR / "assets"  # table CSS, diagram kit (typst), shared by every output
 
 
@@ -41,7 +41,7 @@ def _default_env_path() -> Path:
     cwd_env = Path.cwd() / ".env"
     if cwd_env.exists():
         return cwd_env
-    # Repo root relative to .cursor/skills/transcribe/
+    # Repo root relative to .agents/skills/transcribe/
     return SKILL_DIR.parents[2] / ".env"
 
 
@@ -265,7 +265,7 @@ ENV_REQUIRED_KEYS = (
 )
 ENV_VERIFICATION_KEY = "TRANSCRIBE_VERIFICATION_MODEL"
 ENV_FIXING_KEY = "TRANSCRIBE_FIXING_MODEL"
-ENV_ALL_KEYS = (*ENV_REQUIRED_KEYS, ENV_VERIFICATION_KEY, ENV_FIXING_KEY)
+ENV_ALL_KEYS = (*ENV_REQUIRED_KEYS, ENV_VERIFICATION_KEY, ENV_FIXING_KEY, "MISTRAL_API_KEY")
 
 
 @dataclass
@@ -275,6 +275,7 @@ class ModelConfig:
     api_key: str
     verification_model: str = ""
     fixing_model: str = ""
+    mistral_api_key: str = ""
 
     @property
     def litellm_model(self) -> str:
@@ -298,6 +299,8 @@ def _print_env_status(values: Dict[str, str]) -> None:
         f"TRANSCRIBE_API_KEY={'<set, ' + str(len(key)) + ' chars>' if key else 'MISSING'}",
         flush=True,
     )
+    ocr_key = values.get("MISTRAL_API_KEY", "")
+    print(f"MISTRAL_API_KEY={'<set, ' + str(len(ocr_key)) + ' chars>' if ocr_key else 'MISSING'}", flush=True)
     print(
         f"TRANSCRIBE_VERIFICATION_MODEL={values[ENV_VERIFICATION_KEY] or 'MISSING'}",
         flush=True,
@@ -311,7 +314,10 @@ def _print_env_status(values: Dict[str, str]) -> None:
 def load_model_config(env_path: Path = DEFAULT_ENV, *, require_subagents: bool = False) -> ModelConfig:
     env_exists = env_path.exists()
     values = _read_env_keys(env_path)
-    required = ENV_ALL_KEYS if require_subagents else ENV_REQUIRED_KEYS
+    native_ocr = values["TRANSCRIBE_MODEL"] == "mistral-ocr"
+    required = ("TRANSCRIBE_MODEL", "MISTRAL_API_KEY") if native_ocr else ENV_REQUIRED_KEYS
+    if require_subagents:
+        required = (*required, ENV_VERIFICATION_KEY, ENV_FIXING_KEY)
     missing = [k for k in required if not values[k]]
     if not env_exists and missing:
         _print_env_status(values)
@@ -332,7 +338,7 @@ def load_model_config(env_path: Path = DEFAULT_ENV, *, require_subagents: bool =
     base_url = values["TRANSCRIBE_BASE_URL"].rstrip("/")
     if base_url.endswith("/chat/completions"):
         base_url = base_url[: -len("/chat/completions")]
-    if not re.match(r"^https?://", base_url):
+    if not native_ocr and not re.match(r"^https?://", base_url):
         sys.exit(f"ERROR: TRANSCRIBE_BASE_URL must start with http(s)://, got {base_url!r}")
     return ModelConfig(
         values["TRANSCRIBE_MODEL"],
@@ -340,6 +346,7 @@ def load_model_config(env_path: Path = DEFAULT_ENV, *, require_subagents: bool =
         values["TRANSCRIBE_API_KEY"],
         values[ENV_VERIFICATION_KEY],
         values[ENV_FIXING_KEY],
+        values["MISTRAL_API_KEY"],
     )
 
 
@@ -572,7 +579,9 @@ def run_parallel(llm, jobs: List[dict], cache_dir: Path, label: str) -> List[Opt
             (cache_dir / f"{jobs[i]['key']}.md").write_text(text or "")
             results[i] = text
         except Exception as e:  # keep going; caller decides what a failure means
-            print(f"[{label}] call {i + 1} FAILED: {type(e).__name__}: {str(e)[:300]}", flush=True)
+            diagnostic = cache_dir / f"{jobs[i]['key']}.error.txt"
+            diagnostic.write_text(f"{type(e).__name__}: {e}\n")
+            print(f"[{label}] call {i + 1} FAILED: {type(e).__name__}; details: {diagnostic}", flush=True)
         print(f"[{label}] {done}/{len(futures)} finished ({time.time() - t0:.0f}s)", flush=True)
     return results
 
@@ -668,11 +677,11 @@ def lint_markdown(text: str) -> List[str]:
     warnings = []
     if sum(1 for line in text.split("\n") if line.strip() == "$$") % 2:
         warnings.append("odd number of $$ delimiter lines (unclosed display block)")
-    for block in split_blocks(text):
+    for block_number, block in enumerate(split_blocks(text), 1):
         if block.lstrip().startswith(("$$", "```")):
             continue
         if len(re.findall(r"(?<!\\)\$", block)) % 2:
-            warnings.append(f"odd number of inline $ in: {block[:80]!r}")
+            warnings.append(f"odd number of inline $ in block {block_number}")
     if "```" in _SPEC_FENCE.sub("", text):
         warnings.append("non-visual code fence found in output")
     return warnings
@@ -864,7 +873,9 @@ def check_qmd(path: Path) -> List[str]:
         return ["quarto/pandoc not installed; skipped Pandoc parse check"]
     import tempfile
 
-    with tempfile.NamedTemporaryFile(suffix=".json") as tmp:  # file output: no partial pipe reads
+    cache_dir = SKILL_DIR.parents[2] / ".cache" / "tmp"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(suffix=".json", dir=cache_dir) as tmp:  # file output: no partial pipe reads
         res = subprocess.run(cmd + [str(path), "-f", "markdown", "-t", "json", "-o", tmp.name],
                              capture_output=True, text=True)
         if res.returncode != 0:
@@ -1090,7 +1101,8 @@ def _maybe_presplit_tall_pdf(pdf: Path, shared_work_dir: Path, title: str, auto_
 def transcribe_pdf(llm, pdf: Path, out_dir: Path, stitch_llm: bool, crop_only: bool,
                    visual_rounds: int = 3, auto_split: bool = True,
                    page_range: Optional[Tuple[int, int]] = None,
-                   fallback_crop: Optional[bool] = None) -> Optional[Path]:
+                   fallback_crop: Optional[bool] = None,
+                   mistral_api_key: Optional[str] = None) -> Optional[Path]:
     shared_work_dir = out_dir / ".work" / pdf.stem
     source_pdf = _maybe_presplit_tall_pdf(pdf, shared_work_dir, pdf.stem, auto_split=auto_split)
     title = f"{pdf.stem}-p{page_range[0]}-{page_range[1]}" if page_range else pdf.stem
@@ -1102,6 +1114,47 @@ def transcribe_pdf(llm, pdf: Path, out_dir: Path, stitch_llm: bool, crop_only: b
     print(f"[{title}] cropped {scope} into {len(chunks)} chunks ({forced} forced cuts) -> {work_dir / 'chunks'}", flush=True)
     if crop_only:
         return None
+    if mistral_api_key is not None:
+        from mistral_ocr import ocr_pdf_to_markdown
+
+        work_dir.mkdir(parents=True, exist_ok=True)
+        input_dir = work_dir / "ocr-input"
+        input_dir.mkdir(parents=True, exist_ok=True)
+        batch_pdf = input_dir / f"{title}.pdf"
+        with pymupdf.open(source_pdf) as original:
+            first = page_range[0] - 1 if page_range else 0
+            last = min(page_range[1], len(original)) - 1 if page_range else len(original) - 1
+            if first > last:
+                raise ValueError("The requested page range has no source pages.")
+            with pymupdf.open() as batch:
+                batch.insert_pdf(original, from_page=first, to_page=last)
+                batch.save(batch_pdf)
+        ocr_dir = work_dir / "ocr"
+        markdown_path = ocr_dir / f"{title}.md"
+        cache_record = ocr_dir / "request.json"
+        fingerprint = {"source_sha256": hashlib.sha256(source_pdf.read_bytes()).hexdigest(),
+                       "first_page": first, "last_page": last, "model": "mistral-ocr"}
+        previous = None
+        if cache_record.exists():
+            try:
+                previous = json.loads(cache_record.read_text())
+            except ValueError:
+                pass
+        if previous != fingerprint or not markdown_path.exists() or not markdown_path.stat().st_size:
+            markdown_path = Path(ocr_pdf_to_markdown(
+                str(batch_pdf), str(ocr_dir),
+                api_key_override=mistral_api_key, include_header=False,
+            ))
+            cache_record.write_text(json.dumps(fingerprint, indent=2))
+        else:
+            print(f"[{title}] reusing completed Mistral OCR batch", flush=True)
+        figures = out_dir / "figures"
+        figures.mkdir(parents=True, exist_ok=True)
+        for image in (ocr_dir / "images").iterdir():
+            shutil.copy2(image, figures / image.name)
+        body = Path(markdown_path).read_text().replace("](images/", "](figures/")
+        return write_qmd(body, out_dir, title, source_name=pdf.name)
+
     # Default: for standard multi-page (non-split) PDFs, fall back to crisp cropped source images
     # when a Typst diagram redraw scores < 8; keep handwritten/split notes redrawn unless requested.
     if fallback_crop is None:
@@ -1124,8 +1177,11 @@ def write_qmd(body: str, out_dir: Path, title: str, source_name: str) -> Path:
     out.write_text(to_qmd(body, source_name, out_dir=out_dir, slug=slug, warnings=warnings))
     n_vis = len(V.extract_visuals(body)[1])
     print(f"[{title}] wrote {out} ({n_vis} visuals)", flush=True)
-    for w in warnings + lint_markdown(body) + check_qmd(out):
-        print(f"[{title}] LINT: {w}", flush=True)
+    issues = warnings + lint_markdown(body) + check_qmd(out)
+    if issues:
+        diagnostics = work / "lint.json"
+        diagnostics.write_text(json.dumps(issues, indent=2))
+        print(f"[{title}] LINT: {len(issues)} issue(s); details: {diagnostics}", flush=True)
     return out
 
 
@@ -1153,7 +1209,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--crop-only", action="store_true", help="only render + crop (no model calls)")
     ap.add_argument("--env", type=Path, default=DEFAULT_ENV, help=f"dotenv file (default {DEFAULT_ENV})")
     ap.add_argument("--check-config", action="store_true",
-                    help="check ONLY TRANSCRIBE_* keys (key masked) without reading other .env entries and exit")
+                    help="check backend-specific transcription keys (keys masked) and exit")
     args = ap.parse_args(argv)
     if not 1 <= args.max_parallel <= 10:
         ap.error("--max-parallel must be between 1 and 10")
@@ -1170,13 +1226,15 @@ def main(argv: Optional[List[str]] = None) -> int:
             "TRANSCRIBE_API_KEY": cfg.api_key,
             ENV_VERIFICATION_KEY: cfg.verification_model,
             ENV_FIXING_KEY: cfg.fixing_model,
+            "MISTRAL_API_KEY": cfg.mistral_api_key,
         }
     )
     if args.check_config:
         return 0
     if not args.inputs:
         ap.error("the following arguments are required: inputs")
-    llm = None if args.crop_only else make_llm(cfg, args.max_parallel, args.timeout)
+    native_ocr = cfg.model == "mistral-ocr"
+    llm = None if args.crop_only or native_ocr else make_llm(cfg, args.max_parallel, args.timeout)
     try:
         if args.images:
             images: List[Path] = []
@@ -1189,6 +1247,20 @@ def main(argv: Optional[List[str]] = None) -> int:
             title = args.title or images[0].parent.name
             work_dir = out_dir / ".work" / title
             pages = prepare_images(images, work_dir)
+            if native_ocr:
+                work_dir.mkdir(parents=True, exist_ok=True)
+                photo_pdf = work_dir / f"{title}.pdf"
+                with pymupdf.open() as document:
+                    for image in pages:
+                        with pymupdf.open(image) as photo:
+                            converted = photo.convert_to_pdf()
+                        with pymupdf.open("pdf", converted) as photo_document:
+                            document.insert_pdf(photo_document)
+                    document.save(photo_pdf)
+                transcribe_pdf(None, photo_pdf, out_dir, False, args.crop_only,
+                               auto_split=False, page_range=page_range,
+                               mistral_api_key=cfg.mistral_api_key)
+                return 0
             body = transcribe_images(llm, pages, title, work_dir, not args.no_llm_stitch, originals=images,
                                      visual_rounds=args.visual_rounds)
             write_qmd(body, out_dir, title, source_name=f"{len(images)} page images ({images[0].name} ... {images[-1].name})")
@@ -1201,10 +1273,14 @@ def main(argv: Optional[List[str]] = None) -> int:
             try:
                 transcribe_pdf(llm, pdf.resolve(), out_dir, not args.no_llm_stitch, args.crop_only,
                                visual_rounds=args.visual_rounds, auto_split=not args.no_auto_split,
-                               page_range=page_range, fallback_crop=args.fallback_crop)
+                               page_range=page_range, fallback_crop=args.fallback_crop,
+                               mistral_api_key=cfg.mistral_api_key if native_ocr else None)
                 return True
             except Exception as e:
-                print(f"[{pdf.stem}] FAILED: {type(e).__name__}: {e}", flush=True)
+                diagnostic = out_dir / ".work" / pdf.stem / "failure.txt"
+                diagnostic.parent.mkdir(parents=True, exist_ok=True)
+                diagnostic.write_text(f"{type(e).__name__}: {e}\n")
+                print(f"[{pdf.stem}] FAILED: {type(e).__name__}; details: {diagnostic}", flush=True)
                 return False
 
         # PDFs run concurrently; the slowburn concurrency limit keeps total in-flight calls <= max_parallel.

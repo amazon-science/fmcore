@@ -20,7 +20,7 @@ Shared visualization rules for all textbook chapter workflows (research, write, 
 1. **Source images from downloaded papers** — Check the TEXTBOOK-PLAN.md Source Image Catalog FIRST. These are canonical, authoritative figures that readers expect to see. Copy them to `{Chapter}/images/` and embed.
 2. **D2 diagrams** — for concept maps, flowcharts, and structural diagrams. Always use ELK engine.
 3. **Python/hvplot (bokeh backend)** — for data visualizations, distributions, function plots, and ANY visual that must be numerically accurate.
-4. **Web downloads** — for images not in sources/ (search and download during writing).
+4. **Web downloads** — for images not in .cache/sources/ (search and download during writing).
 5. **generate_image** — ONLY for decorative/conceptual illustrations where numerical accuracy is irrelevant (e.g., a stylized icon, a non-data artistic illustration). See the warning below.
 
 > **NEVER use `generate_image` for plots, charts, graphs, reliability diagrams, bar charts, heatmaps, confusion matrices, or ANY visual that needs to display accurate data.**
@@ -28,7 +28,7 @@ Shared visualization rules for all textbook chapter workflows (research, write, 
 > LLM image generation tools (e.g. Gemini Imagen, DALL-E) produce visually plausible but **factually incorrect** data in plots. The numbers, axis labels, bar heights, curve shapes, and data points will look reasonable but will be WRONG. This is unacceptable in a textbook.
 >
 > **For any visual that contains numerical data, use one of these instead:**
-> - **Source images from papers** — always preferred for canonical results (copy from `sources/`)
+> - **Source images from papers** — always preferred for canonical results (copy from `.cache/sources/`)
 > - **Python code** — generate the plot programmatically with `hvplot` (bokeh backend) or `matplotlib` directly, using real data or carefully constructed synthetic data
 > - **Web download** — find the original published figure online and download it
 >
@@ -38,7 +38,7 @@ Shared visualization rules for all textbook chapter workflows (research, write, 
 
 | Type of Visual | Approach |
 |---|---|
-| **Canonical figures from papers** (architecture diagrams, attention maps, scaling plots) | **Copy from `sources/` — see Source Image Catalog** |
+| **Canonical figures from papers** (architecture diagrams, attention maps, scaling plots) | **Copy from `.cache/sources/` — see Source Image Catalog** |
 | **Data plots** (distributions, functions, comparisons) | **Generate with code (hvplot with bokeh backend) — NEVER use `generate_image`** |
 | **Reproducing a paper's plot** (when source image unavailable or low-res) | **Write Python code to recreate it from the paper's reported numbers** |
 | **Simple concept maps** (flowcharts, relationships) | Generate with D2 |
@@ -54,8 +54,8 @@ Shared visualization rules for all textbook chapter workflows (research, write, 
 2. **CRITICAL: Always convert from PDF, never just copy the PNG.** arXiv source PNGs are frequently low-resolution thumbnails (e.g., 586x288px) or blank white placeholders. Even when a PNG exists and looks non-empty, it is almost always a low-DPI version of the PDF. The PDF is the authoritative source.
    ```bash
    mkdir -p "{Chapter}/images"
-   pdf_source="AI-Learning-Gems/sources/arxiv-XXXX/figures/figure.pdf"
-   png_source="AI-Learning-Gems/sources/arxiv-XXXX/figures/figure.png"
+   pdf_source="AI-Learning-Gems/.cache/sources/arxiv-XXXX/figures/figure.pdf"
+   png_source="AI-Learning-Gems/.cache/sources/arxiv-XXXX/figures/figure.png"
    dest="{Chapter}/images/descriptive-name.png"
    if [ -f "$pdf_source" ]; then
      magick -density 400 "$pdf_source" -flatten -trim +repage "$dest"

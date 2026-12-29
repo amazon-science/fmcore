@@ -133,7 +133,7 @@ When you are about to write something, ask: **"Am I making a specific claim that
 1. Re-read `source-integrity.md`, `writing-style.md`, and `visualization-standards.md` from disk.
 2. Produce a **Rules Application Analysis** in the chat. This is not a generic restatement of rules. It is a section-specific proof-of-work paragraph that maps:
    - At least 3 specific `writing-style.md` rules to concrete decisions for THIS section (e.g., "This section explains X. The given-new contract means I start with [familiar concept] and end with [new term].")
-   - At least 2 specific `source-integrity.md` rules to THIS section's sources (e.g., "This section cites Author Y's framework. This is a Hard Ban category item, so I must read `sources/path/file.md` lines N-M before writing.")
+   - At least 2 specific `source-integrity.md` rules to THIS section's sources (e.g., "This section cites Author Y's framework. This is a Hard Ban category item, so I must read `.cache/sources/path/file.md` lines N-M before writing.")
    - Every source that will contribute to this section, with file paths and the line numbers you will read.
 3. After writing the section, produce a **Source Audit Table** (see `source-integrity.md` for format). Every source must show `YES` under Verified. If any shows `NO — MUST FIX`, stop and fix before proceeding.
 
@@ -170,7 +170,7 @@ Statistics/
     ├── _04-examples.qmd                     ← Section 4
     ├── _98-math-background.qmd              ← Math Background appendix (if needed)
     ├── _99-closing.qmd                      ← Summary, questions, resources
-    └── sources/                             ← Symlink or note pointing to AI-Learning-Gems/sources/
+    └── .cache/sources/                             ← Symlink or note pointing to AI-Learning-Gems/.cache/sources/
 ```
 
 **Key conventions:**
@@ -178,7 +178,7 @@ Statistics/
 - **Folder:** `[Topic Name]/` — same name as the index file (without `.qmd`)
 - **Section files:** Prefixed with `_` so Quarto doesn't render them standalone
 - **Numeric prefixes:** `_01-`, `_02-`, etc. for ordering (starting at `_01`, not `_00`)
-- **Sources:** Referenced from central `AI-Learning-Gems/sources/` — see TEXTBOOK-PLAN.md for paths
+- **Sources:** Referenced from central `AI-Learning-Gems/.cache/sources/` — see TEXTBOOK-PLAN.md for paths
 
 ### Index File Template
 
@@ -280,11 +280,11 @@ Web search result summaries are lossy, frequently inaccurate, and sometimes fabr
 
 **The rule is simple:**
 
-1. If a source is cited in TEXTBOOK-PLAN.md, it MUST be downloaded locally to `AI-Learning-Gems/sources/` BEFORE you begin writing.
+1. If a source is cited in TEXTBOOK-PLAN.md, it MUST be downloaded locally to `AI-Learning-Gems/.cache/sources/` BEFORE you begin writing.
 2. If a source is downloaded locally, you MUST read it IN FULL using the Read tool (or `view_file`) BEFORE writing any section that references it.
-3. If a source cannot be downloaded (paywalled, broken link, etc.), you MUST follow the **Paywalled Paper Retrieval Cascade** in `web-source-fetching.md` before giving up. This cascade has 7 steps (arXiv preprint → author website → academic repositories → abstract-text search → Gwern archive → Wayback Machine → flag to user). Most paywalled papers can be found freely through author sites, course reading lists, or academic repositories. Only after exhausting ALL 7 steps should you drop the claim or flag the source to the user. Never cite a source you have not read.
+3. If a source cannot be downloaded (paywalled, broken link, etc.), you MUST follow the **Paywalled Paper Retrieval Cascade** in `.agents/skills/web-source-fetching/SKILL.md` before giving up. This cascade has 7 steps (arXiv preprint → author website → academic repositories → abstract-text search → Gwern archive → Wayback Machine → flag to user). Most paywalled papers can be found freely through author sites, course reading lists, or academic repositories. Only after exhausting ALL 7 steps should you drop the claim or flag the source to the user. Never cite a source you have not read.
 
-**What "read in full" means:** Use the Read tool on the local file. Read every line. For long sources (30K+ chars), you may read in chunks, but you must read ALL chunks, not just the first page. For PDFs, convert to text first (see `web-source-fetching.md`).
+**What "read in full" means:** Use the Read tool on the local file. Read every line. For long sources (30K+ chars), you may read in chunks, but you must read ALL chunks, not just the first page. For PDFs, convert to text first (see `.agents/skills/web-source-fetching/SKILL.md`).
 
 **What counts as a violation:**
 - Citing a source you only saw via a web search summary snippet
@@ -304,19 +304,19 @@ Web search result summaries are lossy, frequently inaccurate, and sometimes fabr
 While writing a section, you may discover that the downloaded sources from the research phase are insufficient. When this happens:
 
 1. **Search for additional sources** using `search_web`
-2. **Download to the centralized `AI-Learning-Gems/sources/`** using the `authenticated_extract.py` tool (preferred) or methods from `web-source-fetching.md`:
+2. **Download to the centralized `AI-Learning-Gems/.cache/sources/`** using the `authenticated_extract.py` tool (preferred) or methods from `.agents/skills/web-source-fetching/SKILL.md`:
    ```bash
    # For blog posts, Substack, Medium, JS-heavy pages (preferred — handles JS, downloads images):
-   conda activate ai-learning-gems && python scripts/authenticated_extract.py "URL"
+   conda activate ai-learning-gems && python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"
    # For login-gated pages, add the profile:
-   conda activate ai-learning-gems && python scripts/authenticated_extract.py "URL" --profile substack
+   conda activate ai-learning-gems && python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" --profile substack
    # For simple static pages (faster, no browser):
-   conda activate ai-learning-gems && python scripts/webpage_to_md.py "URL" -o "sources/{domain}/{path}/"
+   conda activate ai-learning-gems && python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "URL" -o ".cache/sources/{domain}/{path}/"
    ```
 3. **Read the newly downloaded source in full** using the Read tool before using it
 4. **Update the section's source header** with the new source
 5. **Continue writing** with the new material
-6. Chat: "✓ Additional source downloaded and read: `sources/{path}` (needed for [reason])"
+6. Chat: "✓ Additional source downloaded and read: `.cache/sources/{path}` (needed for [reason])"
 
 ---
 
@@ -808,7 +808,7 @@ Every example must pass the **"15-year-old to 35-year-old test":**
 **Folder Structure Quality:**
 - [ ] Index file and folder have the same name
 - [ ] Each section is a separate `_NN-name.qmd` file
-- [ ] Sources referenced from central `AI-Learning-Gems/sources/`
+- [ ] Sources referenced from central `AI-Learning-Gems/.cache/sources/`
 
 ---
 
@@ -839,21 +839,21 @@ Every example must pass the **"15-year-old to 35-year-old test":**
 
 **Every source in the TEXTBOOK-PLAN.md Source Processing Log MUST be downloaded locally AND in a readable text format before you write a single word of chapter content.** This is a hard gate, not a suggestion.
 
-1. **Scan the Source Processing Log** in TEXTBOOK-PLAN.md. For each source, check whether it has a local path in `AI-Learning-Gems/sources/`.
+1. **Scan the Source Processing Log** in TEXTBOOK-PLAN.md. For each source, check whether it has a local path in `AI-Learning-Gems/.cache/sources/`.
 2. **For sources with "N/A" local path** (i.e., sources that were only accessed via web search during research): download them NOW. Use subagents to parallelize downloads if there are many.
    ```bash
    # Check if source already exists:
-   ls "AI-Learning-Gems/sources/{expected-path}/" 2>/dev/null && echo "EXISTS" || echo "NEEDS DOWNLOAD"
+   ls "AI-Learning-Gems/.cache/sources/{expected-path}/" 2>/dev/null && echo "EXISTS" || echo "NEEDS DOWNLOAD"
    
    # Download using the appropriate method from web-source-fetching.md:
    # Blog posts, JS-heavy pages:
-   conda activate ai-learning-gems && python scripts/authenticated_extract.py "URL"
+   conda activate ai-learning-gems && python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"
    # Static pages (faster):
-   conda activate ai-learning-gems && python scripts/webpage_to_md.py "URL" -o "sources/{domain}/{path}/"
+   conda activate ai-learning-gems && python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "URL" -o ".cache/sources/{domain}/{path}/"
    # arXiv papers:
-   mkdir -p "sources/arxiv-{ID}" && cd "sources/arxiv-{ID}" && curl -sL "https://arxiv.org/src/{ID}" -o source.tar.gz && tar -xzf source.tar.gz && rm source.tar.gz
+   mkdir -p ".cache/sources/arxiv-{ID}" && cd ".cache/sources/arxiv-{ID}" && curl -sL "https://arxiv.org/src/{ID}" -o source.tar.gz && tar -xzf source.tar.gz && rm source.tar.gz
    ```
-3. **For paywalled sources:** Do NOT give up immediately. Follow the **Paywalled Paper Retrieval Cascade** in `web-source-fetching.md`. This is a 7-step process that finds freely accessible copies of most paywalled papers through arXiv preprints, author websites, academic repositories (Semantic Scholar, PubMed Central, ERIC, CORE), abstract-text search, the Gwern archive, and the Wayback Machine. Only after exhausting ALL 7 steps should you flag the source to the user. **After downloading, verify with `pdfinfo` that the page count matches the expected paper length** (the `file` command is unreliable for page counts). Then extract to markdown with `scripts/mistral_ocr.py`.
+3. **For paywalled sources:** Do NOT give up immediately. Follow the **Paywalled Paper Retrieval Cascade** in `.agents/skills/web-source-fetching/SKILL.md`. This is a 7-step process that finds freely accessible copies of most paywalled papers through arXiv preprints, author websites, academic repositories (Semantic Scholar, PubMed Central, ERIC, CORE), abstract-text search, the Gwern archive, and the Wayback Machine. Only after exhausting ALL 7 steps should you flag the source to the user. **After downloading, verify with `pdfinfo` that the page count matches the expected paper length** (the `file` command is unreliable for page counts). Then extract to markdown with `.agents/skills/transcribe/scripts/mistral_ocr.py`.
 4. **Verify all downloads:** Run `ls` on each expected source path to confirm content exists.
 
 5. **CRITICAL — Verify readability of every source (MANDATORY).** Downloaded is not the same as readable. A PDF in the source folder is useless if it has never been extracted to text. For EACH source folder:
@@ -861,7 +861,7 @@ Every example must pass the **"15-year-old to 35-year-old test":**
    - Check: does it contain at least one `.md`, `.tex`, or `.txt` file with >500 characters?
    - **If YES:** source is readable, move on.
    - **If NO** (e.g., only PDFs, only HTML, only images):
-     - **STOP. Read `web-source-fetching.md` and `source-management.md` IN FULL using the Read tool BEFORE running any extraction command.** Do NOT guess the command. Do NOT rely on memory. Do NOT assume you know which tool to use. The rules files contain a decision tree, tool comparison table, and site-specific strategies. Read them EVERY TIME, even if you think you already know the answer. The most common failure pattern is an agent that "remembers" the wrong command and either fails silently or produces garbage.
+     - **STOP. Read `.agents/skills/web-source-fetching/SKILL.md` and `source-management.md` IN FULL using the Read tool BEFORE running any extraction command.** Do NOT guess the command. Do NOT rely on memory. Do NOT assume you know which tool to use. The rules files contain a decision tree, tool comparison table, and site-specific strategies. Read them EVERY TIME, even if you think you already know the answer. The most common failure pattern is an agent that "remembers" the wrong command and either fails silently or produces garbage.
      - **Only AFTER reading both rules files**, determine the correct extraction method based on what the rules say.
      - Execute the extraction command the rules specify.
      - **Verify** the extraction produced a `.md` or `.txt` file with >500 characters of actual content
@@ -949,7 +949,7 @@ For EACH source, write 5 paragraphs:
 ```
 2. The sub-agent reads **every single source** listed for that section in the TEXTBOOK-PLAN.md. It cannot skip a single source.
    
-   **CRITICAL — File discovery and complete reading:** The TEXTBOOK-PLAN.md lists source *folder paths* (e.g., `sources/simon.peytonjones.org/great-research-paper/`), not exact filenames. Different sources use different naming conventions: some have `content.md`, some use the URL slug (e.g., `great-research-paper.md`), some are LaTeX (e.g., `main.tex`, `iclr2026_conference.tex`), some are PDFs. **The sub-agent MUST list the directory contents first** (using `ls` or Glob) to discover the actual filenames before attempting to read. Never assume a file is named `content.md` without checking.
+   **CRITICAL — File discovery and complete reading:** The TEXTBOOK-PLAN.md lists source *folder paths* (e.g., `.cache/sources/simon.peytonjones.org/great-research-paper/`), not exact filenames. Different sources use different naming conventions: some have `content.md`, some use the URL slug (e.g., `great-research-paper.md`), some are LaTeX (e.g., `main.tex`, `iclr2026_conference.tex`), some are PDFs. **The sub-agent MUST list the directory contents first** (using `ls` or Glob) to discover the actual filenames before attempting to read. Never assume a file is named `content.md` without checking.
    
    **CRITICAL — Read the ENTIRE source, not just one file.** A source folder may contain multiple files. An arXiv source may have `main.tex` plus `sections/intro.tex`, `sections/method.tex`, `sections/experiments.tex`, a `.bib` file, and figures. A blog source may have `content.md` plus an `images/` folder. **The sub-agent must read ALL text files in the source folder** (all `.tex`, `.md`, `.txt`, `.bib` files, and any subfolder contents). Do not read just one file and stop. Do not pick the file that looks most relevant and skip the rest. Read everything. The background material, the related work, the appendices, the bibliography entries — all of it may contain information the main agent needs.
 
@@ -957,20 +957,20 @@ For EACH source, write 5 paragraphs:
 
    **STOP — READ THE RULES FILES FIRST. DO NOT GUESS THE COMMANDS.**
    
-   This is the single most common failure pattern: the sub-agent "remembers" or "guesses" which extraction command to use, gets it wrong, and either fails silently or produces garbage output. The rules files (`web-source-fetching.md` and `source-management.md`) contain a detailed decision tree, tool comparison table, and site-specific strategies that are updated over time. What the sub-agent "remembers" from training data may be outdated or wrong.
+   This is the single most common failure pattern: the sub-agent "remembers" or "guesses" which extraction command to use, gets it wrong, and either fails silently or produces garbage output. The rules files (`.agents/skills/web-source-fetching/SKILL.md` and `source-management.md`) contain a detailed decision tree, tool comparison table, and site-specific strategies that are updated over time. What the sub-agent "remembers" from training data may be outdated or wrong.
    
    **The mandatory sequence is:**
-   1. **Read `web-source-fetching.md` IN FULL** using the Read tool. Read the entire file, not just the first section. The decision tree is near the top, but the site-specific strategies and tool comparison table are further down.
+   1. **Read `.agents/skills/web-source-fetching/SKILL.md` IN FULL** using the Read tool. Read the entire file, not just the first section. The decision tree is near the top, but the site-specific strategies and tool comparison table are further down.
    2. **Read `source-management.md` IN FULL** using the Read tool. This contains the folder naming conventions and PDF figure conversion commands.
    3. **Only AFTER reading both files**, determine the correct extraction command based on what the rules say — not based on what you "think" the command is.
    4. Execute the extraction.
    5. Verify the output (`.md` or `.txt` file with >500 characters of real content).
    
-   **Anti-pattern (DO NOT DO THIS):** "I know that PDFs can be converted with `pdftotext`, so I'll just run that." WRONG. The rules file specifies `scripts/mistral_ocr.py` for rendered PDFs, `scripts/onenote_pdf_to_markdown.py` for OneNote exports, and different tools for different scenarios. The sub-agent does not know which tool is correct until it reads the rules.
+   **Anti-pattern (DO NOT DO THIS):** "I know that PDFs can be converted with `pdftotext`, so I'll just run that." WRONG. The rules file specifies `.agents/skills/transcribe/scripts/mistral_ocr.py` for rendered PDFs, `.agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py` for OneNote exports, and different tools for different scenarios. The sub-agent does not know which tool is correct until it reads the rules.
    
    **Anti-pattern (DO NOT DO THIS):** "The source is a PDF, I'll try to read it directly with the Read tool." This may work for some PDFs but will produce garbled output for others (especially slide decks, scanned documents, and multi-column papers). Always extract to markdown first.
 
-   The sub-agent must also **download any missing sources.** If a source listed in the TEXTBOOK-PLAN for this section does not exist locally at all, the sub-agent must follow the same mandatory sequence: read `web-source-fetching.md` and `source-management.md` IN FULL first, then determine the correct download method, download the source, verify it, and extract it to readable format if needed. **Do NOT guess the download command. Read the rules first.** Source-downloading and extraction is the responsibility of BOTH the research workflow and the writing workflow sub-agents, not just one.
+   The sub-agent must also **download any missing sources.** If a source listed in the TEXTBOOK-PLAN for this section does not exist locally at all, the sub-agent must follow the same mandatory sequence: read `.agents/skills/web-source-fetching/SKILL.md` and `source-management.md` IN FULL first, then determine the correct download method, download the source, verify it, and extract it to readable format if needed. **Do NOT guess the download command. Read the rules first.** Source-downloading and extraction is the responsibility of BOTH the research workflow and the writing workflow sub-agents, not just one.
 
 3. For **each source**, the sub-agent writes a **5-paragraph detailed report** covering:
    - **Paragraph 1 (Content overview):** What important content this source contains that is relevant to this section. What is the source about at a high level, and what are its key claims? List ALL files that were read from this source folder.
@@ -979,12 +979,12 @@ For EACH source, write 5 paragraphs:
    - **Paragraph 4 (Notation, definitions, and cross-source connections):** Key notation, definitions, technical terms, or frameworks from the source. How does this source's terminology relate to other sources for this section? Are there conflicting definitions or framings across sources that the main agent should be aware of?
    - **Paragraph 5 (Writing guidance):** How the source relates to this specific section and what is most important to extract. What should the main agent emphasize? What are the key quotes that should appear in the chapter? What should the main agent be careful about (e.g., nuances that a summary might flatten)?
 4. The sub-agent returns this full report (5 paragraphs per source, for every source listed for this section) to the main agent.
-   **CRITICAL — Sub-agent must flag unavailable sources:** If a sub-agent finds that a source folder is EMPTY, a source file does not exist, or a source file is unreadable (e.g., a PDF that was not converted to text), the sub-agent MUST report this prominently: "**SOURCE UNAVAILABLE:** `sources/path/` is empty / file not found / PDF not converted." The sub-agent must NOT attempt to fill in content from memory or training data. It must simply report the absence.
+   **CRITICAL — Sub-agent must flag unavailable sources:** If a sub-agent finds that a source folder is EMPTY, a source file does not exist, or a source file is unreadable (e.g., a PDF that was not converted to text), the sub-agent MUST report this prominently: "**SOURCE UNAVAILABLE:** `.cache/sources/path/` is empty / file not found / PDF not converted." The sub-agent must NOT attempt to fill in content from memory or training data. It must simply report the absence.
 5. **The main agent reads the sub-agent's report**, identifying all targeted line numbers for BOTH the background material (Paragraph 3) AND the main content (Paragraph 2).
    **CRITICAL — Handling unavailable sources:** If the sub-agent flags ANY source as unavailable, the main agent MUST:
-   - **(a) Alert the user in chat:** "⚠️ SOURCE UNAVAILABLE: `sources/path/` — [description]. This source was listed for Section N. I will NOT use any content attributed to this source until it is downloaded and readable."
+   - **(a) Alert the user in chat:** "⚠️ SOURCE UNAVAILABLE: `.cache/sources/path/` — [description]. This source was listed for Section N. I will NOT use any content attributed to this source until it is downloaded and readable."
    - **(b) NOT use that source's content.** Do not write from the TEXTBOOK-PLAN's summary of the source. Do not use quotes, statistics, or claims that the plan attributes to the unavailable source. Do not fill the gap from training data or world knowledge.
-   - **(c) Attempt to download the source** using the methods from `source-management.md` and `web-source-fetching.md`. If successful, read it and proceed. If unsuccessful, drop all claims from that source.
+   - **(c) Attempt to download the source** using the methods from `source-management.md` and `.agents/skills/web-source-fetching/SKILL.md`. If successful, read it and proceed. If unsuccessful, drop all claims from that source.
    - **(d) Continue writing the section** using only the sources that ARE available and readable. The section may be shorter or cover fewer points; that is acceptable. A shorter section with verified content is infinitely better than a longer section with hallucinated content.
 6. **CRITICAL — Per-Section Verification Manifesto (MANDATORY):** After receiving the sub-agent report and BEFORE reading any sources, the main agent must write a 2-paragraph manifesto in the chat. This manifesto serves as a pre-commitment device that forces the agent to plan its reading carefully and acknowledge the risks of skipping reads. The manifesto must contain:
 
@@ -1028,13 +1028,13 @@ The Mandatory Sub-Agent Prompt Template above was designed to prevent all five p
 - "If the folder contains only binary files, report SOURCE UNAVAILABLE"
 - "Do NOT fabricate provenance claims"
 - "Do NOT produce quotes from training data when you cannot read the source"
-- "Read `web-source-fetching.md` before attempting extraction"
+- "Read `.agents/skills/web-source-fetching/SKILL.md` before attempting extraction"
 
 Without these instructions, the sub-agent had no guidance for how to handle an unreadable source. LLMs default to producing plausible output rather than admitting failure, so it hallucinated a report.
 
 **Why the template fixes this:** The template contains explicit "DO NOT fabricate provenance" and "DO NOT produce quotes from training data" warnings, plus mandatory readability verification steps that run before the sub-agent even attempts to read.
 
-**Detection (for the main agent):** After receiving a sub-agent report, spot-check at least 2 sources by verifying the files the sub-agent claims to have read actually exist and contain text. Run: `ls "sources/path/" && wc -c "sources/path/filename.md"`. If the file does not exist, is 0 bytes, or is a binary PDF with no text companion, the sub-agent fabricated its report.
+**Detection (for the main agent):** After receiving a sub-agent report, spot-check at least 2 sources by verifying the files the sub-agent claims to have read actually exist and contain text. Run: `ls ".cache/sources/path/" && wc -c ".cache/sources/path/filename.md"`. If the file does not exist, is 0 bytes, or is a binary PDF with no text companion, the sub-agent fabricated its report.
 
 ---
 
@@ -1100,7 +1100,7 @@ Without these instructions, the sub-agent reported content without cross-checkin
    ```bash
    mkdir -p "{OutputFolder}/[Topic Name]/images"
    # For each image in the Source Image Catalog:
-   cp "AI-Learning-Gems/sources/arxiv-XXXX/images/figure.png" "{OutputFolder}/[Topic Name]/images/descriptive-name.png"
+   cp "AI-Learning-Gems/.cache/sources/arxiv-XXXX/images/figure.png" "{OutputFolder}/[Topic Name]/images/descriptive-name.png"
    ```
 3. **Write the index file** with YAML header and `{{< include >}}` statements
 4. Chat: "✓ Creating: `[Topic Name].qmd` + folder with [N] sections, [I] source images copied"
@@ -1125,7 +1125,7 @@ Before doing anything else for this section, restate the key instructions to you
    
    **Do NOT improvise the sub-agent prompt.** Use the template. The template contains failure-pattern warnings that the sub-agent must see. If you summarize or paraphrase the template, you will drop the warnings, and the sub-agent will repeat known failure patterns.
 2. **Receive the sub-agent's report** (5 paragraphs per source)
-3. **Spot-check the sub-agent's report** (MANDATORY): For at least 2 sources, verify the file the sub-agent claims to have read actually exists and contains text: `ls "sources/path/" && wc -c "sources/path/filename.md"`. If the file does not exist or has 0 bytes, the sub-agent fabricated its report. Discard the entire report for that source and flag it as UNAVAILABLE.
+3. **Spot-check the sub-agent's report** (MANDATORY): For at least 2 sources, verify the file the sub-agent claims to have read actually exists and contains text: `ls ".cache/sources/path/" && wc -c ".cache/sources/path/filename.md"`. If the file does not exist or has 0 bytes, the sub-agent fabricated its report. Discard the entire report for that source and flag it as UNAVAILABLE.
 4. **Read the actual sources at the identified line numbers** using the Read tool. For each source the sub-agent flagged, read the relevant lines plus ±10-20 lines of surrounding context. If a source is short, read it in full.
 
 ### 1C. Write the Introduction
@@ -1176,7 +1176,7 @@ This re-read is not optional. Skipping it is the #1 cause of quality degradation
    
    **Do NOT improvise the sub-agent prompt.** Use the template. Even for Section 5 or 6, when the agent feels rushed and wants to skip the template. Especially then.
 2. **Receive the sub-agent's report** (5 paragraphs per source, for every source in this section)
-3. **Spot-check the sub-agent's report** (MANDATORY): For at least 2 sources, verify the file the sub-agent claims to have read actually exists: `ls "sources/path/"`. If a sub-agent reports reading a file that does not exist, discard that source's report entirely.
+3. **Spot-check the sub-agent's report** (MANDATORY): For at least 2 sources, verify the file the sub-agent claims to have read actually exists: `ls ".cache/sources/path/"`. If a sub-agent reports reading a file that does not exist, discard that source's report entirely.
 4. **Read the actual sources at the identified line numbers** using the Read tool. For each source the sub-agent flagged:
    - Read the lines the sub-agent identified, plus ±10-20 lines of surrounding context
    - If the source is short (<500 lines), read it in full
@@ -1200,9 +1200,9 @@ Only after completing 2A-2C, write the section following the A-E structure:
 
 If sources are insufficient while writing:
 - Search for additional sources with `search_web`
-- Download to `AI-Learning-Gems/sources/` following naming conventions
+- Download to `AI-Learning-Gems/.cache/sources/` following naming conventions
 - **Read the newly downloaded source in full** before using it
-- Chat: "✓ Additional source: `sources/{path}`"
+- Chat: "✓ Additional source: `.cache/sources/{path}`"
 
 ### 2F. Apply the running example and report
 

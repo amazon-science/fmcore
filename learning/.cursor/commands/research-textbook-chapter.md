@@ -38,7 +38,7 @@ The user will describe what they want to understand in plain text. You must extr
 | # | File to Read | What It Contains | When It Matters |
 |---|---|---|---|
 | 1 | `source-management.md` | Centralized source storage, folder naming, download commands, citation format, PDF figure conversion | Phases 1B, 1C, and 2 |
-| 2 | `web-source-fetching.md` | Site-specific fetch strategies (arXiv, blogs, d2l.ai, etc.) | Phase 1B (downloading) |
+| 2 | `.agents/skills/web-source-fetching/SKILL.md` | Site-specific fetch strategies (arXiv, blogs, d2l.ai, etc.) | Phase 1B (downloading) |
 | 3 | `high-quality-blogs.md` | Curated blog registry for research | Phase 1 (blog search) |
 | 4 | `writing-style.md` | Citation format, inline citation rules | Phase 2 (writing the plan) |
 | 5 | `quarto-conventions.md` | Folder structure, section file naming | Phase 2 (plan file structure) |
@@ -51,7 +51,7 @@ The user will describe what they want to understand in plain text. You must extr
 
 === CENTRALIZED SOURCE STORAGE (CRITICAL) ===
 
-**Follow all rules in `source-management.md`** for source storage, folder naming conventions, checking for existing sources, and PDF figure conversion. **Follow `web-source-fetching.md`** for site-specific fetch strategies.
+**Follow all rules in `source-management.md`** for source storage, folder naming conventions, checking for existing sources, and PDF figure conversion. **Follow `.agents/skills/web-source-fetching/SKILL.md`** for site-specific fetch strategies.
 
 ---
 
@@ -150,7 +150,7 @@ Pick the blogs most relevant to the topic's domain. If you find an excellent blo
 
 === PHASE 1B: SOURCE DOWNLOADING (CRITICAL — Before Planning) ===
 
-**CRITICAL RULE:** Do NOT write the TEXTBOOK-PLAN.md until ALL sources have been downloaded and saved locally. **EVERY SINGLE SOURCE referenced in the plan MUST have a local copy in `sources/`.** No exceptions. No `N/A`. No "referenced via web search." If a source cannot be downloaded after exhausting all fallbacks, DROP IT from the plan and find a replacement that CAN be downloaded.
+**CRITICAL RULE:** Do NOT write the TEXTBOOK-PLAN.md until ALL sources have been downloaded and saved locally. **EVERY SINGLE SOURCE referenced in the plan MUST have a local copy in `.cache/sources/`.** No exceptions. No `N/A`. No "referenced via web search." If a source cannot be downloaded after exhausting all fallbacks, DROP IT from the plan and find a replacement that CAN be downloaded.
 
 ### Why This Rule Is Absolute
 
@@ -184,7 +184,7 @@ For EACH source in the checklist, execute this loop:
 FOR each source in checklist:
   1. DETERMINE expected local path (see source-management.md naming conventions)
   2. CHECK if it already exists and has content:
-     ls "sources/{path}/" 2>/dev/null && echo "EXISTS" || echo "NEW"
+     ls ".cache/sources/{path}/" 2>/dev/null && echo "EXISTS" || echo "NEW"
   3. IF EXISTS and non-empty → mark [OK], move to next source
   4. IF NEW → ATTEMPT download using primary method (see web-source-fetching.md)
   5. VERIFY download succeeded:
@@ -256,9 +256,9 @@ After ALL downloads, run this verification sweep:
 ```bash
 # For each source folder, check it exists and has real content
 for d in \
-  "sources/arxiv-2010.11929/" \
-  "sources/d2l.ai/chapter_attention.../vision-transformer/" \
-  "sources/lilianweng.github.io/posts/2022-06-09-vlm/" \
+  ".cache/sources/arxiv-2010.11929/" \
+  ".cache/sources/d2l.ai/chapter_attention.../vision-transformer/" \
+  ".cache/sources/lilianweng.github.io/posts/2022-06-09-vlm/" \
 ; do
   if [ -d "$d" ] && [ "$(ls -A "$d" 2>/dev/null)" ]; then
     count=$(find "$d" -type f | wc -l | tr -d ' ')
@@ -275,7 +275,7 @@ done
 
 The Source Processing Log in TEXTBOOK-PLAN.md has a "Local Path" column. The following rules are absolute:
 
-1. **Every row MUST have a real `sources/...` path in the Local Path column.** No exceptions.
+1. **Every row MUST have a real `.cache/sources/...` path in the Local Path column.** No exceptions.
 2. **`N/A` is NEVER acceptable in the Local Path column.** If you are tempted to write `N/A`, you have not finished downloading.
 3. **"Referenced via web search" is NOT a local path.** Web search results are for discovery. The content must be saved locally.
 4. **"General reference" or "General concept" rows** are allowed ONLY for sources that genuinely have no single downloadable artifact (e.g., a general concept like "the ABT framework" which comes from a book you cannot download, or a reference to a blog author's overall style). These should be rare (at most 2-3 per plan). Mark them as `General reference (Book title, Year)` or `General reference (author-blog-url)` with an explanation, NOT as `N/A`.
@@ -310,14 +310,14 @@ grep -n 'N/A' "{OutputFolder}/TEXTBOOK-PLAN.md" && echo "FAIL: Found N/A entries
 After your web searches (Phase 1), build the checklist of ALL sources to download. For each source, determine:
 - What type of source is it? (arXiv paper, GitHub docs, tutorial site, blog, PDF, etc.)
 - What is the expected local path? (see `source-management.md` naming conventions)
-- What is the primary download method? (see `web-source-fetching.md`)
+- What is the primary download method? (see `.agents/skills/web-source-fetching/SKILL.md`)
 
 **STEP 2: Check for Existing Sources (MANDATORY)**
 
 Do NOT download a source if it already exists in the centralized repository.
 
 ```bash
-ls "AI-Learning-Gems/sources/arxiv-2010.11929/" 2>/dev/null && echo "EXISTS" || echo "NEW"
+ls "AI-Learning-Gems/.cache/sources/arxiv-2010.11929/" 2>/dev/null && echo "EXISTS" || echo "NEW"
 ```
 
 **STEP 3: Download ALL Sources (with retry and fallback)**
@@ -390,14 +390,14 @@ echo "=== Failures: $FAIL_COUNT ==="
 
 ```bash
 # List all image files across all source folders
-find AI-Learning-Gems/sources/ \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' -o -name '*.svg' \) | sort
+find AI-Learning-Gems/.cache/sources/ \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' -o -name '*.svg' \) | sort
 ```
 
 **STEP 2: Convert PDF figures to PNG (if not already done)**
 
 ```bash
 # Batch convert — skip if PNG already exists
-find AI-Learning-Gems/sources/ \( -name '*.pdf' \) \( -path '*/images/*' -o -path '*/figs/*' -o -path '*/figures/*' -o -path '*/resources/*' \) | while read f; do
+find AI-Learning-Gems/.cache/sources/ \( -name '*.pdf' \) \( -path '*/images/*' -o -path '*/figs/*' -o -path '*/figures/*' -o -path '*/resources/*' \) | while read f; do
   outfile="${f%.pdf}"
   [ ! -f "${outfile}.png" ] && magick -density 400 "$f" -trim +repage "${outfile}.png" && echo "Converted: $f"
 done
@@ -409,11 +409,11 @@ For each arXiv source, parse `\includegraphics` and `\caption{}` pairs:
 
 ```bash
 # Find all \includegraphics and nearby \caption in .tex files
-grep -n -A5 'includegraphics' sources/arxiv-{ID}/*.tex | grep -E '(includegraphics|caption)'
+grep -n -A5 'includegraphics' .cache/sources/arxiv-{ID}/*.tex | grep -E '(includegraphics|caption)'
 ```
 
 Then use `view_file` to read the surrounding context for each figure. Build a mapping:
-- `\includegraphics{images/model_scheme}` → `sources/arxiv-2010.11929/images/model_scheme.png`
+- `\includegraphics{images/model_scheme}` → `.cache/sources/arxiv-2010.11929/images/model_scheme.png`
 - `\caption{Model overview...}` → Caption text
 
 **STEP 4: Build the Source Image Catalog**
@@ -527,9 +527,9 @@ The plan MUST follow this exact structure. Each block below corresponds to one i
 
 | # | Source | Type | Local Path | Written | Accessed | Summary |
 |---|--------|------|------------|---------|----------|---------|
-| 1 | [Source Name](URL) | [ACADEMIC] | `sources/arxiv-XXXX/` | <date> | <today> | KEY: <1-2 sentence summary> |
-| 2 | [Source Name](URL) | [TUTORIAL] | `sources/d2l.ai/path/` | <date> | <today> | KEY: <1-2 sentence summary> |
-| 3 | [Source Name](URL) | [COMMUNITY] | `sources/domain.com/path/` | <date> | <today> | KEY: <1-2 sentence summary> |
+| 1 | [Source Name](URL) | [ACADEMIC] | `.cache/sources/arxiv-XXXX/` | <date> | <today> | KEY: <1-2 sentence summary> |
+| 2 | [Source Name](URL) | [TUTORIAL] | `.cache/sources/d2l.ai/path/` | <date> | <today> | KEY: <1-2 sentence summary> |
+| 3 | [Source Name](URL) | [COMMUNITY] | `.cache/sources/domain.com/path/` | <date> | <today> | KEY: <1-2 sentence summary> |
 
 :::
 ```
@@ -578,8 +578,8 @@ Before writing each section plan, **re-read the relevant downloaded sources** (`
 
 | Source | Local Path | Specific Sections/Pages | What to Extract |
 |--------|------------|------------------------|-----------------|
-| [ViT Paper] | `sources/arxiv-2010.11929/` | `03_method.tex` lines 1-30 | Patch embedding equations |
-| [D2L ViT Tutorial] | `sources/d2l.ai/.../content.md` | Section "Patch Embedding" | Implementation code |
+| [ViT Paper] | `.cache/sources/arxiv-2010.11929/` | `03_method.tex` lines 1-30 | Patch embedding equations |
+| [D2L ViT Tutorial] | `.cache/sources/d2l.ai/.../content.md` | Section "Patch Embedding" | Implementation code |
 
 **Content outline:**
 1. [Subtopic A — with concrete example first (A-E structure)]
@@ -617,16 +617,16 @@ The writing agent should copy these to `{Chapter}/images/` and embed them in the
 
 | # | Source Image Path | Caption (from paper) | Relevant Section(s) | Notes |
 |---|---|---|---|---|
-| 1 | `sources/arxiv-XXXX/images/model_scheme.png` | "Model overview. We split an image into..." | §2 Architecture | Architecture diagram — MUST include |
-| 2 | `sources/arxiv-XXXX/images/attention_distance.png` | "Size of attended area by head..." | §3 Why ViTs Work | Shows local vs global attention |
+| 1 | `.cache/sources/arxiv-XXXX/images/model_scheme.png` | "Model overview. We split an image into..." | §2 Architecture | Architecture diagram — MUST include |
+| 2 | `.cache/sources/arxiv-XXXX/images/attention_distance.png` | "Size of attended area by head..." | §3 Why ViTs Work | Shows local vs global attention |
 | 3 | ... | ... | ... | ... |
 
 **Priority order for visuals (the writing agent should follow this):**
 
-1. **Source images from downloaded papers** — already in `sources/`. Canonical, authoritative, and high-quality.
+1. **Source images from downloaded papers** — already in `.cache/sources/`. Canonical, authoritative, and high-quality.
 2. **D2 diagrams** — for concept maps, flowcharts, and structural diagrams.
 3. **Python/hvPlot** — for data visualizations, distributions, and function plots.
-4. **Web downloads** — for images not in sources/ (search and download during writing).
+4. **Web downloads** — for images not in .cache/sources/ (search and download during writing).
 5. **generate_image** — only as a last resort for custom illustrations.
 
 ---
@@ -673,8 +673,8 @@ The writing agent should copy these to `{Chapter}/images/` and embed them in the
 Before finalizing the plan, verify:
 - [ ] User query is included verbatim at the top
 - [ ] **ZERO `N/A` entries in any Local Path column** — run `grep -n 'N/A' TEXTBOOK-PLAN.md` and confirm zero matches in source tables. If any match, STOP and fix.
-- [ ] **Every source in the Source Processing Log has a `sources/...` local path** (except at most 2-3 "General reference" entries for books/concepts with no downloadable artifact)
-- [ ] **Every source in every section-level "Sources needed" table has a `sources/...` local path** — no section plan may reference a source that was not downloaded
+- [ ] **Every source in the Source Processing Log has a `.cache/sources/...` local path** (except at most 2-3 "General reference" entries for books/concepts with no downloadable artifact)
+- [ ] **Every source in every section-level "Sources needed" table has a `.cache/sources/...` local path** — no section plan may reference a source that was not downloaded
 - [ ] All downloaded sources are listed in the Source Processing Log with local paths
 - [ ] **EXACTLY 5-6 body sections** planned (plus introduction and closing). If more subtopics exist, merge related ones rather than adding more sections. The total chapter should be 7,500-12,000 words.
 - [ ] Each section is 1,500-2,000 words
@@ -698,9 +698,9 @@ Keep chat messages brief. Example:
 
 > ✓ **Research phase 1 complete:** 15 sources identified across 4 angles
 >
-> ✓ **Sources downloaded:** 8 sources to `sources/`
->   - `sources/arxiv-2010.11929/` (ViT paper, 7 .tex files)
->   - `sources/d2l.ai/.../content.md` (411 lines)
+> ✓ **Sources downloaded:** 8 sources to `.cache/sources/`
+>   - `.cache/sources/arxiv-2010.11929/` (ViT paper, 7 .tex files)
+>   - `.cache/sources/d2l.ai/.../content.md` (411 lines)
 >   - ...
 >
 > ✓ **TEXTBOOK-PLAN.md created:** 6 sections planned, ~10,000 words total
@@ -717,7 +717,7 @@ Keep chat messages brief. Example:
 
 1. Extract user input (topic, prior knowledge, goals, depth, output folder)
 2. Create output folder if it doesn't exist: `mkdir -p "{OutputFolder}"`
-3. Ensure `sources/` exists: `mkdir -p "AI-Learning-Gems/sources"`
+3. Ensure `.cache/sources/` exists: `mkdir -p "AI-Learning-Gems/sources"`
 4. Chat: "✓ Initializing research for: [TOPIC]"
 
 ## STEP 1: Deep Research (Web Searches)
@@ -731,7 +731,7 @@ Keep chat messages brief. Example:
 **This is the most failure-prone step. Agents routinely skip downloads and write `N/A` instead. DO NOT DO THIS.**
 
 1. **Build the download checklist** — list every source with its expected local path and primary download method
-2. Check for existing sources in `AI-Learning-Gems/sources/` before EVERY download
+2. Check for existing sources in `AI-Learning-Gems/.cache/sources/` before EVERY download
 3. **Execute the Download-Verify-Retry Loop** for each source (see Phase 1B):
    - Download using primary method
    - Verify: folder exists, non-empty, content is real (not HTML error page for PDFs, not <500 chars for web pages)

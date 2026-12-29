@@ -78,7 +78,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: GitHub Pages / Hugo
 - **Auth**: None
 - **Frequency**: ~4-5 posts/year
-- **Extraction**: `python scripts/authenticated_extract.py "URL"` (default settings work well; 35K+ chars per post)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"` (default settings work well; 35K+ chars per post)
 - **Notable posts**:
   - "Attention? Attention!" — canonical attention mechanism survey
   - "LLM Powered Autonomous Agents"
@@ -91,7 +91,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: GitHub Pages / Jekyll
 - **Auth**: None
 - **Frequency**: ~8-12 posts/year
-- **Extraction**: `python scripts/authenticated_extract.py "URL"` (may need `-s "main"` or `-s ".post-body"` — test per post; some posts have non-standard DOM)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"` (may need `-s "main"` or `-s ".post-body"` — test per post; some posts have non-standard DOM)
 - **Notable posts**:
   - "Understanding Moments"
   - "The Gauss-Markov Theorem"
@@ -104,7 +104,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: WordPress
 - **Auth**: None
 - **Frequency**: ~Monthly (targets first Monday)
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, .entry-content"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, .entry-content"`
 - **Notable posts**:
   - "Scaling Laws of Optimization"
   - "Gradient Descent for Wide Two-Layer Neural Networks"
@@ -116,7 +116,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: GitHub Pages / Jekyll
 - **Auth**: None
 - **Frequency**: ~4-6 posts/year
-- **Extraction**: `python scripts/authenticated_extract.py "URL"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"`
 - **Notable posts**:
   - "Diffusion Models Are Autoencoders"
   - "Perspectives on Diffusion"
@@ -128,7 +128,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: GitHub Pages / Jekyll
 - **Auth**: None
 - **Frequency**: Sporadic (most active 2015-2020)
-- **Extraction**: `python scripts/authenticated_extract.py "URL"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"`
 - **Notable posts**:
   - "Understanding Optimization in Deep Learning by Analyzing Trajectories of Gradient Descent"
   - "Implicit Regularization in Deep Matrix Factorization"
@@ -140,7 +140,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: WordPress (Princeton-hosted)
 - **Auth**: None
 - **Frequency**: Inactive since ~2020 (transitioned to YouTube)
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, .entry-content"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, .entry-content"`
 - **Notable posts**:
   - "Convex Optimization: Algorithms and Complexity"
   - "Kernel-Based Methods for Bandit Convex Optimization"
@@ -152,7 +152,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Substack (migrated from original blog)
 - **Auth**: None
 - **Frequency**: ~Weekly during lecture semesters
-- **Extraction**: `python scripts/authenticated_extract.py "URL"` (Substack auto-detects `article`)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"` (Substack auto-detects `article`)
 - **Notable posts**:
   - "An Outsider's Tour of Reinforcement Learning" (multi-part)
   - "Highly Optimized Optimizers"
@@ -164,7 +164,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Custom PHP/HTML
 - **Auth**: None
 - **Frequency**: N/A (static textbook)
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "main, .content"` (test per chapter)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "main, .content"` (test per chapter)
 - **Notable chapters**: Bayes' Theorem, Poisson Processes, Markov Chains, Brownian Motion
 - **Search**: `site:probabilitycourse.com {TOPIC}`
 
@@ -178,7 +178,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: GitHub Pages (static HTML)
 - **Auth**: None
 - **Frequency**: Very sporadic
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s ".post"` (NOTE: standard `article` selector fails on this site; the post body uses `.post` class)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s ".post"` (NOTE: standard `article` selector fails on this site; the post body uses `.post` class)
 - **Notable posts**:
   - "Understanding LSTM Networks" — one of the most-cited ML blog posts ever
   - "Neural Networks, Manifolds, and Topology"
@@ -191,7 +191,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: GitHub Pages / Jekyll
 - **Auth**: None
 - **Frequency**: ~2-4 posts/year
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s ".post-content, article"` (NOTE: may fail with Playwright navigation errors on some posts; use `webpage_to_md.py` as fallback)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s ".post-content, article"` (NOTE: may fail with Playwright navigation errors on some posts; use `webpage_to_md.py` as fallback)
 - **Notable posts**:
   - "The Illustrated Transformer" — arguably the most-referenced ML blog post ever
   - "The Illustrated BERT, ELMo, and co."
@@ -204,7 +204,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Substack ("Exploring Language Models")
 - **Auth**: None (free)
 - **Frequency**: ~3-4 visual guides/year + occasional tutorials (28K+ subscribers)
-- **Extraction**: `python scripts/authenticated_extract.py "URL"` (Substack auto-detects `article`; works well, 43K+ chars per visual guide, 50-70 images downloaded automatically)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"` (Substack auto-detects `article`; works well, 43K+ chars per visual guide, 50-70 images downloaded automatically)
 - **Notable posts**:
   - "A Visual Guide to Mixture of Experts (MoE)" (Oct 2024) — 50+ visuals covering experts, routing, load balancing, capacity factors
   - "A Visual Guide to Quantization" (Jul 2024) — IEEE-754, dynamic range, GPTQ/GGUF/AWQ comparison
@@ -217,7 +217,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Custom web-native journal (bespoke JS; peer-reviewed, ISSN-registered)
 - **Auth**: None
 - **Frequency**: Defunct since 2021 (archive available)
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "d-article, article"` (the `d-article` selector is specific to Distill's custom elements; works well, 50K+ chars)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "d-article, article"` (the `d-article` selector is specific to Distill's custom elements; works well, 50K+ chars)
 - **Notable posts**:
   - "Attention and Augmented Recurrent Neural Networks"
   - "How to Use t-SNE Effectively"
@@ -234,7 +234,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Substack ("Deep (Learning) Focus")
 - **Auth**: None (free)
 - **Frequency**: ~Weekly to biweekly (65K+ subscribers)
-- **Extraction**: `python scripts/authenticated_extract.py "URL"` (Substack auto-detects; NOTE: extraction from `cameronrwolfe.substack.com/p/...` URLs works; extraction from `substack.com/home/post/...` URLs requires `--profile substack`)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"` (Substack auto-detects; NOTE: extraction from `cameronrwolfe.substack.com/p/...` URLs works; extraction from `substack.com/home/post/...` URLs requires `--profile substack`)
 - **Notable posts**:
   - "Direct Preference Optimization" deep-dive
   - "Scaling Laws for LLMs: From GPT-3 to o3"
@@ -247,7 +247,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Substack ("Ahead of AI")
 - **Auth**: Some premium posts require paid subscription
 - **Frequency**: ~Biweekly to monthly (170K+ subscribers)
-- **Extraction**: `python scripts/authenticated_extract.py "URL" --profile substack` (use profile for paid posts)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" --profile substack` (use profile for paid posts)
 - **Notable posts**:
   - "The State of LLMs 2025"
   - "Understanding Reasoning LLMs"
@@ -260,7 +260,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Custom static site (Ghost or Jekyll)
 - **Auth**: None
 - **Frequency**: ~3-6 posts/year
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, main"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, main"`
 - **Notable posts**:
   - "An Overview of Gradient Descent Optimization Algorithms"
   - "Transfer Learning — Machine Learning's Next Frontier"
@@ -272,7 +272,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: GitHub Pages / Jekyll
 - **Auth**: None
 - **Frequency**: Very sporadic (~10 posts over a decade; educational content now on YouTube)
-- **Extraction**: `python scripts/authenticated_extract.py "URL"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"`
 - **Notable posts**:
   - "The Unreasonable Effectiveness of Recurrent Neural Networks"
   - "A Recipe for Training Neural Networks"
@@ -284,7 +284,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Substack ("Davis Summarizes Papers")
 - **Auth**: None
 - **Frequency**: ~Weekly (20K+ subscribers)
-- **Extraction**: `python scripts/authenticated_extract.py "URL"` (Substack auto-detects)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"` (Substack auto-detects)
 - **Search**: `site:dblalock.substack.com {TOPIC}`
 
 ---
@@ -297,7 +297,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Custom static site (Jekyll / GitHub Pages)
 - **Auth**: None
 - **Frequency**: ~4-8 posts/year
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, .post-content, main"` (NOTE: may need selector experimentation)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, .post-content, main"` (NOTE: may need selector experimentation)
 - **Notable posts**:
   - "Building LLM Applications for Production"
   - "What I Learned from Looking at 200 Machine Learning Tools"
@@ -309,7 +309,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Custom static site (Next.js or Hugo)
 - **Auth**: None
 - **Frequency**: ~Monthly
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, main"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, main"`
 - **Notable posts**:
   - "Patterns for Building LLM-based Systems & Products"
   - "39 Lessons on Building ML Systems"
@@ -321,7 +321,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Custom Django app
 - **Auth**: None
 - **Frequency**: Near-daily (extremely prolific)
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, .entry-content"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, .entry-content"`
 - **Notable posts**:
   - "Prompt Injection Attacks Against GPT-3"
   - LLM CLI tool tutorials
@@ -337,7 +337,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Custom (Squarespace-like)
 - **Auth**: None
 - **Frequency**: Sporadic
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, main"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, main"`
 - **Notable posts**:
   - "A Comprehensive Mechanistic Interpretability Explainer & Glossary"
   - "Actually, Othello-GPT Has A Linear Emergent World Representation"
@@ -349,7 +349,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Custom SPA (ForumMagnum, Meteor-based)
 - **Auth**: None (free to read)
 - **Frequency**: Daily (community-driven)
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, .PostsPage-postContent"` (SPA, needs JS rendering; works well with Crawl4AI, 50K+ chars)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, .PostsPage-postContent"` (SPA, needs JS rendering; works well with Crawl4AI, 50K+ chars)
 - **Notable posts**:
   - Eliezer Yudkowsky's "Sequences"
   - "The Alignment Problem from a Deep Learning Perspective"
@@ -362,7 +362,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: GitHub Pages / Jekyll
 - **Auth**: None
 - **Frequency**: ~2-5 posts/year
-- **Extraction**: `python scripts/authenticated_extract.py "URL"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"`
 - **Notable posts**:
   - "Deep Reinforcement Learning Doesn't Work Yet" — massively influential critique
 - **Search**: `site:alexirpan.com {TOPIC}`
@@ -377,7 +377,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Substack
 - **Auth**: Some paid posts
 - **Frequency**: ~Weekly
-- **Extraction**: `python scripts/authenticated_extract.py "URL" --profile substack` (for paid); without `--profile` for free posts (NOTE: without `article` selector, may extract full page including nav; the Substack auto-detect handles this)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" --profile substack` (for paid); without `--profile` for free posts (NOTE: without `article` selector, may extract full page including nav; the Substack auto-detect handles this)
 - **Notable posts**:
   - "RLHF is not RL"
   - "Why Reasoning Models Will Generalize"
@@ -389,7 +389,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Custom static site
 - **Auth**: None
 - **Frequency**: Very high (~600+ articles)
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, main"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, main"`
 - **Search**: `site:mbrenndoerfer.com {TOPIC}`
 
 #### Jason Wei — jasonwei.net/blog
@@ -398,7 +398,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Custom (Squarespace-based)
 - **Auth**: None
 - **Frequency**: ~3-6 posts/year
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, main"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, main"`
 - **Notable posts**:
   - "Successful Language Model Evals"
   - "Research I Enjoy"
@@ -409,7 +409,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Focus**: Distributed ML training (PyTorch, Ray), AWS ML services, NLP/LLMs, RAG
 - **Platform**: GitHub Pages (Quarto-based)
 - **Auth**: None
-- **Extraction**: `python scripts/authenticated_extract.py "URL"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"`
 - **Search**: `site:debnsuma.github.io {TOPIC}`
 
 #### Tom Aarsen — tomaarsen.com
@@ -417,7 +417,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Focus**: Sentence Transformers, text embeddings, information retrieval, SetFit
 - **Platform**: Custom portfolio site (most content on HuggingFace/LinkedIn)
 - **Auth**: None
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, main"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, main"`
 - **Search**: `site:tomaarsen.com {TOPIC}` or `"Tom Aarsen" {TOPIC}`
 
 #### Aleksa Gordić — aleksagordic.com/blog
@@ -425,7 +425,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Focus**: Flash Attention, LLM internals, graph ML, career in AI
 - **Platform**: Custom site + Medium
 - **Auth**: Medium has soft paywall for some posts
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, main"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, main"`
 - **Search**: `site:aleksagordic.com {TOPIC}` or `gordicaleksa.medium.com {TOPIC}`
 
 ---
@@ -438,7 +438,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: GitHub Pages / Jekyll
 - **Auth**: None
 - **Frequency**: ~Biweekly
-- **Extraction**: `python scripts/authenticated_extract.py "URL"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"`
 - **Search**: `site:bair.berkeley.edu/blog {TOPIC}`
 
 #### The Gradient — thegradient.pub
@@ -447,7 +447,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: Custom (Ghost-based)
 - **Auth**: None
 - **Frequency**: ~Weekly to biweekly
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, .post-content"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, .post-content"`
 - **Search**: `site:thegradient.pub {TOPIC}`
 
 #### Gradient Science / MadryLab — gradientscience.org
@@ -456,7 +456,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: GitHub Pages / Jekyll
 - **Auth**: None
 - **Frequency**: ~4-8 posts/year
-- **Extraction**: `python scripts/authenticated_extract.py "URL"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"`
 - **Search**: `site:gradientscience.org {TOPIC}`
 
 ---
@@ -469,7 +469,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: WordPress.com
 - **Auth**: None
 - **Frequency**: ~Weekly (remarkably consistent)
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, .entry-content"` (NOTE: WordPress.com may need selector testing)
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, .entry-content"` (NOTE: WordPress.com may need selector testing)
 - **Search**: `site:terrytao.wordpress.com {TOPIC}`
 
 #### Timothy Gowers — gowers.wordpress.com
@@ -478,7 +478,7 @@ When you discover a blog of exceptional quality during research, add it to this 
 - **Platform**: WordPress.com
 - **Auth**: None
 - **Frequency**: Sporadic
-- **Extraction**: `python scripts/authenticated_extract.py "URL" -s "article, .entry-content"`
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" -s "article, .entry-content"`
 - **Search**: `site:gowers.wordpress.com {TOPIC}`
 
 ---
@@ -501,12 +501,12 @@ Read at least 3 posts from the blog. The blog MUST meet ALL of these criteria:
 conda activate ai-learning-gems
 
 # Test with default settings
-python scripts/authenticated_extract.py "URL_OF_A_POST" --no-images
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL_OF_A_POST" --no-images
 
 # If output is empty or noisy, try common selectors:
-python scripts/authenticated_extract.py "URL_OF_A_POST" -s "article" --no-images
-python scripts/authenticated_extract.py "URL_OF_A_POST" -s "article, main" --no-images
-python scripts/authenticated_extract.py "URL_OF_A_POST" -s ".post-content, .entry-content" --no-images
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL_OF_A_POST" -s "article" --no-images
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL_OF_A_POST" -s "article, main" --no-images
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL_OF_A_POST" -s ".post-content, .entry-content" --no-images
 
 # Verify: output should be >1000 chars of clean article text
 ```
@@ -522,7 +522,7 @@ Use this template (add to the correct category section):
 - **Platform**: [technology powering the site]
 - **Auth**: [None / Some paid posts / Login required]
 - **Frequency**: [how often they publish]
-- **Extraction**: `python scripts/authenticated_extract.py "URL"` [add -s "selector" if needed]
+- **Extraction**: `python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"` [add -s "selector" if needed]
 - **Notable posts**:
   - [Post title 1]
   - [Post title 2]

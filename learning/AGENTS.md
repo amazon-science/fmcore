@@ -27,6 +27,7 @@ AI-Learning-Gems develops technical learning material with agent skills and Quar
 ## Environment and changes
 
 - Use the `ai-learning-gems` conda environment for project Python tools. Resolve its interpreter from the installed conda environment.
+- Store shared sources in `.cache/sources/`, research-run state in `.deep-factual-search/<run-id>/`, and generated temporary/export files under `.cache/`. Set subprocess `TMPDIR` to the project cache.
 - Keep attributed claims and quotations traceable to sources actually read. State uncertainty and missing evidence.
 - Preserve local content during configuration work. Stage exact paths and inspect the staged diff before committing.
 - Use `Abhishek Divekar <adivekar@utexas.edu>` for new commits in this repository.

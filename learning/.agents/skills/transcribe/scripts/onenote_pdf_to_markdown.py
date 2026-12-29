@@ -19,13 +19,13 @@ Antigravity, ChatGPT, Claude, etc.) for conversion to Markdown+LaTeX.
 
 Usage:
     # Extract PNGs only (for manual use with Gemini / Antigravity):
-    python scripts/onenote_pdf_to_markdown.py "path/to/notes.pdf" -o output/
+    python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py "path/to/notes.pdf" -o output/
 
     # Extract PNGs + run Mistral OCR automatically:
-    python scripts/onenote_pdf_to_markdown.py "path/to/notes.pdf" -o output/ --ocr mistral
+    python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py "path/to/notes.pdf" -o output/ --ocr mistral
 
     # Customize virtual page height and overlap:
-    python scripts/onenote_pdf_to_markdown.py "path/to/notes.pdf" -o output/ --page-height 14 --overlap 1.5
+    python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py "path/to/notes.pdf" -o output/ --page-height 14 --overlap 1.5
 
 Dependencies:
     - PyMuPDF (pymupdf)
@@ -396,7 +396,7 @@ Examples:
   %(prog)s notes.pdf --page-height 14 --overlap 1.5
 
   # Override output directory:
-  %(prog)s notes.pdf -o sources/my-notes/
+  %(prog)s notes.pdf -o .cache/sources/my-notes/
         """,
     )
     parser.add_argument("pdf_path", help="Path to the PDF file")

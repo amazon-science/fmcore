@@ -203,7 +203,9 @@ def main() -> int:
     text = source.read_text()
     warnings: list[str] = []
     fatal = False
-    with tempfile.TemporaryDirectory(prefix="verify-diagram-") as tmp:
+    cache_dir = DATA_DIR.parents[3] / ".cache" / "tmp"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="verify-diagram-", dir=cache_dir) as tmp:
         pdf, png = compile_figure(source, Path(tmp), args.ppi)
         if args.keep:
             shutil.copy2(pdf, source.with_suffix(".pdf"))

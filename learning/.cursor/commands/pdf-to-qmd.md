@@ -28,7 +28,7 @@ The user will provide:
 
 | # | File to Read | What It Contains | When It Matters |
 |---|---|---|---|
-| 1 | `web-source-fetching.md` | PDF extraction strategies (OneNote vs rendered) | Step 0 (PDF analysis) |
+| 1 | `.agents/skills/web-source-fetching/SKILL.md` | PDF extraction strategies (OneNote vs rendered) | Step 0 (PDF analysis) |
 | 2 | `quarto-conventions.mdc` | Folder structure, heading levels, LaTeX formatting | Step 3 (file creation) |
 | 3 | `visualization-standards.mdc` | D2 diagram template, hvplot/bokeh two-cell pattern | Step 2A (recreating handwritten plots) |
 | 4 | `python-env.mdc` | Conda environment activation | Any terminal commands |
@@ -91,7 +91,7 @@ Chat: "Analyzed: [Category A/B], [N] pages, [type description]"
 ### Category A: Handwritten PDFs
 
 ```bash
-$(conda info --base)/envs/ai-learning-gems/bin/python scripts/onenote_pdf_to_markdown.py "PDF_PATH" -o "OUTPUT_DIR"
+$(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py "PDF_PATH" -o "OUTPUT_DIR"
 ```
 
 This splits the giant page into virtual page PNGs in `OUTPUT_DIR/images/`. The script auto-detects OneNote-style giant pages vs standard multi-page PDFs.
@@ -101,7 +101,7 @@ Proceed to Step 2A for vision LLM conversion.
 ### Category B: Rendered / Typeset PDFs (any length)
 
 ```bash
-$(conda info --base)/envs/ai-learning-gems/bin/python scripts/mistral_ocr.py "PDF_PATH" -o "OUTPUT_DIR"
+$(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/transcribe/scripts/mistral_ocr.py "PDF_PATH" -o "OUTPUT_DIR"
 ```
 
 Mistral OCR processes the entire PDF in a **single API call**. It handles all pages internally and extracts both text and embedded images automatically. The output is a single Markdown file with `<!-- Page N -->` separators and an `images/` folder with extracted figures.
@@ -110,7 +110,7 @@ For extremely large files that exceed the 50 MB API limit, split the PDF into ch
 
 **For long documents (>50 pages):** Before running Mistral OCR, extract PNGs for the first 10 pages to check for a table of contents:
 ```bash
-$(conda info --base)/envs/ai-learning-gems/bin/python scripts/onenote_pdf_to_markdown.py "PDF_PATH" -o "OUTPUT_DIR" --page-limit 10
+$(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py "PDF_PATH" -o "OUTPUT_DIR" --page-limit 10
 ```
 Read the TOC images to plan how to organize the output into multiple `.qmd` files (used in Step 3). Then run Mistral OCR on the full PDF.
 

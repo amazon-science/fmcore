@@ -1,10 +1,24 @@
 ---
-description: "Downloading web sources for writing textbook chapters"
-globs:
-  - "**/*.qmd"
-alwaysApply: true
+name: web-source-fetching
+description: Download and extract readable source documents and images for textbook learning. Use for web sources, login-gated pages, arXiv/GitHub source retrieval, extraction fallbacks, and checking downloaded content.
 ---
 
+# Web source fetching
+
+Keep subprocess temporary files in the project cache:
+
+```bash
+mkdir -p .cache/tmp
+export TMPDIR="$PWD/.cache/tmp"
+```
+
+Resolve all commands from the Git repository root and use the `ai-learning-gems` conda environment. Shared sources belong to `.cache/sources/`. Browser profiles belong to `.cache/web-source-fetching/browser-profiles/`.
+
+The helpers in `scripts/` own URL-based source paths and return the actual Markdown path. Static extraction can produce a URL-slug filename, while browser extraction produces `content.md`. Record the returned path in the source manifest.
+
+For PDF transcription, apply the `transcribe` skill and preserve its document-isolation requirements. Native Mistral OCR is selected only by `TRANSCRIBE_MODEL=mistral-ocr`, using `MISTRAL_API_KEY`. The Mistral-specific examples below apply only to that selected mode. Other configured models use the vision workflow.
+
+Harness-specific tool names in the method guide describe capabilities. Use the available equivalent or the skill-owned helper. Reuse source text already available in the current context.
 
 # Web Source Fetching Strategies
 
@@ -68,26 +82,26 @@ Is it an arXiv paper?
    │           Then: verify with pdfinfo (page count), extract with mistral_ocr.py
    ├─ Is it a PDF?
    │  ├─ Is it a OneNote export? (single giant page, handwritten ink, no text layer)
-   │  │  └─ YES → python scripts/onenote_pdf_to_markdown.py file.pdf -o output/
+   │  │  └─ YES → python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py file.pdf -o output/
    │  │           Then feed the extracted PNGs to the IDE's vision LLM (Cursor/Antigravity)
    │  │           Do NOT use Mistral OCR for handwritten OneNote notes (poor accuracy)
    │  └─ NO (standard rendered PDF: textbooks, papers, reports, scanned docs)
    │     ├─ Need high-quality Markdown + images?
-   │     │  ├─ YES → python scripts/mistral_ocr.py file.pdf -o output/
+   │     │  ├─ YES → python .agents/skills/transcribe/scripts/mistral_ocr.py file.pdf -o output/
    │     │  └─ NO (just text) → pdftotext -layout file.pdf > file.txt
    │     └─ Alternative: marker-pdf (local, slower)
    ├─ Is it a DOCX file?
    │  ├─ YES → pandoc input.docx -o output.md (works well)
    │  └─ NO
    ├─ Is it a GitHub repo, gist, or file?
-   │  ├─ Repo/gist → git clone into sources/ (see GitHub section below)
+   │  ├─ Repo/gist → git clone into .cache/sources/ (see GitHub section below)
    │  ├─ Single file → curl raw.githubusercontent.com/OWNER/REPO/BRANCH/PATH
    │  └─ NO
    │     ├─ Is it ANY web page (blog, docs, tutorial, login-gated, JS-heavy)?
-   │     │  ├─ YES → python scripts/authenticated_extract.py "URL" (DEFAULT for all web content)
+   │     │  ├─ YES → python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" (DEFAULT for all web content)
    │     │  │        Add --profile NAME for login-gated sites (Substack, Medium)
    │     │  │        Add -s "article" for unknown sites if full-page extraction is noisy
-   │     │  └─ Fallback: python scripts/webpage_to_md.py "URL" -o output/ (faster, no JS)
+   │     │  └─ Fallback: python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "URL" -o output/ (faster, no JS)
 ```
 
 ---
@@ -102,8 +116,8 @@ Add new entries as you learn what works for each site.
 
 ```bash
 # Create destination folder with hyphenated naming
-mkdir -p "sources/arxiv-{PAPER_ID}"
-cd "sources/arxiv-{PAPER_ID}"
+mkdir -p ".cache/sources/arxiv-{PAPER_ID}"
+cd ".cache/sources/arxiv-{PAPER_ID}"
 
 # Download and extract source tarball
 curl -sL "https://arxiv.org/src/{PAPER_ID}" -o source.tar.gz
@@ -135,7 +149,7 @@ arXiv source PNGs are frequently low-resolution thumbnails (under 1000px wide) o
 magick -density 400 figures/teaser.pdf -trim +repage figures/teaser.png
 
 # Batch convert ALL PDF figures in an arXiv source to high-res PNGs:
-find "sources/arxiv-{ID}/" \( -name '*.pdf' \) \( -path '*/images/*' -o -path '*/figs/*' -o -path '*/figures/*' -o -path '*/imgs/*' \) | while read f; do
+find ".cache/sources/arxiv-{ID}/" \( -name '*.pdf' \) \( -path '*/images/*' -o -path '*/figs/*' -o -path '*/figures/*' -o -path '*/imgs/*' \) | while read f; do
   outfile="${f%.pdf}.png"
   [ ! -f "$outfile" ] && magick -density 400 "$f" -trim +repage "$outfile" && echo "Converted: $f → $outfile"
 done
@@ -157,27 +171,27 @@ view_content_chunk(document_id=URL, position=N)
 
 ### GitHub Repos & Gists (github.com)
 
-**Best approach**: Clone the repo/gist into `sources/` (preserves full history, code, and assets).
+**Best approach**: Clone the repo/gist into `.cache/sources/` (preserves full history, code, and assets).
 
 ```bash
 # Full repo (shallow clone to save space)
-git clone --depth 1 "https://github.com/OWNER/REPO.git" "sources/github.com/OWNER/REPO"
+git clone --depth 1 "https://github.com/OWNER/REPO.git" ".cache/sources/github.com/OWNER/REPO"
 
 # Gist
-git clone "https://gist.github.com/GIST_ID.git" "sources/gist.github.com/GIST_ID"
+git clone "https://gist.github.com/GIST_ID.git" ".cache/sources/gist.github.com/GIST_ID"
 
 # Single file (when you don't need the full repo)
-mkdir -p "sources/github.com/OWNER/REPO/PATH_DIR"
-curl -sL "https://raw.githubusercontent.com/OWNER/REPO/BRANCH/PATH" -o "sources/github.com/OWNER/REPO/PATH"
+mkdir -p ".cache/sources/github.com/OWNER/REPO/PATH_DIR"
+curl -sL "https://raw.githubusercontent.com/OWNER/REPO/BRANCH/PATH" -o ".cache/sources/github.com/OWNER/REPO/PATH"
 ```
 
 **Folder naming convention:**
 
 | Source | Folder |
 |--------|--------|
-| `github.com/rasbt/LLMs-from-scratch` | `sources/github.com/rasbt/LLMs-from-scratch/` |
-| `gist.github.com/abc123` | `sources/gist.github.com/abc123/` |
-| Single file from repo | `sources/github.com/OWNER/REPO/path/to/file` |
+| `github.com/rasbt/LLMs-from-scratch` | `.cache/sources/github.com/rasbt/LLMs-from-scratch/` |
+| `gist.github.com/abc123` | `.cache/sources/gist.github.com/abc123/` |
+| Single file from repo | `.cache/sources/github.com/OWNER/REPO/path/to/file` |
 
 **When to clone vs single-file download:**
 - Clone if: you need multiple files, the repo IS the source (e.g., a tutorial repo, code reference)
@@ -193,7 +207,7 @@ PDFs fall into two categories that require different tools:
 
 #### OneNote PDF Exports (Handwritten Notes)
 
-**Best approach**: `scripts/onenote_pdf_to_markdown.py` + IDE vision LLM
+**Best approach**: `.agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py` + IDE vision LLM
 
 OneNote exports PDFs as a single continuous page (often 100+ inches tall) with all content as vector ink strokes and **zero selectable text**. Standard PDF tools (Mistral OCR, Marker, pdftotext) produce poor results on these because they expect multi-page documents with text layers. Mistral OCR in particular misreads domain-specific terms in handwriting (e.g., "Frequentist" → "Frequently", "Bayesian" → "Barysian").
 
@@ -202,7 +216,7 @@ OneNote exports PDFs as a single continuous page (often 100+ inches tall) with a
 **Workflow**:
 ```bash
 # Step 1: Split into virtual page PNGs
-python scripts/onenote_pdf_to_markdown.py "path/to/notes.pdf" -o output/
+python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py "path/to/notes.pdf" -o output/
 
 # Step 2: Feed the PNGs in output/images/ to the IDE's vision LLM
 # (Cursor, Antigravity, Google AI Studio — use the prompt in output/PROMPT.md)
@@ -221,17 +235,17 @@ output/
 **Customization**:
 ```bash
 # Taller virtual pages for dense notes:
-python scripts/onenote_pdf_to_markdown.py notes.pdf --page-height 14 --overlap 1.5
+python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py notes.pdf --page-height 14 --overlap 1.5
 
 # Lower zoom for smaller file sizes:
-python scripts/onenote_pdf_to_markdown.py notes.pdf --zoom 2
+python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py notes.pdf --zoom 2
 ```
 
 **Do NOT use `--ocr mistral` for handwritten notes.** The flag exists but Mistral OCR's handwriting recognition is unreliable for technical/mathematical content. Always use the IDE's vision LLM (Gemini, Claude, GPT) which handles handwriting significantly better.
 
 #### Standard Rendered PDFs (Textbooks, Papers, Reports)
 
-**Best approach**: Mistral OCR via `scripts/mistral_ocr.py`
+**Best approach**: Mistral OCR via `.agents/skills/transcribe/scripts/mistral_ocr.py`
 
 For PDFs that don't have LaTeX source (scanned documents, non-arXiv papers, reports, textbook chapters), use the Mistral OCR script which produces high-quality Markdown with image extraction. This works well for **rendered/typeset content** (as opposed to handwritten ink).
 
@@ -241,12 +255,12 @@ For PDFs that don't have LaTeX source (scanned documents, non-arXiv papers, repo
 
 **Basic usage (with image extraction — default)**:
 ```bash
-python scripts/mistral_ocr.py path/to/document.pdf -o output_folder/
+python .agents/skills/transcribe/scripts/mistral_ocr.py path/to/document.pdf -o output_folder/
 ```
 
 **Without image extraction (faster, smaller output)**:
 ```bash
-python scripts/mistral_ocr.py path/to/document.pdf -o output_folder/ --no-images
+python .agents/skills/transcribe/scripts/mistral_ocr.py path/to/document.pdf -o output_folder/ --no-images
 ```
 
 **What you get**:
@@ -282,11 +296,11 @@ Is LaTeX source available? (arXiv, GitHub)
 ├─ YES → Download LaTeX (see arXiv section above)
 └─ NO
    ├─ Is it a OneNote export / handwritten ink PDF?
-   │  └─ YES → python scripts/onenote_pdf_to_markdown.py
+   │  └─ YES → python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py
    │           Then feed PNGs to IDE vision LLM (Cursor/Antigravity)
    └─ NO (rendered/typeset PDF)
       ├─ Need high-quality Markdown + images?
-      │  ├─ YES → python scripts/mistral_ocr.py
+      │  ├─ YES → python .agents/skills/transcribe/scripts/mistral_ocr.py
       │  └─ NO (just text)
       │     └─ pdftotext -layout file.pdf > file.txt
       └─ Alternative: marker-pdf (local, slower)
@@ -313,7 +327,7 @@ Many CS, physics, math, and increasingly social science papers have arXiv prepri
 # Web search: "Exact Paper Title" site:arxiv.org
 
 # If found, download LaTeX source (ALWAYS prefer this over PDF):
-mkdir -p "sources/arxiv-{ID}" && cd "sources/arxiv-{ID}" && \
+mkdir -p ".cache/sources/arxiv-{ID}" && cd ".cache/sources/arxiv-{ID}" && \
 curl -sL "https://arxiv.org/src/{ID}" -o source.tar.gz && \
 tar -xzf source.tar.gz && rm source.tar.gz
 ```
@@ -404,7 +418,7 @@ ERIC, Google Scholar, Gwern archive, and abstract-text search. The paper is behi
 a SAGE paywall.
 
 Can you provide access? Options:
-1. Download via university library proxy and place in sources/dunlosky-2013-full/
+1. Download via university library proxy and place in .cache/sources/dunlosky-2013-full/
 2. Use Sci-Hub if you have access (I cannot access Sci-Hub)
 3. Accept the 10-page American Educator summary as a substitute (loses detail)
 ```
@@ -417,12 +431,12 @@ Do NOT silently drop the source. Do NOT use training data as a substitute. Do NO
 
 ```bash
 # Step 1: Check file type (catches HTML disguised as PDF)
-file "sources/paper-folder/paper.pdf"
+file ".cache/sources/paper-folder/paper.pdf"
 # GOOD: "PDF document, version 1.4"
 # BAD:  "HTML document text" — you got the paywall page, not the paper
 
 # Step 2: Check page count (catches short summaries vs full papers)
-pdfinfo "sources/paper-folder/paper.pdf" | grep Pages
+pdfinfo ".cache/sources/paper-folder/paper.pdf" | grep Pages
 # Compare against expected page count from the citation
 # e.g., "Psychol Sci Public Interest 2013.14:4-58" = 55 pages (58-4+1)
 
@@ -430,7 +444,7 @@ pdfinfo "sources/paper-folder/paper.pdf" | grep Pages
 # Full papers: typically 200KB - 10MB
 # Paywall HTML pages: typically 5KB - 100KB
 # Short summaries: typically 100KB - 500KB for <10 pages
-wc -c < "sources/paper-folder/paper.pdf"
+wc -c < ".cache/sources/paper-folder/paper.pdf"
 ```
 
 **WARNING about `file` vs `pdfinfo`:** The `file` command can misreport page counts. It may say "8 pages" for a PDF that `pdfinfo` correctly reports as 55 pages. **Always use `pdfinfo` for page counts**, not `file`. If `pdfinfo` is not available, install it via `brew install poppler` (macOS) or `apt install poppler-utils` (Linux).
@@ -439,17 +453,17 @@ wc -c < "sources/paper-folder/paper.pdf"
 
 ```bash
 # Use Mistral OCR for the best quality extraction:
-$(conda info --base)/envs/ai-learning-gems/bin/python scripts/mistral_ocr.py \
-  "sources/paper-folder/paper.pdf" \
-  -o "sources/paper-folder/"
+$(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/transcribe/scripts/mistral_ocr.py \
+  ".cache/sources/paper-folder/paper.pdf" \
+  -o ".cache/sources/paper-folder/"
 
 # For very long papers (40+ pages), use --no-images to reduce API cost:
-$(conda info --base)/envs/ai-learning-gems/bin/python scripts/mistral_ocr.py \
-  "sources/paper-folder/paper.pdf" \
-  -o "sources/paper-folder/" --no-images
+$(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/transcribe/scripts/mistral_ocr.py \
+  ".cache/sources/paper-folder/paper.pdf" \
+  -o ".cache/sources/paper-folder/" --no-images
 
 # Verify extraction produced real content:
-wc -c "sources/paper-folder/paper.md"
+wc -c ".cache/sources/paper-folder/paper.md"
 # Should be >10,000 chars for a real paper extraction
 ```
 
@@ -458,15 +472,15 @@ wc -c "sources/paper-folder/paper.md"
 Use this pattern for journal papers (NOT the arXiv pattern):
 
 ```
-sources/{first-author-lastname}-{year}-{short-descriptor}/
+.cache/sources/{first-author-lastname}-{year}-{short-descriptor}/
 ```
 
 Examples:
-- `sources/ericsson-1993-deliberate-practice/`
-- `sources/roediger-karpicke-2006-testing-effect/`
-- `sources/dunlosky-2013-full/`
-- `sources/bjork-1994-desirable-difficulties/`
-- `sources/karpicke-blunt-2011-retrieval-practice/`
+- `.cache/sources/ericsson-1993-deliberate-practice/`
+- `.cache/sources/roediger-karpicke-2006-testing-effect/`
+- `.cache/sources/dunlosky-2013-full/`
+- `.cache/sources/bjork-1994-desirable-difficulties/`
+- `.cache/sources/karpicke-blunt-2011-retrieval-practice/`
 
 **Do NOT use the arXiv `arxiv-{ID}` pattern for non-arXiv papers.** The naming convention must make it clear this is a journal paper, not an arXiv preprint.
 
@@ -525,22 +539,22 @@ pandoc input.docx -o output.md --extract-media=./media
 
 ```bash
 # Download rendered page with images
-python scripts/webpage_to_md.py "https://d2l.ai/{CHAPTER_PATH}/{SECTION}.html" \
-    -o "sources/d2l.ai/{CHAPTER_PATH}/{SECTION}/"
+python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "https://d2l.ai/{CHAPTER_PATH}/{SECTION}.html" \
+    -o ".cache/sources/d2l.ai/{CHAPTER_PATH}/{SECTION}/"
 ```
 
 **Chapter path pattern**: `chapter_{topic-slug}/{section-slug}.html`
 
 **Example**:
 ```bash
-python scripts/webpage_to_md.py \
+python .agents/skills/web-source-fetching/scripts/webpage_to_md.py \
     "https://d2l.ai/chapter_attention-mechanisms-and-transformers/vision-transformer.html" \
-    -o "sources/d2l.ai/chapter_attention-mechanisms-and-transformers/vision-transformer/"
+    -o ".cache/sources/d2l.ai/chapter_attention-mechanisms-and-transformers/vision-transformer/"
 ```
 
 **What you get**:
 ```
-sources/d2l.ai/chapter_attention-mechanisms-and-transformers/vision-transformer/
+.cache/sources/d2l.ai/chapter_attention-mechanisms-and-transformers/vision-transformer/
 ├── vision-transformer.md    ← Clean markdown with text, code, equations
 └── images/                  ← SVG/PNG figures from the page
     ├── vit.svg
@@ -590,17 +604,17 @@ read_url_content(url="https://pytorch.org/docs/stable/{module}.html")
 **Best approach**: `authenticated_extract.py` (handles JS rendering, downloads images locally, auto-derives output path)
 
 ```bash
-# Any web page — auto-derives output to sources/{domain}/{path}/
-conda activate ai-learning-gems && python scripts/authenticated_extract.py "https://example.com/article"
+# Any web page — auto-derives output to .cache/sources/{domain}/{path}/
+conda activate ai-learning-gems && python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://example.com/article"
 
 # Custom CSS selector for content area
-conda activate ai-learning-gems && python scripts/authenticated_extract.py "https://example.com/article" -s "article"
+conda activate ai-learning-gems && python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://example.com/article" -s "article"
 ```
 
 **Faster fallback for known-static pages** (no browser, no JS): `webpage_to_md.py`
 
 ```bash
-conda activate ai-learning-gems && python scripts/webpage_to_md.py "https://example.com/article" -o "sources/example.com/article/"
+conda activate ai-learning-gems && python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "https://example.com/article" -o ".cache/sources/example.com/article/"
 ```
 
 **Quick reading without local file** (for discovery, not archival):
@@ -629,12 +643,12 @@ view_content_chunk(document_id="https://example.com/article", position=0)
 
 **For any web page (DEFAULT — handles JS, login, images):**
 ```bash
-conda activate ai-learning-gems && python scripts/authenticated_extract.py "URL"
+conda activate ai-learning-gems && python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL"
 ```
 
 **For static pages when speed matters (no JS rendering):**
 ```bash
-conda activate ai-learning-gems && python scripts/webpage_to_md.py "URL" -o "sources/{domain}/{path}/"
+conda activate ai-learning-gems && python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "URL" -o ".cache/sources/{domain}/{path}/"
 ```
 
 **For accuracy-critical with LaTeX:**
@@ -668,10 +682,10 @@ pandoc -f html+tex_math_dollars -t markdown input.html -o output.md
 ```bash
 # Step 1: Download page + all images
 wget --page-requisites --convert-links --adjust-extension \
-     --span-hosts --no-directories -P /tmp/page/ "URL"
+     --span-hosts --no-directories -P .cache/web-source-fetching/page/ "URL"
 
 # Step 2: Convert to markdown, downloading & localizing images
-pandoc /tmp/page/*.html -f html -t gfm --extract-media=./images -o output.md
+pandoc .cache/web-source-fetching/page/*.html -f html -t gfm --extract-media=./images -o output.md
 ```
 
 **Manual post-processing** (if using a converter that doesn't download images):
@@ -702,34 +716,34 @@ This tool handles pages that require authentication (cookies/login) AND/OR JavaS
 
 **One-time setup per site** (creates a browser profile with your login session):
 ```bash
-python scripts/setup_browser_profile.py "https://substack.com/sign-in" substack
+python .agents/skills/web-source-fetching/scripts/setup_browser_profile.py "https://substack.com/sign-in" substack
 # A browser opens → log in manually → press Enter in terminal to save
 ```
 
 **Extract content** (reuses saved login session, auto-derives output path):
 ```bash
 # Substack (auto-detects article selector)
-python scripts/authenticated_extract.py "https://substack.com/home/post/p-189051354" --profile substack
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://substack.com/home/post/p-189051354" --profile substack
 
 # Medium
-python scripts/authenticated_extract.py "https://medium.com/@author/article-slug" --profile medium
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://medium.com/@author/article-slug" --profile medium
 
 # Any public page that needs JS rendering (no profile needed)
-python scripts/authenticated_extract.py "https://lilianweng.github.io/posts/2024-11-28-reward-hacking/"
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://lilianweng.github.io/posts/2024-11-28-reward-hacking/"
 
 # Custom CSS selector for unknown sites
-python scripts/authenticated_extract.py "https://example.com/page" -s "div.main-content"
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://example.com/page" -s "div.main-content"
 
 # Skip image downloading
-python scripts/authenticated_extract.py "https://example.com/page" --no-images
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://example.com/page" --no-images
 
 # Override output directory
-python scripts/authenticated_extract.py "https://example.com/page" -o sources/custom-path/
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://example.com/page" -o .cache/sources/custom-path/
 ```
 
 **What you get** (output path auto-derived from URL):
 ```
-sources/substack.com/home/post/p-189051354/
+.cache/sources/substack.com/home/post/p-189051354/
 ├── content.md             ← Clean markdown with local image paths
 └── images/                ← All images downloaded locally
     ├── figure1.png
@@ -746,7 +760,7 @@ sources/substack.com/home/post/p-189051354/
 | `arxiv.org` | `article, .ltx_document, .document` | HTML paper content |
 | All other sites | Full page (no selector) | Use `-s "article"` to scope |
 
-**Available browser profiles** (in `scripts/.browser-profiles/`):
+**Available browser profiles** (in `.cache/web-source-fetching/browser-profiles/`):
 
 | Profile | Login URL | Sites covered |
 |---------|-----------|---------------|
@@ -783,13 +797,13 @@ browser_subagent(
 
 ## Local Storage Structure
 
-**All sources are stored centrally in `AI-Learning-Gems/sources/` — NOT in each chapter folder.**
+**All sources are stored centrally in `AI-Learning-Gems/.cache/sources/` — NOT in each chapter folder.**
 
 This allows the same source to be referenced by multiple chapters without duplication.
 
 ```
 AI-Learning-Gems/
-├── sources/                                        ← CENTRALIZED source storage
+├── .cache/sources/                                        ← CENTRALIZED source storage
 │   ├── arxiv-2010.11929/                            ← ArXiv papers (hyphenated)
 │   │   ├── main.tex
 │   │   ├── 01_section.tex
@@ -816,13 +830,13 @@ AI-Learning-Gems/
 
 | Source Type | Folder Pattern | Example |
 |-------------|---------------|---------|
-| **ArXiv papers** | `sources/arxiv-{PAPER_ID}` | `sources/arxiv-2010.11929/` |
-| **GitHub repos** | `sources/github.com/{OWNER}/{REPO}/` | `sources/github.com/rasbt/LLMs-from-scratch/` |
-| **GitHub gists** | `sources/gist.github.com/{GIST_ID}/` | `sources/gist.github.com/abc123/` |
-| **Blogs/sites** | `sources/{domain}/{path}/` | `sources/lilianweng.github.io/posts/2024-11-28-reward-hacking/` |
-| **Substack** | `sources/substack.com/{path}/` | `sources/substack.com/home/post/p-189051354/` |
-| **d2l.ai** | `sources/d2l.ai/{chapter-path}/` | `sources/d2l.ai/chapter_attention.../vision-transformer/` |
-| **HuggingFace** | `sources/huggingface.co/{path}/` | `sources/huggingface.co/docs/transformers/model_doc/vit/` |
+| **ArXiv papers** | `.cache/sources/arxiv-{PAPER_ID}` | `.cache/sources/arxiv-2010.11929/` |
+| **GitHub repos** | `.cache/sources/github.com/{OWNER}/{REPO}/` | `.cache/sources/github.com/rasbt/LLMs-from-scratch/` |
+| **GitHub gists** | `.cache/sources/gist.github.com/{GIST_ID}/` | `.cache/sources/gist.github.com/abc123/` |
+| **Blogs/sites** | `.cache/sources/{domain}/{path}/` | `.cache/sources/lilianweng.github.io/posts/2024-11-28-reward-hacking/` |
+| **Substack** | `.cache/sources/substack.com/{path}/` | `.cache/sources/substack.com/home/post/p-189051354/` |
+| **d2l.ai** | `.cache/sources/d2l.ai/{chapter-path}/` | `.cache/sources/d2l.ai/chapter_attention.../vision-transformer/` |
+| **HuggingFace** | `.cache/sources/huggingface.co/{path}/` | `.cache/sources/huggingface.co/docs/transformers/model_doc/vit/` |
 
 **Blog/site URL → folder name rules:**
 
@@ -843,7 +857,7 @@ For each downloaded source, record metadata:
   source_url: https://arxiv.org/src/2010.11929
   accessed: 2026-02-01T11:42:00+05:30
   type: arxiv_latex
-  local_path: sources/arxiv-2010.11929/
+  local_path: .cache/sources/arxiv-2010.11929/
   title: "An Image is Worth 16x16 Words"
   authors: [Dosovitskiy, Beyer, ...]
   extraction_method: curl + tar
@@ -851,14 +865,14 @@ For each downloaded source, record metadata:
 - url: https://d2l.ai/chapter_attention-mechanisms-and-transformers/vision-transformer.html
   accessed: 2026-02-01T11:30:00+05:30
   type: webpage
-  local_path: sources/d2l.ai/chapter_attention-mechanisms-and-transformers/vision-transformer/vision-transformer.md
+  local_path: .cache/sources/d2l.ai/chapter_attention-mechanisms-and-transformers/vision-transformer/vision-transformer.md
   title: "11.8. Transformers for Vision"
   extraction_method: webpage_to_md.py (rendered HTML + images)
 
 - url: https://lilianweng.github.io/posts/2022-06-09-vlm/
   accessed: 2026-02-01T12:00:00+05:30
   type: blog
-  local_path: sources/lilianweng.github.io/posts/2022-06-09-vlm/content.md
+  local_path: .cache/sources/lilianweng.github.io/posts/2022-06-09-vlm/content.md
   title: "Vision Language Models"
   extraction_method: authenticated_extract.py
 ```
@@ -880,7 +894,7 @@ Many arXiv papers include figures as PDFs. For embedding in Quarto chapters, the
 magick -density 400 figure.pdf -trim +repage figure.png
 
 # Batch convert all PDF figures in an arXiv source:
-find "sources/arxiv-{ID}/" \( -name '*.pdf' \) \( -path '*/images/*' -o -path '*/figs/*' -o -path '*/figures/*' -o -path '*/imgs/*' \) | while read f; do
+find ".cache/sources/arxiv-{ID}/" \( -name '*.pdf' \) \( -path '*/images/*' -o -path '*/figs/*' -o -path '*/figures/*' -o -path '*/imgs/*' \) | while read f; do
   outfile="${f%.pdf}.png"
   [ ! -f "$outfile" ] && magick -density 400 "$f" -trim +repage "$outfile" && echo "Converted: $f"
 done
@@ -905,10 +919,10 @@ Download directly with `curl -O` and store locally.
 
 | Tool | Best For | Speed |
 |------|----------|-------|
-| `scripts/authenticated_extract.py` | **DEFAULT for all web content** (JS, login, images) | ~15s |
-| `scripts/webpage_to_md.py` | Fast fallback for static pages + images | ~3s |
-| `scripts/onenote_pdf_to_markdown.py` | OneNote PDF exports (handwritten ink) → PNGs for vision LLM | ~2-20s |
-| `scripts/mistral_ocr.py` | Rendered/typeset PDF→Markdown + images (NOT for handwriting) | ~5s/page |
+| `.agents/skills/web-source-fetching/scripts/authenticated_extract.py` | **DEFAULT for all web content** (JS, login, images) | ~15s |
+| `.agents/skills/web-source-fetching/scripts/webpage_to_md.py` | Fast fallback for static pages + images | ~3s |
+| `.agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py` | OneNote PDF exports (handwritten ink) → PNGs for vision LLM | ~2-20s |
+| `.agents/skills/transcribe/scripts/mistral_ocr.py` | Rendered/typeset PDF→Markdown + images (NOT for handwriting) | ~5s/page |
 | `git clone` | GitHub repos and gists | ~5s |
 | `curl` | Single raw files, arXiv LaTeX source | <1s |
 | `pandoc` | HTML→MD, DOCX→MD conversion | ~1s |
@@ -923,13 +937,13 @@ Before writing any chapter content:
 
 1. **Use `search_web`** to identify relevant sources (discovery only)
 2. **For each source**, determine the best fetch method from this lookup table
-3. **Download all sources** to `AI-Learning-Gems/sources/` using appropriate method and naming conventions
+3. **Download all sources** to `AI-Learning-Gems/.cache/sources/` using appropriate method and naming conventions
 4. **Only then start writing** — reference local files, not URLs
 5. **Source Processing Log** should contain only URLs that were actually downloaded and read
 
-**Note:** Sources are shared across chapters via the centralized `sources/` folder. Before downloading, check if a source already exists:
+**Note:** Sources are shared across chapters via the centralized `.cache/sources/` folder. Before downloading, check if a source already exists:
 ```bash
-ls AI-Learning-Gems/sources/arxiv-2010.11929/ 2>/dev/null && echo "EXISTS" || echo "NEW"
+ls AI-Learning-Gems/.cache/sources/arxiv-2010.11929/ 2>/dev/null && echo "EXISTS" || echo "NEW"
 ```
 
 ---

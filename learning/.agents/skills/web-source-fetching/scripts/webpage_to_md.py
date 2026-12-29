@@ -3,12 +3,12 @@
 Webpage to Markdown: Download a webpage as clean Markdown with locally-saved images.
 
 Usage:
-    python scripts/webpage_to_md.py <URL> [-o OUTPUT_DIR] [--selector SELECTOR] [--no-images]
+    python .agents/skills/web-source-fetching/scripts/webpage_to_md.py <URL> [-o OUTPUT_DIR] [--selector SELECTOR] [--no-images]
 
 Examples:
-    python scripts/webpage_to_md.py "https://d2l.ai/chapter_.../vision-transformer.html" -o sources/d2l-vit/
-    python scripts/webpage_to_md.py "https://lilianweng.github.io/posts/2022-06-09-vlm/" -o sources/vlm/
-    python scripts/webpage_to_md.py "https://example.com/article" --selector "article.main-content"
+    python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "https://d2l.ai/chapter_.../vision-transformer.html" -o .cache/sources/d2l-vit/
+    python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "https://lilianweng.github.io/posts/2022-06-09-vlm/" -o .cache/sources/vlm/
+    python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "https://example.com/article" --selector "article.main-content"
 
 Dependencies (all standard / already installed):
     - requests
@@ -28,6 +28,8 @@ from urllib.parse import urljoin, urlparse, unquote
 import requests
 from bs4 import BeautifulSoup, Comment
 from markdownify import markdownify as md, MarkdownConverter
+
+from source_paths import url_to_source_path
 
 
 # ─── Configuration ────────────────────────────────────────────────────────────
@@ -366,10 +368,7 @@ def webpage_to_markdown(
     """
     # Derive output directory from URL if not specified
     if output_dir is None:
-        parsed = urlparse(url)
-        slug = parsed.path.strip("/").replace("/", "_").replace(".html", "")
-        slug = re.sub(r'[^\w\-.]', '_', slug)
-        output_dir = slug
+        output_dir = url_to_source_path(url)
 
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -475,8 +474,8 @@ if __name__ == "__main__":
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  %(prog)s "https://d2l.ai/chapter_.../vision-transformer.html" -o sources/d2l-vit/
-  %(prog)s "https://lilianweng.github.io/posts/2022-06-09-vlm/" -o sources/vlm/
+  %(prog)s "https://d2l.ai/chapter_.../vision-transformer.html" -o .cache/sources/d2l-vit/
+  %(prog)s "https://lilianweng.github.io/posts/2022-06-09-vlm/" -o .cache/sources/vlm/
   %(prog)s "https://example.com/article" --selector "article.main-content"
         """,
     )

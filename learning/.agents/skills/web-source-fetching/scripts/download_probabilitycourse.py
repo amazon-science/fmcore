@@ -9,7 +9,7 @@ Phase 1: Follow 'next' links to build complete sitemap
 Phase 2: Download each page as markdown + images  
 
 Usage:
-    conda activate ai-learning-gems && python scripts/download_probabilitycourse.py [--download-only] [--skip-discovery]
+    conda activate ai-learning-gems && python .agents/skills/web-source-fetching/scripts/download_probabilitycourse.py [--download-only] [--skip-discovery]
 """
 import re
 import os
@@ -26,9 +26,11 @@ from urllib.parse import urljoin, urlparse, unquote
 import requests
 from crawl4ai import AsyncWebCrawler, BrowserConfig, CrawlerRunConfig
 
+from source_paths import SOURCES_DIR
+
 BASE_URL = "https://www.probabilitycourse.com"
 START_URL = f"{BASE_URL}/preface.php"
-OUTPUT_DIR = Path("Probability/probabilitycourse.com")
+OUTPUT_DIR = SOURCES_DIR / "probabilitycourse.com"
 SITEMAP_PATH = OUTPUT_DIR / "sitemap.json"
 
 USER_AGENT = (

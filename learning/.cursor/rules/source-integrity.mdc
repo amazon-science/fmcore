@@ -80,7 +80,7 @@ Before writing any claim, ask: **"Am I making a specific claim that could be wro
 
 For each source folder, verify:
 1. Does it contain at least one `.md`, `.tex`, or `.txt` file with >500 characters?
-2. If NO: **STOP. Read `web-source-fetching.md` and `source-management.md` IN FULL before running any extraction command.** Do NOT guess. The rules files contain a decision tree and tool comparison table. What you "remember" may be wrong.
+2. If NO: **STOP. Read `.agents/skills/web-source-fetching/SKILL.md` and `source-management.md` IN FULL before running any extraction command.** Do NOT guess. The rules files contain a decision tree and tool comparison table. What you "remember" may be wrong.
 3. Execute the extraction the rules specify.
 4. Verify the output has >500 characters of real content.
 
@@ -128,7 +128,7 @@ These failures occurred in real chapter-writing sessions:
 
 1. **Re-reads from disk** (not from context): `source-integrity.md`, `writing-style.md`, and `visualization-standards.md`. If editing (update workflow), also re-read `exercise-syntax.md`.
 2. **Maps at least 3 specific rules from `writing-style.md`** to concrete decisions for THIS section. Not generic restatements. Specific: "This section explains the ABT framework. The given-new contract means I should introduce the familiar concept (narrative structure) before the new term (ABT). The emphasis hierarchy means I should bold the single most important takeaway, which is [X]."
-3. **Maps at least 2 specific rules from `source-integrity.md`** to THIS section's sources. Specific: "This section cites Olson's ABT framework. This is a named framework (Hard Ban category), so I must read the downloaded source at `sources/scienceneedsstory.com/.../content.md` and verify the structure before writing. I must NOT describe ABT from training data."
+3. **Maps at least 2 specific rules from `source-integrity.md`** to THIS section's sources. Specific: "This section cites Olson's ABT framework. This is a named framework (Hard Ban category), so I must read the downloaded source at `.cache/sources/scienceneedsstory.com/.../content.md` and verify the structure before writing. I must NOT describe ABT from training data."
 4. **Lists every source** that will contribute to this section, with the file paths and line numbers the agent will read.
 
 **The analysis must be section-specific.** A generic restatement of rules ("I will follow the given-new contract and avoid AI tells") is not proof of work. It must reference the specific content of the section being written.

@@ -9,6 +9,7 @@ import os
 import sys
 import base64
 import mimetypes
+import re
 from pathlib import Path
 from dotenv import load_dotenv
 from mistralai import Mistral
@@ -16,15 +17,7 @@ from mistralai import Mistral
 # Load environment variables from .env file
 load_dotenv()
 
-# Debug: Check if API key is loaded
 api_key = os.getenv("MISTRAL_API_KEY")
-if api_key:
-    masked_key = f"{api_key[:8]}...{api_key[-4:]}" if len(api_key) > 12 else "***"
-    print(f"🔑 API Key loaded: {masked_key} (length: {len(api_key)})")
-else:
-    print("❌ MISTRAL_API_KEY not found in environment!")
-    print("💡 Create a .env file with: MISTRAL_API_KEY=your_key_here")
-    sys.exit(1)
 
 
 def get_mime_type(file_path: Path) -> str:
@@ -54,13 +47,16 @@ def create_data_uri(file_path: Path) -> str:
 
 def save_base64_image(base64_string: str, output_path: Path) -> None:
     """Save a base64 encoded image to file."""
+    if base64_string.startswith("data:"):
+        base64_string = base64_string.split(",", 1)[1]
     image_data = base64.b64decode(base64_string)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "wb") as f:
         f.write(image_data)
 
 
-def ocr_pdf_to_markdown(pdf_path: str, output_dir: str = None, include_images: bool = True) -> str:
+def ocr_pdf_to_markdown(pdf_path: str, output_dir: str = None, include_images: bool = True,
+                        *, api_key_override: str = None, include_header: bool = True) -> str:
     """
     Convert PDF to Markdown using Mistral OCR, saving images.
     
@@ -86,8 +82,11 @@ def ocr_pdf_to_markdown(pdf_path: str, output_dir: str = None, include_images: b
     images_dir = output_dir / "images"
     images_dir.mkdir(exist_ok=True)
     
-    # Initialize client (auto-detects MISTRAL_API_KEY)
-    client = Mistral(api_key=api_key)
+    # Initialize client only when OCR is requested.
+    chosen_key = api_key_override or api_key
+    if not chosen_key:
+        raise ValueError("MISTRAL_API_KEY is missing. Configure it before requesting OCR.")
+    client = Mistral(api_key=chosen_key)
     
     print(f"📄 Processing: {pdf_path.name}")
     print(f"📁 Output to: {output_dir}")
@@ -119,10 +118,10 @@ def ocr_pdf_to_markdown(pdf_path: str, output_dir: str = None, include_images: b
     print(f"✓ OCR complete! Found {len(result.pages)} pages")
     
     # Process pages and extract images
-    full_markdown = f"# {pdf_path.stem}\n\n"
-    full_markdown += f"*Converted from PDF using Mistral OCR*\n\n"
-    full_markdown += f"---\n\n"
-    
+    full_markdown = ""
+    if include_header:
+        full_markdown = f"# {pdf_path.stem}\n\n*Converted from PDF using Mistral OCR*\n\n---\n\n"
+
     image_counter = 0
     
     for page_idx, page in enumerate(result.pages):
@@ -141,11 +140,18 @@ def ocr_pdf_to_markdown(pdf_path: str, output_dir: str = None, include_images: b
                     img_id = getattr(img, 'id', None) or f"img_{image_counter:04d}"
                     # Clean the id to make a valid filename
                     img_name = f"{img_id}.png" if not img_id.endswith(('.png', '.jpg', '.jpeg')) else img_id
+                    prefix = re.sub(r"[^A-Za-z0-9._-]+", "_", pdf_path.stem)
+                    img_name = f"{prefix}-p{page_idx + 1}-{Path(img_name).name}"
                     img_path = images_dir / img_name
                     save_base64_image(img_data, img_path)
                     
                     # Add image reference in markdown
-                    markdown += f"\n\n![Image {image_counter}](images/{img_name})\n\n"
+                    original_link = f"]({img_id})"
+                    local_link = f"](images/{img_name})"
+                    if original_link in markdown:
+                        markdown = markdown.replace(original_link, local_link)
+                    else:
+                        markdown += f"\n\n![Image {image_counter}](images/{img_name})\n\n"
                     
                     image_counter += 1
         
