@@ -15,6 +15,8 @@ description: >-
 
 # Transcribe
 
+Delegation is required for every document, including public learning material. The main agent coordinates the pipeline and workers; it must not take over their document inspection, verification, fixing, or organization work. Detailed excerpts and exact corrections remain available in the worker audit logs.
+
 End-to-end, privacy-first transcription workflow designed so **any brand-new agent harness** can run it verbatim with zero prior context.
 
 ## Privacy Rules (NON-NEGOTIABLE — Read First)
@@ -31,7 +33,7 @@ End-to-end, privacy-first transcription workflow designed so **any brand-new age
    - `visuals/summary.json` (pure numeric/metadata only: `visual`, `kind`, `rounds`, `scores`, `best`),
    - `merge_and_toc.py` stdout (paths, batch/line/heading counts only — zero titles/text),
    - CLI logs (`dirty_cuts`, `cropbox_position`, `FAILED`, `forced cuts`, `repair rejected`, `LINT`), and
-   - the subagents' structured logs (`review-log.md`, `fix-log.md`, `toc-fix-log.md`).
+   - the subagents' returned metadata and shell-selected `SUMMARY`, `FLAGGED_PAGES`, and `TOC_PAGES` status lines from their private logs.
 3. **Main agent must NEVER read `.env` directly:** Never `cat`, open, grep, or print `.env`. Always run `--check-config` first — it reads only the `TRANSCRIBE_*` settings and `MISTRAL_API_KEY` and masks the API key.
 4. **Only subagents inspect page images and document text:**
    - **Verification subagent** (`TRANSCRIBE_VERIFICATION_MODEL`) reads each 30-page batch's images, rendered figures, and batch transcript; records `FLAGGED_PAGES` and `TOC_PAGES` in `review-log.md`.
@@ -180,7 +182,7 @@ Pass the prompt template at [prompts/verify_subagent.md](prompts/verify_subagent
 
 The verification subagent compares every page image in the batch against the transcript **and every rendered figure PNG/SVG in `FIGURES_DIR`** strictly for **transcription accuracy only** (no style/content/formatting commentary), appends results to `review-log.md`, and returns `SUMMARY` + `FLAGGED_PAGES`.
 
-**Main agent reads `review-log.md`** (never images or transcript).
+**Main agent uses only the returned `SUMMARY`, `FLAGGED_PAGES`, and `TOC_PAGES` metadata.** To recover status from disk, select only those lines with the shell; never open the full private review log.
 
 ### Step 5 — Mandatory Mechanical Fixing Subagent (If Any Page Is Flagged)
 
@@ -198,7 +200,7 @@ Pass the prompt template at [prompts/fix_subagent.md](prompts/fix_subagent.md) *
 
 The fixing subagent reads **ONLY the flagged pages' images**, `review-log.md`, and the transcript; marks false positives (`FALSE_POSITIVE`) without editing; applies minimal mechanical fixes (`FIXED`) for genuine discrepancies; flags unrecoverable visual renders (`NEEDS_RERENDER`); and appends its report to `fix-log.md`.
 
-**Main agent reads `fix-log.md`**, reports counts (`clean`, `blank`, `fixed`, `false positives`, `needs re-render`, visual scores `< 8`, `LINT`), and then proceeds to the next 30-page batch (`31-60`, etc.) until the whole document is complete.
+**Main agent uses only the returned counts, page numbers, and status codes.** Recover only `SUMMARY` lines from disk if necessary; never open the full private fix log. Report counts (`clean`, `blank`, `fixed`, `false positives`, `needs re-render`, visual scores `< 8`, `LINT`), then proceed to the next 30-page batch (`31-60`, etc.) until the document is complete.
 
 ### Step 6 — Merge Into One `.qmd` & Run TOC-Fixing Subagent
 
@@ -219,7 +221,7 @@ The fixing subagent reads **ONLY the flagged pages' images**, `review-log.md`, a
      --output ".cache/sources/<doc-slug>/transcribed/.work/<stem>/extracted-toc.md"
    ```
 3. **Run the TOC-Fixing Subagent** using `TRANSCRIBE_FIXING_MODEL` with [prompts/fix_toc_subagent.md](prompts/fix_toc_subagent.md) **verbatim** (substituting `{{MERGED_QMD_PATH}}`, `{{EXTRACTED_TOC_PATH}}`, `{{TOC_PAGES}}` aggregated from `review-log.md`, `{{CHUNK_IMAGES_DIR}}`, `{{AUDIT_LOG_PATH}}`, `{{TOC_FIX_LOG_PATH}}`, `{{FIXING_MODEL}}`).
-4. **Main agent reads `toc-fix-log.md`** (counts and level changes only — never document titles), flags any `NEEDS_RERENDER` visuals or visual scores `< 8` from `summary.json`, and reports the final summary.
+4. **Main agent uses the TOC worker's returned counts and status only.** Recover only `SUMMARY` lines from disk if necessary; never open the full private TOC fix log. Flag `NEEDS_RERENDER` visuals or scores `< 8` from `summary.json`, then report the final summary.
 
 ## Pipeline Internals & Visuals
 

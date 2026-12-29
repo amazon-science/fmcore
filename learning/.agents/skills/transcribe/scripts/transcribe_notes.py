@@ -1290,6 +1290,17 @@ def main(argv: Optional[List[str]] = None) -> int:
             ok = list(pool.map(one, pdfs))
         print(f"done: {sum(ok)}/{len(ok)} PDFs {'cropped' if args.crop_only else 'transcribed'}", flush=True)
         return 0 if all(ok) else 1
+    except Exception as e:
+        out_dir = (args.out_dir or args.inputs[0].parent / "transcribed").resolve()
+        diagnostic = out_dir / ".work" / "failure.txt"
+        try:
+            diagnostic.parent.mkdir(parents=True, exist_ok=True)
+            diagnostic.write_text(f"{type(e).__name__}: {e}\n")
+            detail = f"; details: {diagnostic}"
+        except OSError:
+            detail = "; private diagnostics unavailable"
+        print(f"FAILED: {type(e).__name__}{detail}", flush=True)
+        return 1
     finally:
         if llm is not None:
             llm.stop()

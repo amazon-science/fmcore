@@ -38,4 +38,6 @@ SUMMARY: <fixed> fixed, <false_pos> false positives, <needs_rerender> need re-re
 Return ONLY:
 - `SUMMARY` line,
 - path to `{{FIX_LOG_PATH}}`, and
-- the per-page status bullets written to the fix log. Do NOT dump transcript text or unflagged document content.
+- per-page status lines containing only page numbers and `FIXED`, `FALSE_POSITIVE`, or `NEEDS_RERENDER`.
+
+Keep exact changes, reasons, quotations, and all document content in the private fix log. Return no document text to the main agent, including text from flagged pages.

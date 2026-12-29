@@ -71,9 +71,9 @@ Claude Code JSONL export is a TODO; it is distinct from claude.ai HTML conversio
 
 ## Transcription
 
-Native Mistral OCR is selected only by `TRANSCRIBE_MODEL=mistral-ocr` and uses `MISTRAL_API_KEY`. Other values retain the configured vision route. Both modes preserve document privacy, processing batches, verification/fixing workers, and final merging. The main agent never inspects document content.
+Native Mistral OCR is selected only by `TRANSCRIBE_MODEL=mistral-ocr` and uses `MISTRAL_API_KEY`. Other values retain the configured vision route. Both modes preserve document privacy, processing batches, verification/fixing workers, and final merging. The main agent never inspects document content. This boundary requires delegation for public learning material too; the main agent coordinates the work instead of taking over the workers' document tasks.
 
-The default output is a merged `.qmd`. The old PDF-to-QMD organization instructions are preserved as `transcribe/prompts/pdf-to-qmd.md` for an explicitly requested private-worker organization pass. A programmatic chapter/index output mode remains a TODO. `.env.example` contains placeholders; `.env.template` is its relative compatibility link.
+The default output is a merged `.qmd`. Existing chapter/index organization is preserved as `transcribe/prompts/pdf-to-qmd.md` for an explicitly requested private-worker pass over verified outputs. Conversion uses only the configured Transcribe pipeline; no main-agent page-processing fallback remains. Verification and fixing workers return metadata only, with detailed document corrections kept in private logs. A programmatic chapter/index output mode remains a TODO. `.env.example` contains placeholders; `.env.template` is its relative compatibility link.
 
 ## Storage and website
 

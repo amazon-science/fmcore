@@ -49,4 +49,6 @@ Return ONLY:
 - `FLAGGED_PAGES` line,
 - `TOC_PAGES` line,
 - path to `{{AUDIT_LOG_PATH}}`, and
-- concise per-page status counts/references (do NOT dump full transcript prose, TOC titles, or large passages of sensitive document text).
+- per-page status containing only page numbers and `CLEAN`, `FLAGGED`, or `BLANK`.
+
+Keep source quotations, transcript excerpts, locations containing document titles, and detailed fixes in the private audit log. Return no document content to the main agent.

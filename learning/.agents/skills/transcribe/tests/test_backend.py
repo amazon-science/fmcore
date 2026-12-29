@@ -112,5 +112,27 @@ class BackendTests(unittest.TestCase):
         self.assertNotIn('PRIVATE_DOCUMENT_TEXT', '\n'.join(warnings))
 
 
+    def test_image_failures_keep_document_text_private(self):
+        from contextlib import redirect_stderr
+        from PIL import Image
+        with tempfile.TemporaryDirectory(dir=TEST_CACHE) as directory:
+            source = Path(directory) / 'page.png'
+            Image.new('RGB', (10, 10), 'white').save(source)
+            marker = 'PRIVATE_DOCUMENT_TEXT'
+            for model in ['vision-model', 'mistral-ocr']:
+                out = Path(directory) / model
+                cfg = backend.ModelConfig(model, 'https://example.invalid/v1', 'vision-key', mistral_api_key='ocr-key')
+                captured = io.StringIO()
+                with patch.object(backend, 'load_model_config', return_value=cfg), \
+                     patch.object(backend, 'make_llm', return_value=Mock()), \
+                     patch.object(backend, 'transcribe_pdf', side_effect=ValueError(marker)), \
+                     patch.object(backend, 'transcribe_images', side_effect=ValueError(marker)), \
+                     redirect_stdout(captured), redirect_stderr(captured):
+                    result = backend.main([str(source), '--images', '--title', 'fixture', '-o', str(out)])
+                self.assertEqual(result, 1)
+                self.assertNotIn(marker, captured.getvalue())
+                self.assertTrue(any(marker in log.read_text() for log in out.rglob('failure.txt')))
+
+
 if __name__ == '__main__':
     unittest.main()
