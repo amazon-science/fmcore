@@ -6,6 +6,7 @@ AI-Learning-Gems develops technical learning material with agent skills and Quar
 
 - Before a substantial task, state your interpretation in 3–6 detailed bullets. Cover every requested outcome and any ambiguity that affects the work.
 - Put analysis, findings, comparisons, and decisions in chat. Create a report or data export only when the user explicitly requests that file.
+- Keep `ARCHITECTURE.md` current as an agent-maintained document and explain its relevant changes in chat.
 - Use plain words, digits, concrete quantities, and consistent terms. Explain an unfamiliar concept before relying on its name.
 
 ## Reading and context
@@ -30,3 +31,4 @@ AI-Learning-Gems develops technical learning material with agent skills and Quar
 - Preserve local content during configuration work. Stage exact paths and inspect the staged diff before committing.
 - Use `Abhishek Divekar <adivekar@utexas.edu>` for new commits in this repository.
 - Verify each changed helper through its normal entry point and use the checks appropriate to the change.
+- Force-push only after the user explicitly authorizes that specific push.

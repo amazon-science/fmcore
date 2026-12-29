@@ -2,6 +2,9 @@
 
 Textbook-style chapters on technical/mathematical topics, generated using LLM agents and rendered with Quarto.
 
+Agents maintain repository structure and migration details in
+[ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## How It Works
 
 This project uses **agentic LLM prompts** to generate high-quality educational content. The prompts are designed for:

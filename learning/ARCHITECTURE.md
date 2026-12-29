@@ -135,8 +135,14 @@ The repository uses direct skill discovery and committed links. Plugin packaging
 
 ## Migration state
 
-`mainline` was recreated from the remote branch. The preserved local branch contains the local feature commits, a configuration checkpoint, and separate textbook and temporary-content commits.
+`mainline` was recreated from the remote branch. Its active skill files currently live under `.cursor/skills/`: `export-notion-chat`, `fletcher-diagram`, `handoff`, `openai-architecture-diagram`, `revisit`, and `transcribe`.
 
-Local content is available as working files while feature groups are reviewed. The configuration checkpoint is a preservation source. Each group is reviewed before importing it into the new mainline.
+The `.agents/` directories remaining in the checkout contain local artifacts. They currently contain no active `SKILL.md` files. Shared `.agents/references/` and `.agents/rules/` directories are absent from mainline. The shared skill structure above is the migration target.
 
-The shared structure above is the migration target. Existing remote skills remain in their current locations until the corresponding group is migrated.
+The preserved local branch and `backup/agent-configs-before-remote-2026-12-29` contain identical agent and repository configuration files. They preserve the 7 shared skill bundles, older research rules and prompts, generated harness definitions, sync tooling, and local render fixes. The preservation branches also contain skill-local `references/` folders, which await migration review.
+
+The mainline and preservation branches are compared by feature. A missing remote feature in a preservation branch is retained on mainline while selected local additions are imported. Each imported feature receives its own reviewable commit.
+
+Local content remains available as working files during this process. Existing working edits are inspected separately from branch commits and staged only when their scope is approved.
+
+The README contains a short link to this document. Agents keep this document current and explain every proposed or completed change in chat so the user can review the work entirely there.
