@@ -10,12 +10,26 @@ AI-Learning-Gems develops technical learning material with agent skills and Quar
 - Keep `ARCHITECTURE.md` current as an agent-maintained document and explain its relevant changes in chat.
 - Use literal wording without mannered prose. Use plain words, digits, concrete quantities, and consistent terms. Explain an unfamiliar concept before relying on its name.
 
+> User: “Never communicate with me via intermediate documents, I will never read them...Always do it via chat.”
+
 ## Reading and context
 
-- Reason from document text and tool results already available in the current context. Never reread an unchanged document whose required text is still present there.
-- Read new documents or retrieve new sources when additional information is needed. Reopen a document when it changed, required text was omitted, or compaction removed the needed text.
-- On a first inspection, read the requested file in full. Use `limit: 5000` on the first native Read call, and recover every clipped or remaining part. Use complete sequential shell reads when no native Read tool exists.
-- After compaction, recover only the missing context needed to continue. Preserve settled decisions.
+- Before retrieving document text, identify the information needed and whether its complete, unchanged text is already available in the current context. If it is, reason from that text. Do not reopen it to refresh your memory, prove you read it, or satisfy a repeated section checklist.
+- Keep a distinction between having the text and having only a filename, search hit, summary, or reading receipt. Those do not establish that the required original text is available. Retrieve missing original material when it is needed.
+- Read new documents and fetch new sources when they add information needed for the task. Reopen a changed document when its changes matter. After compaction, recover only the required text that was lost; do not restart a complete reading pass over every earlier source.
+- On a first inspection, read the requested file in full. Use `limit: 5000` on the first native Read call and continue with offsets until every required part is read. Recover clipped output. When no native Read tool exists, use complete sequential shell reads. Respect an explicitly narrower user-requested scope, such as the last N chat turns.
+- Once a document has been read, targeted follow-up reads are appropriate only for genuinely missing or changed information. Reuse quotations, definitions, decisions, and reasoning already present instead of retrieving the same passage again.
+- These instructions override older skill steps requiring automatic per-section rereads or rereads solely because the agent might have forgotten. Use the text already in context to perform the section check.
+- Necessary programmatic file I/O for tests, hashes, copies, patches, or Git diffs is allowed. Do not use those operations to dump unchanged document bodies back into model context unnecessarily.
+
+Repeated retrieval wastes bandwidth and context that could hold new information. Preserve useful context for reasoning and additional sources, and never claim to have read text that was omitted or clipped.
+
+> User: “...if the agent has already read something, like a document or something, and it is in its context Window then it should absolutely never ever reread it.”
+
+> User: “However, if it needs additional information, you can read new documents uh or fetch them locally or whatever.”
+
+> User: “But if it's already in the context window, then it should reason from the freaking context window.”
+
 
 ## Skills and delegation
 
@@ -24,6 +38,8 @@ AI-Learning-Gems develops technical learning material with agent skills and Quar
 - When delegation is needed, provide a detailed prompt with the user's goal, relevant context, prior work, exact task, inputs, file ownership, expected outputs, and verification requirements.
 - Keep a task-specific subagent prompt within its owning skill. Propose a shared named agent only when multiple skills require the same role.
 - Before changing files in another repository, read that repository's root instructions.
+
+> User: “...all the scripts are they should be moved under the specific skill, then they should be linked in the specific skill.”
 
 ## Environment and changes
 
@@ -34,6 +50,8 @@ AI-Learning-Gems develops technical learning material with agent skills and Quar
 - Use `Abhishek Divekar <adivekar@utexas.edu>` for new commits in this repository.
 - Verify each changed helper through its normal entry point and use the checks appropriate to the change.
 - Force-push only after the user explicitly authorizes that specific push.
+
+> User, on preservation: “Like nothing should ever be lost, okay?”
 
 ## Applying shared skills
 
@@ -46,6 +64,8 @@ AI-Learning-Gems develops technical learning material with agent skills and Quar
 - Preserve current mainline policy where local alternatives remain unresolved. Flag conflicts involving writing style, semantic coloring, diagram choice, or file-write limits when they affect a task; do not replace the policy silently.
 
 ## Commits during a turn
+
+> User: “I want you to commit at least once between prompts if you are making changes.”
 
 - When a user turn produces substantive changes to repository code, agent configuration, skills, scripts, or maintained documentation, create at least 1 local commit before the final reply. Commit completed, authorized work during that turn rather than carrying it uncommitted into the next user prompt.
 - Read-only turns and turns that change only local caches or temporary files do not require a commit. Do not create empty commits to meet the cadence.
