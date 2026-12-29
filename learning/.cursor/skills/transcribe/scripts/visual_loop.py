@@ -100,10 +100,17 @@ def crop_sketch(img: Path, spec_text: str, dest: Path, pad: float = 0.04) -> Opt
         W, H = im.size
         crop = im.crop((int(max(0, l - pad) * W), int(max(0, t - pad) * H),
                         int(min(1, r + pad) * W), int(min(1, b + pad) * H)))
-        scale = 1600 / max(crop.size)
-        crop = crop.resize((max(1, round(crop.width * scale)), max(1, round(crop.height * scale))), Image.LANCZOS)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        crop.save(dest, "JPEG", quality=92)
+        if dest.suffix.lower() == ".png":
+            if max(crop.size) > 1800:
+                scale = 1800 / max(crop.size)
+                crop = crop.resize((max(1, round(crop.width * scale)), max(1, round(crop.height * scale))), Image.LANCZOS)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            crop.save(dest, "PNG")
+        else:
+            scale = 1600 / max(crop.size)
+            crop = crop.resize((max(1, round(crop.width * scale)), max(1, round(crop.height * scale))), Image.LANCZOS)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            crop.save(dest, "JPEG", quality=92)
     return dest
 
 
@@ -350,16 +357,16 @@ def perfect_visuals(llm, images: List[Path], texts: List[str], work_dir: Path, t
                           f"The renderer REJECTED this spec with: {'; '.join(defects)}\n"
                           "There is no IMAGE 2. Fix the error (use only the documented spec features) and "
                           "reply in the required format with SCORE: 0 and VERDICT: revise.")
-                images = [v.sketch]
+                job_images = [v.sketch]
             else:
                 measured = "\n".join(f"- {d}" for d in defects) or "- none"
                 prompt = (f"Current spec:\n```yaml\n{v.spec_text}\n```\n"
                           f"Measured layout defects in the render:\n{measured}\n"
                           "IMAGE 1 = hand drawing, IMAGE 2 = render. Review and reply in the required format.")
-                images = [v.sketch, png]
+                job_images = [v.sketch, png]
             jobs.append(dict(key=cache_key("critique", version, system, prompt,
-                                           *[p.read_bytes() for p in images]),
-                             system=system, prompt=prompt, images=images))
+                                           *[p.read_bytes() for p in job_images]),
+                             system=system, prompt=prompt, images=job_images))
             live.append((v, png is not None))
         results = run_parallel(llm, jobs, work_dir / "cache", f"{title} visuals: critique round {rnd}")
         for (v, rendered), raw in zip(live, results):
@@ -404,7 +411,9 @@ def perfect_visuals(llm, images: List[Path], texts: List[str], work_dir: Path, t
             and v.kind == "diagram"
             and (best is None or best[1] < crop_threshold)
         ):
-            tight = crop_sketch(images[v.chunk], v.spec_text, v.folder / "source_crop.png", pad=0.012)
+            orig_spec = (v.folder / "draft0.yaml").read_text() if (v.folder / "draft0.yaml").is_file() else v.spec_text
+            bbox_spec = orig_spec if V.parse_spec(orig_spec).get("bbox") else v.spec_text
+            tight = crop_sketch(images[v.chunk], bbox_spec, v.folder / "source_crop.png", pad=0.006)
             if tight is not None:
                 final = re.sub(r"^source_image:.*$", "", final, flags=re.MULTILINE).strip()
                 final += f"\nsource_image: {json.dumps(str(tight))}"
