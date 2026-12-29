@@ -30,10 +30,22 @@ import visuals as V  # noqa: E402  (tables / diagrams / plots)
 import visual_loop as VL  # noqa: E402  (render -> critique -> revise workflow)
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-SKILL_DIR = SCRIPT_DIR.parent  # AI-Learning-Gems/.cursor/skills/transcribe-handwritten-notes/
+SKILL_DIR = SCRIPT_DIR.parent  # AI-Learning-Gems/.cursor/skills/transcribe/
 ASSETS_DIR = SKILL_DIR / "assets"  # table CSS, diagram kit (typst), shared by every output
-# The OmniRoute credentials live next to the notes, not next to the skill.
-DEFAULT_ENV = Path(os.environ.get("TRANSCRIBE_NOTES_ENV", Path.home() / "workplace/raw-notes/.env"))
+
+
+def _default_env_path() -> Path:
+    explicit = os.environ.get("TRANSCRIBE_NOTES_ENV", "").strip()
+    if explicit:
+        return Path(explicit)
+    cwd_env = Path.cwd() / ".env"
+    if cwd_env.exists():
+        return cwd_env
+    # Repo root relative to .cursor/skills/transcribe/
+    return SKILL_DIR.parents[2] / ".env"
+
+
+DEFAULT_ENV = _default_env_path()
 PROMPT_VERSION = "v13"
 
 # ---- Cropping parameters (pixels at RENDER_WIDTH; validated against manual screenshots) ----
@@ -246,32 +258,81 @@ Output ONLY the joined text: no tags, no code fences, no commentary."""
 # ---------------------------------------------------------------------------------------------
 # Config (.env via python-dotenv; the file is never printed)
 # ---------------------------------------------------------------------------------------------
+ENV_REQUIRED_KEYS = (
+    "TRANSCRIBE_MODEL",
+    "TRANSCRIBE_BASE_URL",
+    "TRANSCRIBE_API_KEY",
+)
+ENV_VERIFICATION_KEY = "TRANSCRIBE_VERIFICATION_MODEL"
+ENV_ALL_KEYS = (*ENV_REQUIRED_KEYS, ENV_VERIFICATION_KEY)
+
+
 @dataclass
 class ModelConfig:
     model: str
     base_url: str
     api_key: str
+    verification_model: str = ""
 
     @property
     def litellm_model(self) -> str:
         return self.model if self.model.startswith("openai/") else f"openai/{self.model}"
 
 
-def load_model_config(env_path: Path = DEFAULT_ENV) -> ModelConfig:
-    if not env_path.exists():
-        sys.exit(f"ERROR: env file not found: {env_path}")
-    values = {**dotenv_values(env_path)}
-    for key in ("OMNIROUTE_MODEL_TO_USE", "OMNIROUTE_BASE_URL", "OMNIROUTE_API_KEY"):
-        values[key] = (os.environ.get(key) or values.get(key) or "").strip()
-    missing = [k for k, v in values.items() if k.startswith("OMNIROUTE_") and not v]
+def _read_env_keys(env_path: Path) -> Dict[str, str]:
+    """Read ONLY the transcribe-related keys from .env (never prints or returns other keys)."""
+    file_vals = dotenv_values(env_path) if env_path.exists() else {}
+    return {
+        key: (os.environ.get(key) or file_vals.get(key) or "").strip()
+        for key in ENV_ALL_KEYS
+    }
+
+
+def _print_env_status(values: Dict[str, str]) -> None:
+    print(f"TRANSCRIBE_MODEL={values['TRANSCRIBE_MODEL'] or 'MISSING'}", flush=True)
+    print(f"TRANSCRIBE_BASE_URL={values['TRANSCRIBE_BASE_URL'] or 'MISSING'}", flush=True)
+    key = values["TRANSCRIBE_API_KEY"]
+    print(
+        f"TRANSCRIBE_API_KEY={'<set, ' + str(len(key)) + ' chars>' if key else 'MISSING'}",
+        flush=True,
+    )
+    print(
+        f"TRANSCRIBE_VERIFICATION_MODEL={values[ENV_VERIFICATION_KEY] or 'MISSING'}",
+        flush=True,
+    )
+
+
+def load_model_config(env_path: Path = DEFAULT_ENV, *, require_verification: bool = False) -> ModelConfig:
+    env_exists = env_path.exists()
+    values = _read_env_keys(env_path)
+    required = ENV_ALL_KEYS if require_verification else ENV_REQUIRED_KEYS
+    missing = [k for k in required if not values[k]]
+    if not env_exists and missing:
+        _print_env_status(values)
+        sys.exit(
+            f"ERROR: env file not found ({env_path}) and missing {missing}. "
+            "Do NOT read .env directly; ask the user to set TRANSCRIBE_MODEL, "
+            "TRANSCRIBE_BASE_URL, TRANSCRIBE_API_KEY, and TRANSCRIBE_VERIFICATION_MODEL "
+            "in .env (and confirm which model to use for the verification subagent)."
+        )
     if missing:
-        sys.exit(f"ERROR: missing {missing} in {env_path}")
-    base_url = values["OMNIROUTE_BASE_URL"].rstrip("/")
+        _print_env_status(values)
+        sys.exit(
+            f"ERROR: missing {missing} in {env_path} (or shell env). "
+            "Do NOT read .env directly; ask the user to set the missing key(s) "
+            "and confirm which model to use for the verification subagent."
+        )
+    base_url = values["TRANSCRIBE_BASE_URL"].rstrip("/")
     if base_url.endswith("/chat/completions"):
         base_url = base_url[: -len("/chat/completions")]
     if not re.match(r"^https?://", base_url):
-        sys.exit(f"ERROR: OMNIROUTE_BASE_URL must start with http(s)://, got {base_url!r}")
-    return ModelConfig(values["OMNIROUTE_MODEL_TO_USE"], base_url, values["OMNIROUTE_API_KEY"])
+        sys.exit(f"ERROR: TRANSCRIBE_BASE_URL must start with http(s)://, got {base_url!r}")
+    return ModelConfig(
+        values["TRANSCRIBE_MODEL"],
+        base_url,
+        values["TRANSCRIBE_API_KEY"],
+        values[ENV_VERIFICATION_KEY],
+    )
 
 
 # ---------------------------------------------------------------------------------------------
@@ -743,7 +804,7 @@ def to_qmd(markdown: str, source_name: str = "", out_dir: Optional[Path] = None,
         i += 1
     front = ["---", f"title: {json.dumps(title or Path(source_name).stem or 'Notes', ensure_ascii=False)}"]
     if source_name:
-        front.append(f"# transcribed from {source_name} by the transcribe-handwritten-notes skill")
+        front.append(f"# transcribed from {source_name} by the transcribe skill")
     if "table" in kinds:
         front += ["format:", "  html:", "    css: figures/nv-visuals.css"]
     if "plot" in kinds:
@@ -912,11 +973,53 @@ def transcribe_images(llm, images: List[Path], title: str, work_dir: Path, stitc
     return stitch(llm, texts, work_dir / "cache", title, use_llm=stitch_llm)
 
 
+def _maybe_presplit_tall_pdf(pdf: Path, work_dir: Path, title: str, auto_split: bool) -> Path:
+    """For a single tall continuous PDF (e.g. OneNote/GoodNotes), vector-split into A4 sheets first."""
+    if not auto_split:
+        return pdf
+    with pymupdf.open(pdf) as doc:
+        if len(doc) != 1:
+            return pdf
+        page = doc[0]
+        aspect = page.rect.height / page.rect.width if page.rect.width > 0 else 0.0
+        if aspect <= WHOLE_PAGE_MAX_ASPECT:
+            return pdf
+    import split_onenote_pdf as SP
+
+    split_path = work_dir / "split" / pdf.name
+    debug_dir = work_dir / "debug_seams"
+    print(
+        f"[{title}] tall single-page PDF (aspect={aspect:.2f}) -> vector-splitting into A4 pages...",
+        flush=True,
+    )
+    report = SP.split_pdf(pdf, split_path, paper="a4", debug_dir=debug_dir, save_seam_pngs=True)
+    print(
+        f"[{title}] split into {report['output_page_count']} pages "
+        f"(dirty_cuts={report['dirty_cut_count']}, baked_annots={report['baked_annotations']}, "
+        f"warnings={report['mupdf_warnings'] or 'none'}) -> {split_path}",
+        flush=True,
+    )
+    if report["dirty_cut_count"] > 0:
+        print(
+            f"[{title}] WARNING: {report['dirty_cut_count']} dirty cut(s); inspect {debug_dir / 'report.json'} "
+            "and re-run scripts/split_onenote_pdf.py with adjusted --ink-delta / --search-frac / --manual-cuts.",
+            flush=True,
+        )
+    for pos in report.get("cropbox_positions", []):
+        if pos != [0.0, 0.0]:
+            print(
+                f"[{title}] WARNING: non-zero cropbox_position {pos}; verify page 1 alignment.",
+                flush=True,
+            )
+    return split_path
+
+
 def transcribe_pdf(llm, pdf: Path, out_dir: Path, stitch_llm: bool, crop_only: bool,
-                   visual_rounds: int = 3) -> Optional[Path]:
+                   visual_rounds: int = 3, auto_split: bool = True) -> Optional[Path]:
     title = pdf.stem
     work_dir = out_dir / ".work" / title
-    chunks = crop_pdf(pdf, work_dir / "chunks")
+    source_pdf = _maybe_presplit_tall_pdf(pdf, work_dir, title, auto_split=auto_split)
+    chunks = crop_pdf(source_pdf, work_dir / "chunks")
     (work_dir / "chunks.json").write_text(json.dumps([asdict(c) for c in chunks], indent=1))
     forced = sum(c.forced for c in chunks)
     print(f"[{title}] cropped into {len(chunks)} chunks ({forced} forced cuts) -> {work_dir / 'chunks'}", flush=True)
@@ -945,7 +1048,7 @@ def write_qmd(body: str, out_dir: Path, title: str, source_name: str) -> Path:
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("inputs", nargs="+", type=Path, help="PDF files and/or folders containing PDFs")
+    ap.add_argument("inputs", nargs="*", type=Path, help="PDF files and/or folders containing PDFs")
     ap.add_argument("-o", "--out-dir", type=Path, help="output folder (default: <pdf folder>/transcribed)")
     ap.add_argument("--images", action="store_true",
                     help="treat inputs as ready-made page images, transcribed in the given order into one file")
@@ -953,19 +1056,31 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--max-parallel", type=int, default=10, help="max concurrent model calls (default 10)")
     ap.add_argument("--timeout", type=float, default=600.0, help="per-call timeout in seconds")
     ap.add_argument("--no-llm-stitch", action="store_true", help="join chunks without the seam-repair LLM pass")
+    ap.add_argument("--no-auto-split", action="store_true",
+                    help="disable automatic vector A4 splitting for tall single-page PDFs (aspect > 1.8)")
     ap.add_argument("--visual-rounds", type=int, default=3,
                     help="render -> critique -> revise rounds per table/diagram/plot (0 = skip the visual workflow)")
     ap.add_argument("--crop-only", action="store_true", help="only render + crop (no model calls)")
     ap.add_argument("--env", type=Path, default=DEFAULT_ENV, help=f"dotenv file (default {DEFAULT_ENV})")
-    ap.add_argument("--check-config", action="store_true", help="print the parsed config (key masked) and exit")
+    ap.add_argument("--check-config", action="store_true",
+                    help="check ONLY TRANSCRIBE_* keys (key masked) without reading other .env entries and exit")
     args = ap.parse_args(argv)
     if not 1 <= args.max_parallel <= 10:
         ap.error("--max-parallel must be between 1 and 10")
 
-    cfg = load_model_config(args.env)
-    print(f"model={cfg.litellm_model} base_url={cfg.base_url} api_key=<set, {len(cfg.api_key)} chars>", flush=True)
+    cfg = load_model_config(args.env, require_verification=args.check_config)
+    _print_env_status(
+        {
+            "TRANSCRIBE_MODEL": cfg.model,
+            "TRANSCRIBE_BASE_URL": cfg.base_url,
+            "TRANSCRIBE_API_KEY": cfg.api_key,
+            ENV_VERIFICATION_KEY: cfg.verification_model,
+        }
+    )
     if args.check_config:
         return 0
+    if not args.inputs:
+        ap.error("the following arguments are required: inputs")
     llm = None if args.crop_only else make_llm(cfg, args.max_parallel, args.timeout)
     try:
         if args.images:
@@ -990,7 +1105,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             out_dir = (args.out_dir or pdf.parent / "transcribed").resolve()
             try:
                 transcribe_pdf(llm, pdf.resolve(), out_dir, not args.no_llm_stitch, args.crop_only,
-                               visual_rounds=args.visual_rounds)
+                               visual_rounds=args.visual_rounds, auto_split=not args.no_auto_split)
                 return True
             except Exception as e:
                 print(f"[{pdf.stem}] FAILED: {type(e).__name__}: {e}", flush=True)
