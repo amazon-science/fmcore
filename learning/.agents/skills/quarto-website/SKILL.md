@@ -1,0 +1,54 @@
+---
+name: quarto-website
+description: Render, preview, and maintain the Quarto textbook website, chapter listings, static assets, and optional local chat backend. Use for Quarto builds, preview/reload problems, render cleanup, or website assets.
+---
+
+# Quarto website
+
+Keep subprocess temporary files in the project cache:
+
+```bash
+mkdir -p .cache/tmp
+export TMPDIR="$PWD/.cache/tmp"
+```
+
+Run website commands from the Git repository root with the `ai-learning-gems` conda environment. Resolve paths from that root when the conversation starts in a chapter directory.
+
+## Render
+
+```bash
+conda run -n ai-learning-gems quarto render "Topic/Chapter.qmd"
+```
+
+Use `quarto render` for an explicitly requested whole-site build. The project configuration invokes the skill-owned listing and post-render helpers.
+
+Check the render diagnostics, section includes, references, figures, code outputs, and exercise controls. `_quarto.yml` currently permits rendering to continue after a code error, so inspect diagnostics as well as the exit code.
+
+## Preview
+
+```bash
+conda run -n ai-learning-gems python .agents/skills/quarto-website/scripts/preview.py
+```
+
+The preview binds to `127.0.0.1:4200`. It rebuilds a chapter when its included sections or HTML controls change. Stop only the preview process started for this task.
+
+## Build helpers
+
+- `scripts/generate-listings.py` creates the website chapter listing.
+- `scripts/clean-render-artifacts.sh` removes generated asset folders beside chapter indexes.
+- `scripts/build-chat.sh` copies the browser chat script beside its CSS.
+- `scripts/build-highlighter.sh` copies the highlighter script beside its CSS.
+- `scripts/fix-panel-esm.sh` supplies Panel's required module shim.
+- `scripts/preview.py` runs the preview and handles included-file changes.
+
+The cleanup helper operates on generated chapter assets. Preserve downloaded sources and other local data while diagnosing a build.
+
+## Optional local chat backend
+
+```bash
+conda run -n ai-learning-gems python .agents/skills/quarto-website/scripts/chat_server.py
+```
+
+The backend binds to `127.0.0.1:8000`. It uses the configured model provider credentials. Configure credentials through the user's existing environment and report missing settings without displaying secret values.
+
+Keep `_quarto.yml` and `_extensions/` in their native Quarto locations. Update hook paths whenever a helper moves. Explain build results and remaining issues in chat.

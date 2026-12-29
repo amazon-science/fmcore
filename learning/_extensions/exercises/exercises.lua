@@ -16,13 +16,13 @@ end
 -- Convert a list of Pandoc inlines to an HTML string
 local function inlines_to_html(inlines)
   local doc = pandoc.Pandoc({pandoc.Plain(inlines)})
-  return pandoc.write(doc, "html")
+  return pandoc.write(doc, "html", {html_math_method = PANDOC_WRITER_OPTIONS.html_math_method})
 end
 
 -- Convert a list of Pandoc blocks to an HTML string
 local function blocks_to_html(blocks)
   local doc = pandoc.Pandoc(blocks)
-  return pandoc.write(doc, "html")
+  return pandoc.write(doc, "html", {html_math_method = PANDOC_WRITER_OPTIONS.html_math_method})
 end
 
 -- Extract plain text from inlines (for hashing)

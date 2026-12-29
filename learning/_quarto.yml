@@ -4,12 +4,12 @@ project:
   render:
     - "**/*.qmd"
   pre-render:
-    - scripts/generate-listings.py
+    - .agents/skills/quarto-website/scripts/generate-listings.py
   post-render:
-    - scripts/clean-render-artifacts.sh
-    - scripts/build-chat.sh
-    - scripts/build-highlighter.sh
-    - scripts/fix-panel-esm.sh
+    - .agents/skills/quarto-website/scripts/clean-render-artifacts.sh
+    - .agents/skills/quarto-website/scripts/build-chat.sh
+    - .agents/skills/quarto-website/scripts/build-highlighter.sh
+    - .agents/skills/quarto-website/scripts/fix-panel-esm.sh
   preview:
     port: 4200
 

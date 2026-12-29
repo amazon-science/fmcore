@@ -5,7 +5,7 @@
 # so the dynamic loader in highlighter-loader.html can find it.
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
 SRC="$REPO_ROOT/_extensions/highlighter/assets/highlighter.js"
 
 CSS_DIR=$(find "$REPO_ROOT/_book" -path "*/highlighter/assets/highlighter.css" -exec dirname {} \; 2>/dev/null | head -1)

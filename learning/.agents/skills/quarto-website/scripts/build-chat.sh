@@ -5,7 +5,7 @@
 # loader in chat-script-loader.html can find it.
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
 SRC="$REPO_ROOT/_extensions/chatbot/assets/chat.js"
 
 # Find where Quarto put chat.css in the output
