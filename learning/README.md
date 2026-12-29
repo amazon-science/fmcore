@@ -7,9 +7,7 @@ Agents maintain repository structure and migration details in
 
 ## How It Works
 
-This project uses **agentic LLM prompts** to generate high-quality educational content. The prompts are designed for:
-
-- **Cursor** (commands in `.cursor/commands/`, rules in `.cursor/rules/`, skills in `.cursor/skills/`)
+Reusable procedures live under `.agents/skills/`. The required harnesses are Codex, Claude Code, Cursor/Grok Build, and Antigravity. Remaining Cursor procedures are being migrated.
 
 **Recommended model:** Claude Opus 4.5 — works well for generating both prose and D2 diagrams.
 
@@ -17,30 +15,16 @@ This project uses **agentic LLM prompts** to generate high-quality educational c
 
 ```
 AI-Learning-Gems/
-├── _quarto.yml                  # Global config (kernel, format)
-├── _extensions/pandoc-ext/      # D2 diagram filter
-├── .cursor/
-│   ├── commands/                # Cursor agent prompts
-│   ├── rules/                   # Always-on project rules
-│   └── skills/                  # Workspace skills (transcribe, revisit, diagrams, etc.)
-├── scripts/                     # Source extraction & utility tools
-│   ├── authenticated_extract.py # Login-gated / JS-heavy pages → MD + images
-│   ├── setup_browser_profile.py # One-time login to create browser profiles
-│   ├── webpage_to_md.py         # Static pages → MD + images
-│   ├── mistral_ocr.py           # PDF → MD + images (via Mistral API)
-│   ├── onenote_pdf_to_markdown.py # Legacy OneNote PDF → MD (via Mistral API)
-│   ├── download_probabilitycourse.py # Site downloader example (Crawl4AI)
-│   ├── chatgpt_chat_html_to_md.py    # Saved ChatGPT HTML → MD
-│   ├── claude_chat_html_to_md.py     # Saved Claude HTML → MD
-│   ├── notion_scraper.py             # Saved Notion app chat HTML → MD
-│   ├── notion_shared_chat_scraper.py # Public shared Notion chat HTML → MD
-│   ├── chat_server.py           # Optional local chat backend (FastAPI/LiteLLM)
-│   ├── generate-listings.py     # Listing index generator
-│   └── .browser-profiles/       # Saved browser sessions (gitignored)
-├── sources/                     # Downloaded sources (gitignored)
-├── Topic-1/                     # Each topic is a folder with .qmd chapters
-├── Topic-2/
-└── ...
+├── AGENTS.md
+├── ARCHITECTURE.md
+├── .agents/skills/              # Skill-owned procedures, scripts, prompts, and assets
+├── .claude/skills/              # Relative links to the shared skills
+├── .cache/sources/              # Downloaded sources, ignored by Git
+├── .cache/chat-export/          # Local exports, ignored by Git
+├── .deep-factual-search/        # Research runs, ignored by Git
+├── _quarto.yml
+├── _extensions/
+└── <Topic>/                     # Quarto textbook sources
 ```
 
 ---
@@ -122,18 +106,18 @@ quarto check jupyter                                # Should show ai-learning-ge
 
 ### Environment Variables (`.env`)
 
-Copy `.env.template` to `.env` (gitignored) and fill in only the keys for the features you use:
+Copy `.env.example` to `.env` (gitignored) and fill in only the keys for the features you use:
 
 ```bash
-cp .env.template .env
+cp .env.example .env
 ```
 
-- `MISTRAL_API_KEY`: `scripts/mistral_ocr.py`, `scripts/onenote_pdf_to_markdown.py`
+- `MISTRAL_API_KEY`: `.agents/skills/transcribe/scripts/mistral_ocr.py`, `.agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py`
 - `OPENAI_API_KEY`: Chat with Book feature
-- `OPENROUTER_API_KEY`: `scripts/chat_server.py`
-- `TRANSCRIBE_MODEL`, `TRANSCRIBE_BASE_URL`, `TRANSCRIBE_API_KEY`, `TRANSCRIBE_VERIFICATION_MODEL`, `TRANSCRIBE_FIXING_MODEL`: `transcribe` skill (verify with `transcribe_notes.py --check-config`; never read `.env` directly)
+- `OPENROUTER_API_KEY`: `.agents/skills/quarto-website/scripts/chat_server.py`
+- `TRANSCRIBE_MODEL=mistral-ocr` selects native OCR with `MISTRAL_API_KEY`. Other model values use `TRANSCRIBE_BASE_URL` and `TRANSCRIBE_API_KEY`. Both modes use `TRANSCRIBE_VERIFICATION_MODEL` and `TRANSCRIBE_FIXING_MODEL` for worker selection. Verify with `transcribe_notes.py --check-config`; never read `.env` directly.
 
-### Workspace Skills (`.cursor/skills/`)
+### Workspace Skills (`.agents/skills/`; remaining bundles under `.cursor/skills/`)
 
 All skills use the single **`ai-learning-gems`** conda environment (no separate envs required):
 
@@ -144,7 +128,9 @@ All skills use the single **`ai-learning-gems`** conda environment (no separate 
 | `openai-architecture-diagram` | `typst` (`>= 0.15.0`), `imagemagick` (`magick`), `poppler` (`pdfinfo`) |
 | `revisit` | stdlib only (no extra deps) |
 | `handoff` | prompt-only (no scripts/deps) |
-| `export-notion-chat` | Optional MCP mode: `uv pip install "mcp>=2.3" keyring` (`beautifulsoup4` already in `requirements.txt` for HTML fallback; macOS uses Keychain, Linux falls back to a `0600` file) |
+| `chat-export` | Optional Notion MCP mode: `uv pip install "mcp>=2.3" keyring`; HTML converters use the existing dependencies. Claude Code JSONL support is a TODO. |
+| `web-source-fetching` | `crawl4ai`, Playwright, `beautifulsoup4`, and `markdownify` from the base setup |
+| `quarto-website` | Quarto and the project environment; optional chat backend uses FastAPI and Uvicorn |
 
 ### Crawl4AI Browser Setup (for authenticated web extraction)
 
@@ -161,15 +147,15 @@ Then create browser profiles for login-gated sites (one-time per site):
 cd /path/to/AI-Learning-Gems
 
 # Substack
-python scripts/setup_browser_profile.py "https://substack.com/sign-in" substack
+python .agents/skills/web-source-fetching/scripts/setup_browser_profile.py "https://substack.com/sign-in" substack
 # → A Chromium window opens → log in → press Enter in terminal to save
 
 # Medium
-python scripts/setup_browser_profile.py "https://medium.com/m/signin" medium
+python .agents/skills/web-source-fetching/scripts/setup_browser_profile.py "https://medium.com/m/signin" medium
 # → Same flow: log in → press Enter
 ```
 
-Profiles are saved to `scripts/.browser-profiles/` (gitignored — they contain session cookies).
+Profiles are saved to `.cache/web-source-fetching/browser-profiles/` (gitignored — they contain session cookies).
 Re-run if sessions expire or you get empty output.
 
 ### Quarto Extension (D2 Diagrams)
@@ -191,7 +177,7 @@ Install:
 
 ## Source Extraction Tools
 
-The `scripts/` folder contains tools for downloading web sources as clean Markdown with local images. See `.cursor/rules/web-source-fetching.md` for the full decision tree.
+The `web-source-fetching` skill owns the tools for downloading web sources as clean Markdown with local images. See `.agents/skills/web-source-fetching/SKILL.md` for the full decision tree.
 
 ### Authenticated / JS-Heavy Pages → Markdown + Images
 
@@ -199,38 +185,38 @@ Uses [Crawl4AI](https://crawl4ai.com/) with persistent browser profiles.
 
 ```bash
 # Substack article (auto-derives output path from URL)
-python scripts/authenticated_extract.py "https://substack.com/home/post/p-189051354" --profile substack
-# → sources/substack.com/home/post/p-189051354/content.md + images/
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://substack.com/home/post/p-189051354" --profile substack
+# → .cache/sources/substack.com/home/post/p-189051354/content.md + images/
 
 # Public blog that needs JS rendering (no profile needed)
-python scripts/authenticated_extract.py "https://lilianweng.github.io/posts/2024-11-28-reward-hacking/"
-# → sources/lilianweng.github.io/posts/2024-11-28-reward-hacking/content.md + images/
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://lilianweng.github.io/posts/2024-11-28-reward-hacking/"
+# → .cache/sources/lilianweng.github.io/posts/2024-11-28-reward-hacking/content.md + images/
 
 # Custom CSS selector for unknown sites
-python scripts/authenticated_extract.py "https://example.com/page" -s "article"
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://example.com/page" -s "article"
 
 # Skip images
-python scripts/authenticated_extract.py "https://example.com/page" --no-images
+python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "https://example.com/page" --no-images
 ```
 
 ### Static Web Pages (public, no JS needed)
 
 ```bash
-python scripts/webpage_to_md.py "https://d2l.ai/chapter_.../section.html" -o sources/d2l.ai/chapter_.../
+python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "https://d2l.ai/chapter_.../section.html" -o .cache/sources/d2l.ai/chapter_.../
 ```
 
 ### PDF → Markdown (via Mistral OCR)
 
-Requires `MISTRAL_API_KEY` in `.env`.
+Set `TRANSCRIBE_MODEL=mistral-ocr` with `MISTRAL_API_KEY` for native OCR. Other models use the configured vision endpoint. See the `transcribe` skill for document-isolation and verification steps.
 
 ```bash
-python scripts/mistral_ocr.py document.pdf -o sources/output/
+python .agents/skills/transcribe/scripts/transcribe_notes.py document.pdf -o .cache/sources/output/
 ```
 
 ### ArXiv Papers (LaTeX source preferred)
 
 ```bash
-mkdir -p sources/arxiv-2010.11929 && cd sources/arxiv-2010.11929
+mkdir -p .cache/sources/arxiv-2010.11929 && cd .cache/sources/arxiv-2010.11929
 curl -sL "https://arxiv.org/src/2010.11929" -o source.tar.gz && tar -xzf source.tar.gz
 ```
 
@@ -241,7 +227,7 @@ curl -sL "https://arxiv.org/src/2010.11929" -o source.tar.gz && tar -xzf source.
 magick -density 400 figure.pdf -trim +repage figure.png
 
 # Batch convert all PDF figures in an arXiv source
-find "sources/arxiv-{ID}/" \( -name '*.pdf' \) \( -path '*/images/*' -o -path '*/figs/*' -o -path '*/figures/*' \) | while read f; do
+find ".cache/sources/arxiv-{ID}/" \( -name '*.pdf' \) \( -path '*/images/*' -o -path '*/figs/*' -o -path '*/figures/*' \) | while read f; do
   outfile="${f%.pdf}.png"
   [ ! -f "$outfile" ] && magick -density 400 "$f" -trim +repage "$outfile" && echo "Converted: $f"
 done

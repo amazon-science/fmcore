@@ -51,10 +51,7 @@ ARCHITECTURE.md
       scripts/
       prompts/
       assets/
-    notion-to-markdown/
-      SKILL.md
-      scripts/
-    chat-to-markdown/
+    chat-export/
       SKILL.md
       scripts/
     quarto-website/
@@ -65,14 +62,9 @@ ARCHITECTURE.md
       prompts/
     revisit/
       SKILL.md
-      scripts/
-    call-summary/
-      SKILL.md
     fletcher-diagram/
       SKILL.md
     openai-architecture-diagram/
-      SKILL.md
-    ml-paper-writing/
       SKILL.md
     trace-citing-papers/
       SKILL.md
@@ -121,11 +113,11 @@ Project-wide instructions stay at the Git root. A session working across reposit
 
 ## Scripts and website configuration
 
-Source downloading and browser-profile setup belong to `web-source-fetching`. Transcription and OCR helpers belong to `transcribe`. Notion export and HTML conversion belong to `notion-to-markdown`. Saved ChatGPT and Claude HTML conversion belong to `chat-to-markdown`.
+Source downloading and browser-profile setup belong to `web-source-fetching`. Transcription and OCR helpers belong to `transcribe`. Native chat export, Notion export, and saved ChatGPT/Claude.ai/Notion HTML conversion belong to `chat-export`. Claude Code JSONL export is a TODO and has no implementation in the skill.
 
 Website listing, rendering, preview, cleanup, asset copying, and the local chat backend belong to `quarto-website`. `_quarto.yml` points to the skill-owned build helpers. `_extensions/` remains Quarto's native extension location.
 
-Skill-specific entry points replace the root `scripts/` directory as migration proceeds. The sync generator and its generated-file verification workflow are retired during that migration.
+Skill-specific entry points replace the root `scripts/` directory as migration proceeds. The 2 sync scripts, their verification workflow, and the old Claude plugin manifests are retired from the active setup.
 
 ## Permissions, hooks, and distribution
 
@@ -135,14 +127,20 @@ The repository uses direct skill discovery and committed links. Plugin packaging
 
 ## Migration state
 
-`mainline` was recreated from the remote branch. Its active skill files currently live under `.cursor/skills/`: `export-notion-chat`, `fletcher-diagram`, `handoff`, `openai-architecture-diagram`, `revisit`, and `transcribe`.
+The shared skills currently on mainline are `quarto-website`, `web-source-fetching`, `chat-export`, and `transcribe`. Claude receives relative directory links under `.claude/skills/`. The other required clients use shared discovery or their supported compatibility discovery.
 
-The `.agents/` directories remaining in the checkout contain local artifacts. They currently contain no active `SKILL.md` files. Shared `.agents/references/` and `.agents/rules/` directories are absent from mainline. The shared skill structure above is the migration target.
+The remaining Cursor skill bundles are `fletcher-diagram`, `openai-architecture-diagram`, `revisit`, and `handoff`. Handoff's instructions and manual activation are retained. Revisit retains its recovery procedure while calling the relocated exporters. The local variants await their separate behavior review.
 
-The preserved local branch and `backup/agent-configs-before-remote-2026-12-29` contain identical agent and repository configuration files. They preserve the 7 shared skill bundles, older research rules and prompts, generated harness definitions, sync tooling, and local render fixes. The preservation branches also contain skill-local `references/` folders, which await migration review.
+All maintained root-script implementations have moved into their owning skills. `_quarto.yml` invokes the website skill's helpers. Native Quarto configuration and `_extensions/` stay in place.
 
-The mainline and preservation branches are compared by feature. A missing remote feature in a preservation branch is retained on mainline while selected local additions are imported. Each imported feature receives its own reviewable commit.
+Shared downloaded data lives in `.cache/sources/`. A local ignored `sources` symlink resolves preserved chapter paths to that cache. Browser profiles live in `.cache/web-source-fetching/browser-profiles/`. Exports use `.cache/chat-export/`, and temporary subprocess work uses `.cache/tmp/`. Deep factual search retains root `.deep-factual-search/` with per-run directories.
 
-Local content remains available as working files during this process. Existing working edits are inspected separately from branch commits and staged only when their scope is approved.
+The native Mistral backend is selected only by `TRANSCRIBE_MODEL=mistral-ocr` and uses `MISTRAL_API_KEY`. Other model values retain the vision workflow. Document content stays with authorized conversion and verification workers. Chapter/index output is a TODO. `.env.example` is the maintained placeholder file, with `.env.template` as its relative compatibility link.
 
-The README contains a short link to this document. Agents keep this document current and explain every proposed or completed change in chat so the user can review the work entirely there.
+`ml-paper-writing` and its local Claude link are available only in this checkout through local Git exclusions. The third-party files are outside new mainline commits. Call-summary is outside the project skill set.
+
+The 3 sync files and `.agents/.claude-plugin/` are absent from the active branch. Their old source remains preserved on the preserved local branch and the backup branch.
+
+Those preservation branches retain the remaining research and textbook procedures for grouped review. Their general policy differences are separate from the mechanical storage and script-path updates already made.
+
+The README links to this document. Agents maintain it and explain relevant decisions in chat. Existing local content and unrelated working edits remain outside feature commits.
