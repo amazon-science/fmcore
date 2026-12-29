@@ -1,151 +1,207 @@
 ---
 name: transcribe
 description: >-
-  Transcribe PDFs and note images (tall single-page OneNote/GoodNotes exports,
-  multi-page typeset/LaTeX/scanned PDFs, or folders of phone photos of notebook
-  pages) into one Quarto .qmd file with LaTeX math, colourful tables,
+  Transcribe private PDFs and note images (tall single-page OneNote/GoodNotes
+  exports, multi-page typeset/LaTeX/scanned PDFs, or folders of page photos)
+  into Quarto .qmd files in 30-page batches with LaTeX math, colourful tables,
   OpenAI-style diagrams (including Venn SVGs and self-loops), and hvplot+bokeh
-  plots, followed by mandatory lightweight vision verification. Use when the
-  user wants handwritten notes, tablet PDF exports, textbooks, lecture PDFs, or
-  page photos transcribed, OCR'd, converted to qmd/markdown, or stitched into a
-  single document.
+  plots — followed by mandatory verification and mechanical-fixing subagents.
+  Assume every document is strictly private: the main agent MUST NEVER read the
+  PDF, page images, seam previews, or transcript text. Use when asked to
+  transcribe, OCR, convert to qmd/markdown, or stitch notes, tablet PDFs,
+  textbooks, or lecture PDFs.
 ---
 
 # Transcribe
 
-One skill turns PDFs (tall single-page tablet exports or multi-page typeset/scanned documents) or page photos into `<input folder>/transcribed/<name>.qmd`: YAML front matter, Pandoc Markdown, `$...$` inline math, `$$\n...\n$$` display math, and structured visuals (see [Visuals](#visuals)).
+End-to-end, privacy-first transcription workflow designed so **any brand-new agent harness** can run it verbatim with zero prior context.
 
-```bash
-SCRIPT=.cursor/skills/transcribe/scripts/transcribe_notes.py
+## Privacy Rules (NON-NEGOTIABLE — Read First)
 
-# Step 1 (ALWAYS first — never read .env directly):
-python "$SCRIPT" --check-config
+**Assume EVERY document passed to this skill is strictly private.**
 
-# Transcribe PDFs or photo folders:
-python "$SCRIPT" "path/to/notes.pdf"                    # one PDF (auto-splits tall single-page PDFs)
-python "$SCRIPT" folder1 folder2                        # every *.pdf in these folders
-python "$SCRIPT" --images pages/ --title "Lecture 1"    # folder of page photos/screenshots, in name order
-python "$SCRIPT" --crop-only "path/to/notes.pdf"        # pre-split + render/crop only; no model calls
+1. **Main agent must NEVER read document content:** Do NOT open, read, inspect, or dump the source PDF, split PDF, chunk PNGs, seam PNGs (`debug_seams/*.png`), visual sketches/renders (`sketch.jpg`, `render.png`, `critique.md`), or transcribed `.qmd` / `stitched.md` / `chunks_md/` text.
+2. **Main agent may read ONLY:**
+   - `--check-config` stdout (masked key only),
+   - structural JSON metadata (`inspect_pdf.py` output, `debug_seams/report.json`, `chunks.json`),
+   - `visuals/summary.json` (kinds, rounds, and numeric scores only — not text),
+   - CLI logs (`dirty_cuts`, `cropbox_position`, `FAILED`, `forced cuts`, `repair rejected`, `LINT`), and
+   - the subagents' logs: `review-log.md` (audit log) and `fix-log.md` (fix log).
+3. **Main agent must NEVER read `.env` directly:** Never `cat`, open, grep, or print `.env`. Always run `--check-config` first — it reads only the five `TRANSCRIBE_*` keys and masks the API key.
+4. **Only subagents inspect page images and transcripts:**
+   - **Verification subagent** (`TRANSCRIBE_VERIFICATION_MODEL`) reads the 30-page batch's images + transcript and writes `review-log.md`.
+   - **Fixing subagent** (`TRANSCRIBE_FIXING_MODEL`) reads **ONLY the flagged pages' images** + `review-log.md` + transcript, applies mechanical fixes, and writes `fix-log.md`.
+
+## Canonical Folder Layout
+
+Always stage each document under `sources/<doc-slug>/` (gitignored):
+
+```text
+sources/<doc-slug>/
+├── <original>.pdf                     # untouched copy of the input PDF
+├── split/
+│   └── <original>.pdf                 # vector-split A4 PDF (tall single-page PDFs only)
+├── debug_seams/
+│   ├── report.json                    # numeric cut metadata (main agent MAY read)
+│   └── p0_cutNNN_yNNN.png             # seam previews (main agent must NOT read)
+└── transcribed/
+    ├── <original>-p1-30.qmd           # batch transcript (or <original>.qmd if <= 30 pages)
+    ├── <original>-p31-60.qmd          # next batch, etc.
+    ├── review-log.md                  # verification subagent audit log (main agent reads)
+    ├── fix-log.md                     # fixing subagent log (main agent reads)
+    ├── figures/
+    │   ├── nv-visuals.css
+    │   ├── <slug>-diagram-N.{typ,svg,png}
+    │   └── <slug>-plot-N-sketch.jpg
+    └── .work/<batch-title>/
+        ├── chunks/                    # chunk_NNN.png sent to transcription & subagents
+        ├── chunks.json                # maps chunk_NNN.png -> true 0-based page index
+        ├── visuals/summary.json       # numeric visual scores per round
+        └── cache/                     # cached LLM responses (re-runs are free)
 ```
 
-Inputs and every other existing file are never modified. Outputs go only to `transcribed/`. To preview a result, render it: `quarto render "<name>.qmd" --to html`. Plots need the `ai-learning-gems` Jupyter kernel.
+## Step-by-Step Workflow (Follow in Exact Order)
 
-## Configuration (`.env`) — Do NOT Read `.env` Directly
+### Step 1 — Check `.env` Config (ALWAYS First)
 
-**Privacy rule (non-negotiable across all agent harnesses):** Never `cat`, open, grep, or read `.env` directly. The very first command MUST be:
+Never read `.env` directly. Run:
 
 ```bash
 python .cursor/skills/transcribe/scripts/transcribe_notes.py --check-config
 ```
 
-It reads **only** the four keys below (via `python-dotenv`, falling back to shell env), prints the parsed values with `TRANSCRIBE_API_KEY` masked, and **exits non-zero** if any key is missing. By default it checks `$TRANSCRIBE_NOTES_ENV` / `--env`, then `<cwd>/.env`, then `<repo root>/.env`.
+It prints **only** these 5 keys (checking `$TRANSCRIBE_NOTES_ENV` / `--env`, then `<cwd>/.env`, then `<repo root>/.env`):
 
 | Variable | Meaning |
 |---|---|
-| `TRANSCRIBE_MODEL` | Vision model name for transcription (called as `openai/<name>` via `litellm`) |
+| `TRANSCRIBE_MODEL` | Vision model for transcription (called as `openai/<name>` via `litellm`) |
 | `TRANSCRIBE_BASE_URL` | OpenAI-compatible base URL ending in `/v1` |
-| `TRANSCRIBE_API_KEY` | API key (printed only as `<set, N chars>`) |
-| `TRANSCRIBE_VERIFICATION_MODEL` | Lightweight vision model to use for the mandatory verification subagent |
+| `TRANSCRIBE_API_KEY` | API key (always printed masked as `<set, N chars>`) |
+| `TRANSCRIBE_VERIFICATION_MODEL` | Lightweight vision subagent model for auditing each 30-page batch |
+| `TRANSCRIBE_FIXING_MODEL` | Higher-reasoning vision subagent model for mechanically fixing flagged pages |
 
-If `--check-config` fails (missing `.env` or any missing key), **stop and prompt the user** to set up those keys in `.env` (template is in `.env.template`), and confirm which model they want used for the verification subagent.
+If `--check-config` exits non-zero (missing `.env` or any missing key), **STOP and prompt the user** to configure the missing keys in `.env` (see `.env.template`), and confirm which subagent models to use in the active harness for verification and fixing.
 
 Python dependencies: `litellm`, `slowburn`, `pymupdf`, `numpy`, `PyYAML`, `python-dotenv`. Diagrams need `typst` on `PATH` or in the `ai-learning-gems` conda env.
 
-## Tall Single-Page PDFs (OneNote / GoodNotes)
+### Step 2 — Stage Input & Handle by Input Format
 
-When given a single continuous tall PDF (`page_count == 1` and `height / width > 1.8`), `transcribe_notes.py` automatically calls `scripts/split_onenote_pdf.py` to vector-split it into clean A4 pages under `.work/<name>/split/<name>.pdf` (saving seam previews and `report.json` under `.work/<name>/debug_seams/`) before rendering each sheet intact.
+#### For PDFs (Primary Format)
 
-Both helpers are also runnable standalone inside this skill:
+1. Save/copy the input untouched to `sources/<doc-slug>/<original>.pdf`.
+2. **Pre-flight structural check** (run by the main agent; prints geometry/metadata JSON only, never document text):
+   ```bash
+   python .cursor/skills/transcribe/scripts/inspect_pdf.py "sources/<doc-slug>/<original>.pdf"
+   ```
+   Check these fields:
+   - `page_count` and `aspect_h_over_w`: determine whether splitting is needed.
+   - `annot_count`: if `> 0`, `split_onenote_pdf.py` calls `src.bake(annots=True, widgets=True)` in memory (for annotated exports, prefer PyMuPDF with MuPDF `1.28.5+`).
+   - `rotation`: if `!= 0`, `split_onenote_pdf.py` calls `page.remove_rotation()` in memory.
+   - `cropbox_position`: if `!= [0.0, 0.0]`, flag for alignment check during verification.
+   - `exceeds_acrobat_200in` (`> 14400 pt`): expected for tall OneNote exports; inspect only in PyMuPDF / Preview / Chrome.
+   - `bbox_types`: `stroke-path` / `fill-path` / `fill-text` means true vectors; only `fill-image` means pre-rasterized (still splits losslessly).
+3. **If single-page tall PDF (`page_count == 1` and `aspect_h_over_w > 1.8`):** vector-split it into A4 sheets first (without reading the PDF or seam PNGs):
+   ```bash
+   python .cursor/skills/transcribe/scripts/split_onenote_pdf.py \
+     --input "sources/<doc-slug>/<original>.pdf" \
+     --output "sources/<doc-slug>/split/<original>.pdf" \
+     --paper a4 \
+     --debug-dir "sources/<doc-slug>/debug_seams"
+   ```
+   Check `sources/<doc-slug>/debug_seams/report.json` (metadata only):
+   - Confirm `output_page_count`, `mupdf_warnings == ""`, and file size roughly similar to input (shared Form XObject grafting).
+   - **If `dirty_cut_count > 0`:** re-run with wider `--search-frac` (e.g. `0.28–0.35`) or higher `--ink-delta` (e.g. `35–60` for faint gridlines/tinted paper) until `dirty_cut_count == 0` (or ask the user to inspect `debug_seams/*.png` and supply `--manual-cuts "y1,y2,..."`).
+   - Set `TARGET_PDF="sources/<doc-slug>/split/<original>.pdf"`.
+   - *(Note: `transcribe_notes.py` also auto-splits tall single-page PDFs into `.work/<name>/split/` if you pass the raw file directly, unless `--no-auto-split` is set. Running `split_onenote_pdf.py` explicitly first is recommended so you can check `report.json` before spending transcription calls.)*
+4. **If standard multi-page PDF (`page_count > 1` or `aspect_h_over_w <= 1.8`):** skip splitting; set `TARGET_PDF="sources/<doc-slug>/<original>.pdf"`. Each page with `h/w <= 1.8` is rendered intact as one 2048px-wide image so tables, figures, and formulas are never sliced.
 
-```bash
-python .cursor/skills/transcribe/scripts/inspect_pdf.py input.pdf
-python .cursor/skills/transcribe/scripts/split_onenote_pdf.py \
-  --input input.pdf --output split/input.pdf --paper a4 --debug-dir debug_seams
-```
-
-Important PDF-splitting guardrails:
+Key PDF-splitting guardrails:
 - Always use `import pymupdf` (never standalone `fitz` package).
-- Never use `Page.clip_to_rect()` for handwriting (it keeps intersecting strokes whole); `split_onenote_pdf.py` uses `Page.show_pdf_page(..., clip=...)` to graft the source page once as a shared Form XObject. Clipped strokes remain hidden inside the PDF stream — this is **not** redaction.
-- Call `src.bake(annots=True, widgets=True)` in memory when `annot_count > 0` (handled automatically; for annotated exports, prefer PyMuPDF with MuPDF `1.28.5+`).
-- Call `page.remove_rotation()` when `rotation != 0` (handled automatically).
-- If `cropbox_position != [0.0, 0.0]`, verify page 1 alignment after splitting.
+- Never use `Page.clip_to_rect()` for handwriting (it keeps intersecting strokes whole); use `Page.show_pdf_page(..., clip=...)`. Clipped strokes stay hidden in the PDF stream — this is **not** redaction.
 - Never rasterize an entire oversized canvas (>200 in) at once; `split_onenote_pdf.py` scans narrow horizontal strips at low DPI.
 - Save with `deflate=1` (Flate), never `deflate=2` or `deflate=True` with `compression_effort`.
-- If `report.json` shows `dirty_cut_count > 0`: widen `--search-frac` (e.g., `0.28–0.35`), raise `--ink-delta` (e.g., `35–60`) for faint gridlines/tinted paper, or pass `--manual-cuts "y1,y2,..."`. Pass `--no-auto-split` to `transcribe_notes.py` only if you want raw direct slicing instead.
 
-## How the Pipeline Works
+#### For Page Photos (`--images`)
 
-1. **Pages.**
-   - **Tall single-page PDFs** (`page_count == 1`, `h/w > 1.8`): auto vector-split into A4 sheets via `scripts/split_onenote_pdf.py`.
-   - **Standard PDFs** (`h/w <= 1.8`): rendered intact as one 2048px-wide image per page so tables, figures, and formulas are never sliced. (Multi-page tall pages use whitespace-gap slicing at ~1100px with 70px overlap fallback.)
-   - **Photos** (`--images`): EXIF rotation applied and downscaled to 2400px on the long side.
-2. **Transcribe**, up to 10 calls in parallel via `slowburn.create_llm(limits=dict(concurrency=10))` at temperature 0, with retries. `TRANSCRIBE_SYSTEM_PROMPT` asks for verbatim Markdown + LaTeX and every visual as a fenced YAML spec (`table`, `diagram`, or `plot`). Any inline math span with unbalanced `()` or single-line `\{\}` triggers a targeted `math-repair` vision call (`repair_unbalanced_math`) to restore missing delimiters verbatim.
-3. **Perfect every visual** (`scripts/visual_loop.py`, `--visual-rounds N`, default 3, `0` = skip): crop close-up sketch → redraft → render (Typst for diagrams, exact vector SVG for `venn:`, Quarto + Playwright screenshot for tables/plots) → critique (`SCORE` 0–10, `VERDICT`, `ISSUES`, revised spec) → repeat until `>= 9` or accepted. Intermediates live in `.work/<name>/visuals/vNN-<kind>/` and scores in `visuals/summary.json`.
-4. **Stitch.** 3 blocks on each side of every cut go to the model to repair only what the cut broke (sentences, lists, split tables, `$$` blocks, duplicate overlaps). Accepted only if characters match >= 90%; otherwise concatenated (`repair rejected`).
-5. **Convert to `.qmd`** (`to_qmd`): escapes Pandoc `fancy_lists` / `~ ^ @ <tag`, preserves line breaks, renders visual specs via `scripts/visuals.py`, and promotes the first `# Title` to YAML `title`.
-6. **Check.** Parses with `quarto pandoc -t json` and reports `LINT` warnings (unrendered specs are kept in collapsed callouts, never dropped).
+If given a folder of phone photos/screenshots (non-PDF), skip `inspect_pdf.py` and `split_onenote_pdf.py` and invoke `transcribe_notes.py --images <folder> --title "<Title>" -o "sources/<doc-slug>/transcribed"` (EXIF rotation is applied and images are downscaled to 2400px on the long side). Then follow the exact same verification and fixing steps below.
 
-## Mandatory Verification Step (Required Across All Harnesses)
+### Step 3 — Transcribe 30 Pages at a Time
 
-Transcription is **not complete** until every page (or batch of up to 30 pages for long books) has been checked by a lightweight vision-capable verification subagent:
+Process `TARGET_PDF` in **30-page batches** (`1-30`, `31-60`, `61-90`, ... until the final page). For documents with `<= 30` pages, run a single batch (`--pages 1-N`, or omit `--pages`).
 
-1. Use the model named by `TRANSCRIBE_VERIFICATION_MODEL` (printed by `--check-config`). **If the active harness cannot use that exact model name or it is unset, ask the user which lightweight vision-capable model to use via subagent before proceeding.**
-2. Respect user privacy rules: if the user asked the main agent not to read the PDF/images/transcript, only the verification subagent should inspect page images against the transcript.
-3. Instruct the verification subagent strictly: compare each source page image (under `.work/<name>/chunks/` or `pages/`) against the corresponding portion of the `.qmd` and output **only**:
-   - `"Page is transcribed correctly"`, or
-   - exact transcription discrepancies (missing/wrong words, symbols, math, tables, captions, or diagrams) — **no style, formatting, or content commentary**.
-4. Record page-by-page results in `<output>/review-log.md` and report clean/blank/flagged counts to the user.
-
-## Visuals
-
-Every drawing is classified as one of three kinds sharing one palette (`gray blue green red violet rose amber teal`):
-
-| Kind | What counts | Rendered as | Style source |
-|---|---|---|---|
-| **Table** | any grid of cells (confusion matrices, value grids, truth tables) | raw HTML table (`.nv-table`), Markdown + math in cells, tinted cells, legend pills | `assets/nv-visuals.css` |
-| **Diagram** | boxes/points joined by arrows, flow charts, trees, sets, Venn diagrams | Typst + Fletcher figure (or vector SVG for `venn:`), embedded as numbered figure | `assets/nv-diagram.typ` |
-| **Plot** | anything with axes (curves, ROC/PR, distributions, scatter) | two hvplot + bokeh cells + original sketch in collapsed callout | `scripts/visuals.py` → `render_plot` |
-
-Spec formats live once in `TRANSCRIBE_SYSTEM_PROMPT` (`VISUALS`) in `scripts/transcribe_notes.py`; `scripts/visuals.py` accepts those exact fields (including `nv-loop()` self-loops and `venn:` shaded 2-/3-circle SVG diagrams).
-
-## Outputs
-
-```
-<input folder>/transcribed/
-├── <name>.qmd                         ← final Quarto document
-├── review-log.md                      ← mandatory verification log
-├── figures/
-│   ├── nv-visuals.css
-│   ├── <slug>-diagram-N.{typ,svg,png}
-│   └── <slug>-plot-N-sketch.jpg
-└── .work/<name>/
-    ├── split/                         ← vector-split A4 PDF (tall single-page inputs only)
-    ├── debug_seams/                   ← report.json + seam PNGs (tall single-page inputs only)
-    ├── chunks/ or pages/              ← images sent to the model
-    ├── visuals/vNN-<kind>/            ← sketch, drafts, renders, critiques, final.yaml
-    ├── visuals/summary.json
-    ├── chunks_md/
-    ├── stitched.md
-    └── cache/<hash>.md                ← cached responses (re-runs are free)
+```bash
+python .cursor/skills/transcribe/scripts/transcribe_notes.py \
+  "$TARGET_PDF" \
+  --pages 1-30 \
+  -o "sources/<doc-slug>/transcribed"
 ```
 
-Re-running is idempotent. Changing a prompt bumps `PROMPT_VERSION`, invalidating the cache. Changing only the renderer re-renders from cache in seconds.
+*(Note: output file is `sources/<doc-slug>/transcribed/<stem>-p1-30.qmd`. On average, 30 pages take ~30 whole-page calls for standard/split PDFs, or ~90 calls if multi-page tall pages are sliced — plus visual redraft/critique rounds and seam repairs.)*
 
-## Agent Checklist
+If any chunk call fails, re-run the exact same command (cached calls are skipped; only failed calls retry). Main agent inspects ONLY logs, `LINT` warnings, and numeric scores from `visuals/summary.json`.
 
-1. Run `python .cursor/skills/transcribe/scripts/transcribe_notes.py --check-config` **first** (never read `.env` directly). If any key is missing, stop and ask the user to configure `.env` and confirm the verification subagent model.
-2. Run transcription. Watch logs for `dirty_cuts`, `cropbox_position`, `FAILED`, `forced cuts`, `repair rejected`, `LINT`, and per-visual round scores.
-3. Re-run the same command if any call failed (only failed calls retry).
-4. Run the **mandatory verification subagent** (using `TRANSCRIBE_VERIFICATION_MODEL` or the user-confirmed subagent model) and write `review-log.md`.
-5. Optionally render a scratch HTML copy with `quarto render` + `scripts/snapshot_html.py` when visual inspection is permitted.
-6. Report output path, split stats (if tall PDF), visual counts and scores from `summary.json` (flag any `< 8`), `LINT` / rejected seams, and verification summary.
+### Step 4 — Mandatory Verification Subagent (Per 30-Page Batch)
+
+After **each** 30-page batch finishes, spawn a **separate Verification Subagent** using `TRANSCRIBE_VERIFICATION_MODEL` (if unavailable in the active harness, ask the user which lightweight vision-capable model to use).
+
+Pass the prompt template at [prompts/verify_subagent.md](prompts/verify_subagent.md) **verbatim**, substituting only its `{{...}}` placeholders:
+- `{{PAGE_RANGE}}` (e.g. `1-30`)
+- `{{CHUNK_IMAGES_DIR}}` (`sources/<doc-slug>/transcribed/.work/<batch-title>/chunks`)
+- `{{TRANSCRIPT_PATH}}` (`sources/<doc-slug>/transcribed/<stem>-p1-30.qmd`)
+- `{{FIGURES_DIR}}` (`sources/<doc-slug>/transcribed/figures`)
+- `{{AUDIT_LOG_PATH}}` (`sources/<doc-slug>/transcribed/review-log.md`)
+- `{{VERIFICATION_MODEL}}` (model name from `--check-config` or confirmed by user)
+
+The verification subagent compares every page image in the batch against the transcript strictly for **transcription accuracy only** (no style/content/formatting commentary), appends results to `review-log.md`, and returns `SUMMARY` + `FLAGGED_PAGES`.
+
+**Main agent reads `review-log.md`** (never images or transcript).
+
+### Step 5 — Mandatory Mechanical Fixing Subagent (If Any Page Is Flagged)
+
+If `FLAGGED_PAGES` for the batch is non-empty, spawn a **second, separate Fixing Subagent** using `TRANSCRIBE_FIXING_MODEL` (if unavailable in the active harness, ask the user which higher-reasoning vision-capable model to use).
+
+Pass the prompt template at [prompts/fix_subagent.md](prompts/fix_subagent.md) **verbatim**, substituting only its `{{...}}` placeholders:
+- `{{PAGE_RANGE}}`
+- `{{FLAGGED_PAGES}}` (exact flagged page numbers from `review-log.md`)
+- `{{CHUNK_IMAGES_DIR}}`
+- `{{TRANSCRIPT_PATH}}`
+- `{{FIGURES_DIR}}`
+- `{{AUDIT_LOG_PATH}}` (`review-log.md`)
+- `{{FIX_LOG_PATH}}` (`sources/<doc-slug>/transcribed/fix-log.md`)
+- `{{FIXING_MODEL}}`
+
+The fixing subagent reads **ONLY the flagged pages' images**, `review-log.md`, and the transcript; marks false positives (`FALSE_POSITIVE`) without editing; applies minimal mechanical fixes (`FIXED`) for genuine discrepancies; flags unrecoverable visual renders (`NEEDS_RERENDER`); and appends its report to `fix-log.md`.
+
+**Main agent reads `fix-log.md`**, reports counts (`clean`, `blank`, `fixed`, `false positives`, `needs re-render`, visual scores `< 8`, `LINT`), and then proceeds to the next 30-page batch (`31-60`, etc.) until the whole document is complete.
+
+### Step 6 — Final Wrap-Up (Optional)
+
+- Do **not** read the `.qmd` contents into chat when merging multiple batch `.qmd` files — concatenate them programmatically if the user asks for one combined file.
+- Flag any `NEEDS_RERENDER` visuals or visual scores `< 8` from `summary.json` for user follow-up.
+
+## Pipeline Internals & Visuals
+
+1. **Transcribe** (up to 10 concurrent calls, temp 0, cached in `.work/<batch>/cache/`): verbatim Markdown + LaTeX (`PROMPT_VERSION = "v13"`), plus targeted `repair_unbalanced_math()` vision calls for inline `$...$` spans with unbalanced `()` or single-line `\{\}`.
+2. **Visual loop** (`scripts/visual_loop.py`, `--visual-rounds 3`): crop close-up → redraft → render → critique → repeat until `>= 9` or accepted.
+3. **Stitch**: repairs 3 blocks on each side of each cut (accepted only if >= 90% character similarity).
+4. **Convert & Check**: `to_qmd` + `quarto pandoc -t json` `LINT` checks.
+
+Every drawing uses one shared palette (`gray blue green red violet rose amber teal`):
+
+| Kind | Rendered as | Style source |
+|---|---|---|
+| **Table** | raw HTML `.nv-table` with Markdown + math, tinted cells, legend pills | `assets/nv-visuals.css` |
+| **Diagram** | Typst + Fletcher figure (with `nv-loop()` self-loops) or exact vector SVG for `venn:` | `assets/nv-diagram.typ` |
+| **Plot** | two `hvplot` + `bokeh` cells + collapsed original sketch | `scripts/visuals.py` → `render_plot` |
 
 ## Files
 
-- `scripts/transcribe_notes.py` — main pipeline & `--check-config`
-- `scripts/inspect_pdf.py` — structural pre-flight PDF inspector
+- `prompts/verify_subagent.md` — verbatim prompt template for the Verification Subagent
+- `prompts/fix_subagent.md` — verbatim prompt template for the Fixing Subagent
+- `scripts/transcribe_notes.py` — main pipeline, `--check-config`, `--pages START-END`, auto-split hook
+- `scripts/inspect_pdf.py` — structural JSON pre-flight PDF inspector
 - `scripts/split_onenote_pdf.py` — whitespace-aware vector splitter for tall single-page PDFs
-- `scripts/visuals.py` — table, Typst/Fletcher diagram, Venn SVG, and hvplot+bokeh plot renderer
+- `scripts/visuals.py` — table, Typst/Fletcher diagram, Venn SVG, and `hvplot`+`bokeh` plot renderer
 - `scripts/visual_loop.py` — crop → redraft → render → critique loop
 - `scripts/snapshot_html.py` — Playwright screenshot helper for rendered HTML QA
 - `assets/nv-diagram.typ`, `assets/nv-visuals.css` — styling kits

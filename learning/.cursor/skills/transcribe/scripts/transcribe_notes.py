@@ -264,7 +264,8 @@ ENV_REQUIRED_KEYS = (
     "TRANSCRIBE_API_KEY",
 )
 ENV_VERIFICATION_KEY = "TRANSCRIBE_VERIFICATION_MODEL"
-ENV_ALL_KEYS = (*ENV_REQUIRED_KEYS, ENV_VERIFICATION_KEY)
+ENV_FIXING_KEY = "TRANSCRIBE_FIXING_MODEL"
+ENV_ALL_KEYS = (*ENV_REQUIRED_KEYS, ENV_VERIFICATION_KEY, ENV_FIXING_KEY)
 
 
 @dataclass
@@ -273,6 +274,7 @@ class ModelConfig:
     base_url: str
     api_key: str
     verification_model: str = ""
+    fixing_model: str = ""
 
     @property
     def litellm_model(self) -> str:
@@ -300,27 +302,32 @@ def _print_env_status(values: Dict[str, str]) -> None:
         f"TRANSCRIBE_VERIFICATION_MODEL={values[ENV_VERIFICATION_KEY] or 'MISSING'}",
         flush=True,
     )
+    print(
+        f"TRANSCRIBE_FIXING_MODEL={values[ENV_FIXING_KEY] or 'MISSING'}",
+        flush=True,
+    )
 
 
-def load_model_config(env_path: Path = DEFAULT_ENV, *, require_verification: bool = False) -> ModelConfig:
+def load_model_config(env_path: Path = DEFAULT_ENV, *, require_subagents: bool = False) -> ModelConfig:
     env_exists = env_path.exists()
     values = _read_env_keys(env_path)
-    required = ENV_ALL_KEYS if require_verification else ENV_REQUIRED_KEYS
+    required = ENV_ALL_KEYS if require_subagents else ENV_REQUIRED_KEYS
     missing = [k for k in required if not values[k]]
     if not env_exists and missing:
         _print_env_status(values)
         sys.exit(
             f"ERROR: env file not found ({env_path}) and missing {missing}. "
             "Do NOT read .env directly; ask the user to set TRANSCRIBE_MODEL, "
-            "TRANSCRIBE_BASE_URL, TRANSCRIBE_API_KEY, and TRANSCRIBE_VERIFICATION_MODEL "
-            "in .env (and confirm which model to use for the verification subagent)."
+            "TRANSCRIBE_BASE_URL, TRANSCRIBE_API_KEY, TRANSCRIBE_VERIFICATION_MODEL, "
+            "and TRANSCRIBE_FIXING_MODEL in .env (and confirm which models to use for "
+            "the verification and fixing subagents)."
         )
     if missing:
         _print_env_status(values)
         sys.exit(
             f"ERROR: missing {missing} in {env_path} (or shell env). "
             "Do NOT read .env directly; ask the user to set the missing key(s) "
-            "and confirm which model to use for the verification subagent."
+            "and confirm which models to use for the verification and fixing subagents."
         )
     base_url = values["TRANSCRIBE_BASE_URL"].rstrip("/")
     if base_url.endswith("/chat/completions"):
@@ -332,6 +339,7 @@ def load_model_config(env_path: Path = DEFAULT_ENV, *, require_verification: boo
         base_url,
         values["TRANSCRIBE_API_KEY"],
         values[ENV_VERIFICATION_KEY],
+        values[ENV_FIXING_KEY],
     )
 
 
@@ -415,12 +423,37 @@ def plan_cuts(profile: np.ndarray, width: int) -> List[Tuple[int, int, bool]]:
     return chunks
 
 
-def crop_pdf(pdf_path: Path, chunk_dir: Path) -> List[Chunk]:
-    """Render every page at RENDER_WIDTH px wide; keep standard book pages whole, slice tall pages."""
+def _parse_page_range(spec: Optional[str]) -> Optional[Tuple[int, int]]:
+    """Parse 1-indexed inclusive page range 'START-END' (or single page 'N')."""
+    if not spec:
+        return None
+    s = spec.strip()
+    m = re.fullmatch(r"(\d+)(?:\s*-\s*(\d+))?", s)
+    if not m:
+        raise ValueError(f"Invalid --pages value {spec!r}; expected 'START-END' (e.g. '1-30') or 'N'")
+    start = int(m.group(1))
+    end = int(m.group(2)) if m.group(2) else start
+    if start < 1 or end < start:
+        raise ValueError(f"Invalid --pages range {start}-{end}; must be 1-indexed with START <= END")
+    return start, end
+
+
+def crop_pdf(
+    pdf_path: Path,
+    chunk_dir: Path,
+    page_range: Optional[Tuple[int, int]] = None,
+) -> List[Chunk]:
+    """Render pages at RENDER_WIDTH px wide; keep standard book pages whole, slice tall pages.
+
+    When `page_range=(start, end)` is given (1-indexed inclusive), only those pages are
+    rendered while preserving each chunk's true 0-based `page` index in the source PDF.
+    """
     chunk_dir.mkdir(parents=True, exist_ok=True)
     chunks: List[Chunk] = []
     with pymupdf.open(pdf_path) as doc:
         for page_index, page in enumerate(doc):
+            if page_range is not None and not (page_range[0] <= page_index + 1 <= page_range[1]):
+                continue
             zoom = RENDER_WIDTH / page.rect.width
             aspect = page.rect.height / page.rect.width
             if aspect <= WHOLE_PAGE_MAX_ASPECT:
@@ -973,7 +1006,7 @@ def transcribe_images(llm, images: List[Path], title: str, work_dir: Path, stitc
     return stitch(llm, texts, work_dir / "cache", title, use_llm=stitch_llm)
 
 
-def _maybe_presplit_tall_pdf(pdf: Path, work_dir: Path, title: str, auto_split: bool) -> Path:
+def _maybe_presplit_tall_pdf(pdf: Path, shared_work_dir: Path, title: str, auto_split: bool) -> Path:
     """For a single tall continuous PDF (e.g. OneNote/GoodNotes), vector-split into A4 sheets first."""
     if not auto_split:
         return pdf
@@ -984,10 +1017,13 @@ def _maybe_presplit_tall_pdf(pdf: Path, work_dir: Path, title: str, auto_split: 
         aspect = page.rect.height / page.rect.width if page.rect.width > 0 else 0.0
         if aspect <= WHOLE_PAGE_MAX_ASPECT:
             return pdf
+    split_path = shared_work_dir / "split" / pdf.name
+    debug_dir = shared_work_dir / "debug_seams"
+    if split_path.exists():
+        print(f"[{title}] reusing existing split PDF -> {split_path}", flush=True)
+        return split_path
     import split_onenote_pdf as SP
 
-    split_path = work_dir / "split" / pdf.name
-    debug_dir = work_dir / "debug_seams"
     print(
         f"[{title}] tall single-page PDF (aspect={aspect:.2f}) -> vector-splitting into A4 pages...",
         flush=True,
@@ -1015,14 +1051,17 @@ def _maybe_presplit_tall_pdf(pdf: Path, work_dir: Path, title: str, auto_split: 
 
 
 def transcribe_pdf(llm, pdf: Path, out_dir: Path, stitch_llm: bool, crop_only: bool,
-                   visual_rounds: int = 3, auto_split: bool = True) -> Optional[Path]:
-    title = pdf.stem
+                   visual_rounds: int = 3, auto_split: bool = True,
+                   page_range: Optional[Tuple[int, int]] = None) -> Optional[Path]:
+    shared_work_dir = out_dir / ".work" / pdf.stem
+    source_pdf = _maybe_presplit_tall_pdf(pdf, shared_work_dir, pdf.stem, auto_split=auto_split)
+    title = f"{pdf.stem}-p{page_range[0]}-{page_range[1]}" if page_range else pdf.stem
     work_dir = out_dir / ".work" / title
-    source_pdf = _maybe_presplit_tall_pdf(pdf, work_dir, title, auto_split=auto_split)
-    chunks = crop_pdf(source_pdf, work_dir / "chunks")
+    chunks = crop_pdf(source_pdf, work_dir / "chunks", page_range=page_range)
     (work_dir / "chunks.json").write_text(json.dumps([asdict(c) for c in chunks], indent=1))
     forced = sum(c.forced for c in chunks)
-    print(f"[{title}] cropped into {len(chunks)} chunks ({forced} forced cuts) -> {work_dir / 'chunks'}", flush=True)
+    scope = f"pages {page_range[0]}-{page_range[1]}" if page_range else "all pages"
+    print(f"[{title}] cropped {scope} into {len(chunks)} chunks ({forced} forced cuts) -> {work_dir / 'chunks'}", flush=True)
     if crop_only:
         return None
     body = transcribe_images(llm, [Path(c.path) for c in chunks], title, work_dir, stitch_llm,
@@ -1058,6 +1097,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--no-llm-stitch", action="store_true", help="join chunks without the seam-repair LLM pass")
     ap.add_argument("--no-auto-split", action="store_true",
                     help="disable automatic vector A4 splitting for tall single-page PDFs (aspect > 1.8)")
+    ap.add_argument("--pages",
+                    help="1-indexed inclusive page range to transcribe, e.g. '1-30' or '31-60' "
+                         "(recommended batch size: 30 pages; writes <name>-pSTART-END.qmd)")
     ap.add_argument("--visual-rounds", type=int, default=3,
                     help="render -> critique -> revise rounds per table/diagram/plot (0 = skip the visual workflow)")
     ap.add_argument("--crop-only", action="store_true", help="only render + crop (no model calls)")
@@ -1067,14 +1109,19 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = ap.parse_args(argv)
     if not 1 <= args.max_parallel <= 10:
         ap.error("--max-parallel must be between 1 and 10")
+    try:
+        page_range = _parse_page_range(args.pages)
+    except ValueError as e:
+        ap.error(str(e))
 
-    cfg = load_model_config(args.env, require_verification=args.check_config)
+    cfg = load_model_config(args.env, require_subagents=args.check_config)
     _print_env_status(
         {
             "TRANSCRIBE_MODEL": cfg.model,
             "TRANSCRIBE_BASE_URL": cfg.base_url,
             "TRANSCRIBE_API_KEY": cfg.api_key,
             ENV_VERIFICATION_KEY: cfg.verification_model,
+            ENV_FIXING_KEY: cfg.fixing_model,
         }
     )
     if args.check_config:
@@ -1105,7 +1152,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             out_dir = (args.out_dir or pdf.parent / "transcribed").resolve()
             try:
                 transcribe_pdf(llm, pdf.resolve(), out_dir, not args.no_llm_stitch, args.crop_only,
-                               visual_rounds=args.visual_rounds, auto_split=not args.no_auto_split)
+                               visual_rounds=args.visual_rounds, auto_split=not args.no_auto_split,
+                               page_range=page_range)
                 return True
             except Exception as e:
                 print(f"[{pdf.stem}] FAILED: {type(e).__name__}: {e}", flush=True)
