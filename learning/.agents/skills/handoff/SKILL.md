@@ -28,7 +28,7 @@ The handoff is NOT a status update. It is a context-transfer instrument. Its suc
 
 Every handoff you write MUST contain a block instructing the successor to read in full. Reproduce this block near the top of the handoff, adapted to the project:
 
-> **READ DISCIPLINE — NON-NEGOTIABLE.** You must read every file listed in the "Files to Read" section IN FULL before writing anything. "In full" means: call the Read tool with `limit: 2000` (or higher if the file exceeds 2000 lines — check line count first with `wc -l` and read in 2000-line pages until you reach the end). Do NOT read partial files. Do NOT assume you understand a file from its name, its first screen, or a grep hit. If a file is 1800 lines, you read all 1800. If it is 3500 lines, you read it in two passes. You are not permitted to begin the task until every listed file has been read end to end. Reading is cheap; producing wrong work from a half-read file is expensive.
+> **READ DISCIPLINE — NON-NEGOTIABLE.** You must read every file listed in the "Files to Read" section IN FULL before writing anything. "In full" means: call the Read tool with `limit: 5000` (or higher if the file exceeds 5000 lines — check line count first with `wc -l` and read in 5000-line pages until you reach the end). Do NOT read partial files. Do NOT assume you understand a file from its name, its first screen, or a grep hit. If a file is 1800 lines, you read all 1800. If it is 7500 lines, read it in 2 passes. You are not permitted to begin the task until every listed file has been read end to end. Reading is cheap; producing wrong work from a half-read file is expensive.
 
 When you list files, annotate each with its line count so the successor knows the size of the reading commitment and cannot pretend a long file was short.
 
@@ -138,7 +138,7 @@ Handoff Progress:
 
 Before delivering, confirm:
 
-- [ ] The Full-Read Mandate appears prominently, instructing `limit: 2000` per Read and full reads of long files.
+- [ ] The Full-Read Mandate appears prominently, instructing `limit: 5000` per Read and full reads of long files.
 - [ ] Every file the current work depended on is listed, with an accurate line count and a reason-to-read.
 - [ ] Files are ordered dependencies-first.
 - [ ] Every transcript grep anchor was actually verified to exist and be reasonably unique.
@@ -159,3 +159,10 @@ Before delivering, confirm:
 - **Omitting line counts.** Without them the successor will under-read long files.
 - **Soft language about reading.** "You may want to review the files" invites laziness. Use the mandate's imperative phrasing.
 - **Burying the mission.** If the successor cannot state the goal after the first section, the handoff failed.
+
+
+## Reading across harnesses
+
+Use the successor's native file-reading tool when available. When it has no Read tool, provide sequential shell reads that cover every required byte without clipped output. The user's current first-read limit takes precedence over the older numeric examples above; use 5000 for a native Read tool in this project.
+
+Do not require rereading unchanged text already available in the successor's context. Require a full read when the needed text is missing, changed, or was omitted during compaction. Preserve the handoff's complete-reading requirement for those files.

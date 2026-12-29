@@ -21,7 +21,7 @@ From the repository root, using `ai-learning-gems`:
 mkdir -p .cache/figures
 conda run -n ai-learning-gems typst --version
 conda run -n ai-learning-gems typst compile \
-  .cursor/skills/fletcher-diagram/examples/transformer-encoder.typ \
+  .agents/skills/fletcher-diagram/examples/transformer-encoder.typ \
   .cache/figures/transformer-encoder.svg
 ```
 
@@ -77,3 +77,8 @@ If you already uploaded the raw Markdown, [insert the PNG manually](https://supp
 ## Upstream reference
 
 Use the [Fletcher repository](https://github.com/fletcher-package/fletcher) for the package source and docs. Use the [ML architecture gallery](https://fletcher-package.github.io/gallery/ml-architecture.html) for the original node styling, relative turn shorthands, and offset arrow endpoints.
+
+
+## TODO
+
+Review the preserved local version of `.agents/skills/fletcher-diagrams/scripts/render.py` and its operator example for compatibility with the current Fletcher 0.6.0 CLI route. Do not downgrade Fletcher, add the Python compiler dependency, or change the default output formats as part of relocation.

@@ -1,0 +1,7 @@
+interface:
+  display_name: Revisit
+  short_description: Recover original messages from this Codex session
+  default_prompt: Use $revisit to reread this session's original messages, check the
+    compaction summary, and resume the task.
+policy:
+  allow_implicit_invocation: false
