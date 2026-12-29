@@ -37,7 +37,7 @@ import sys
 import argparse
 from pathlib import Path
 
-import fitz  # PyMuPDF
+import pymupdf  # PyMuPDF
 
 
 # ---------------------------------------------------------------------------
@@ -65,7 +65,7 @@ TEXT_LAYER_THRESHOLD = 200
 
 def analyze_pdf(pdf_path: Path) -> dict:
     """Analyze a PDF and determine whether it's a OneNote giant-page export."""
-    doc = fitz.open(str(pdf_path))
+    doc = pymupdf.open(str(pdf_path))
     pages = []
     for i in range(len(doc)):
         page = doc[i]
@@ -112,7 +112,7 @@ def split_giant_page(
 
     Returns list of output PNG paths in order.
     """
-    doc = fitz.open(str(pdf_path))
+    doc = pymupdf.open(str(pdf_path))
     page = doc[0]
     rect = page.rect
 
@@ -125,11 +125,11 @@ def split_giant_page(
     png_paths = []
     y = 0.0
     idx = 0
-    matrix = fitz.Matrix(zoom, zoom)
+    matrix = pymupdf.Matrix(zoom, zoom)
 
     while y < rect.height:
         y_end = min(y + page_height_pt, rect.height)
-        clip = fitz.Rect(0, y, rect.width, y_end)
+        clip = pymupdf.Rect(0, y, rect.width, y_end)
         pix = page.get_pixmap(clip=clip, matrix=matrix)
 
         out_path = output_dir / f"page_{idx:03d}.png"
@@ -143,7 +143,7 @@ def split_giant_page(
         remaining = rect.height - y
         if 0 < remaining < (page_height_pt * 0.3):
             y_end = rect.height
-            clip = fitz.Rect(0, y - overlap_pt, rect.width, y_end)
+            clip = pymupdf.Rect(0, y - overlap_pt, rect.width, y_end)
             pix = page.get_pixmap(clip=clip, matrix=matrix)
             out_path = output_dir / f"page_{idx:03d}.png"
             pix.save(str(out_path))
@@ -161,12 +161,12 @@ def render_standard_pages(
     page_limit: int = None,
 ) -> list[Path]:
     """Render each page of a standard multi-page PDF as a PNG."""
-    doc = fitz.open(str(pdf_path))
+    doc = pymupdf.open(str(pdf_path))
     output_dir.mkdir(parents=True, exist_ok=True)
 
     num_pages = len(doc) if page_limit is None else min(len(doc), page_limit)
     png_paths = []
-    matrix = fitz.Matrix(zoom, zoom)
+    matrix = pymupdf.Matrix(zoom, zoom)
     for i in range(num_pages):
         page = doc[i]
         pix = page.get_pixmap(matrix=matrix)

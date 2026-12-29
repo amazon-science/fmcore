@@ -20,11 +20,19 @@ AI-Learning-Gems/
 │   ├── commands/                # Cursor agent prompts
 │   ├── rules/                   # Always-on project rules
 │   └── skills/                  # Workspace skills (transcribe, revisit, diagrams, etc.)
-├── scripts/                     # Source extraction tools
+├── scripts/                     # Source extraction & utility tools
 │   ├── authenticated_extract.py # Login-gated / JS-heavy pages → MD + images
 │   ├── setup_browser_profile.py # One-time login to create browser profiles
 │   ├── webpage_to_md.py         # Static pages → MD + images
 │   ├── mistral_ocr.py           # PDF → MD + images (via Mistral API)
+│   ├── onenote_pdf_to_markdown.py # Legacy OneNote PDF → MD (via Mistral API)
+│   ├── download_probabilitycourse.py # Site downloader example (Crawl4AI)
+│   ├── chatgpt_chat_html_to_md.py    # Saved ChatGPT HTML → MD
+│   ├── claude_chat_html_to_md.py     # Saved Claude HTML → MD
+│   ├── notion_scraper.py             # Saved Notion app chat HTML → MD
+│   ├── notion_shared_chat_scraper.py # Public shared Notion chat HTML → MD
+│   ├── chat_server.py           # Optional local chat backend (FastAPI/LiteLLM)
+│   ├── generate-listings.py     # Listing index generator
 │   └── .browser-profiles/       # Saved browser sessions (gitignored)
 ├── sources/                     # Downloaded sources (gitignored)
 ├── Topic-1/                     # Each topic is a folder with .qmd chapters

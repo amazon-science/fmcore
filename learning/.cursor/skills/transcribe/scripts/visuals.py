@@ -934,6 +934,20 @@ def render_visual(kind: str, body: str, idx: int, fig_dir: Path, rel_dir: str, s
         if kind == "table":
             return render_table(spec, escape, idx, slug), None
         if kind == "diagram":
+            src_img = spec.get("source_image")
+            if src_img and Path(str(src_img)).is_file():
+                src_p = Path(str(src_img))
+                fig_dir.mkdir(parents=True, exist_ok=True)
+                dest = fig_dir / f"{slug}-diagram-{idx}-source{src_p.suffix.lower() or '.png'}"
+                if dest.resolve() != src_p.resolve():
+                    shutil.copyfile(src_p, dest)
+                raw_cap = spec.get("caption")
+                cap = escape(str(raw_cap)) if raw_cap else "Diagram extracted from source PDF"
+                alt = plain(str(spec.get("alt") or raw_cap or "diagram extracted from source PDF")).replace('"', "'")
+                return (
+                    f"![{cap}]({rel_dir}/{dest.name})"
+                    f"{{#fig-{slug}-diagram-{idx} fig-alt=\"{alt}\" .nv-diagram width=\"100%\"}}"
+                ), None
             return render_diagram(spec, fig_dir, rel_dir, f"{slug}-diagram-{idx}", escape), None
         return render_plot(spec, idx, slug, escape, fig_dir, rel_dir), None
     except Exception as e:  # SpecError, typst failure, bad YAML...

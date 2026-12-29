@@ -47,10 +47,10 @@ shared-chat link).
 
 ### 1. Check auth
 
-Sign-in is a one-time step. The script keeps its own OAuth tokens in the
-macOS Keychain (service `notion-mcp-export`) and silently refreshes the
-8-hour access token with the cached refresh token. Cursor's Notion token is
-not reusable by scripts.
+Sign-in is a one-time step. On macOS the script keeps its own OAuth tokens in the
+Keychain (service `notion-mcp-export`); on Linux without a keyring backend it
+falls back to a `0600` file. It silently refreshes the 8-hour access token with
+the cached refresh token. Cursor's Notion token is not reusable by scripts.
 
 ```bash
 "$PY" "$S" status      # prints SIGNED IN / NOT SIGNED IN; never prints secrets
@@ -118,7 +118,7 @@ reads a different page layout. Check before running:
 ```bash
 F="path/to/chat.html"
 for m in data-agent-service-find-row notion-shared-chat-markdown data-agent-chat-user-step-id; do
-  printf "%-30s %s\n" "$m" "$(rg -o -- "$m" "$F" | wc -l)"; done
+  printf "%-30s %s\n" "$m" "$(grep -Eo -- "$m" "$F" | wc -l)"; done
 ```
 
 | Marker found | Layout | Script |

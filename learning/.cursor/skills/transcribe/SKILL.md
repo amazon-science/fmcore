@@ -211,7 +211,7 @@ The fixing subagent reads **ONLY the flagged pages' images**, `review-log.md`, a
 ## Pipeline Internals & Visuals
 
 1. **Transcribe** (up to 10 concurrent calls, temp 0, cached in `.work/<batch>/cache/`): verbatim Markdown + LaTeX (`PROMPT_VERSION = "v13"`), plus targeted `repair_unbalanced_math()` vision calls for inline `$...$` spans with unbalanced `()` or single-line `\{\}`.
-2. **Visual loop** (`scripts/visual_loop.py`, `--visual-rounds 3`): crop close-up → redraft → render → critique → repeat until `>= 9` or accepted.
+2. **Visual loop** (`scripts/visual_loop.py`, `--visual-rounds 3`): crop close-up → redraft → render → critique → repeat until `>= 9` or accepted. For standard multi-page PDFs (non-split), diagrams scoring `< 8` automatically fall back to a crisp tight crop of the original source figure (`status: "cropped_source"`, disable with `--no-fallback-crop`; enable on handwritten notes with `--fallback-crop`). Plots always use `hvplot` + `bokeh`. `summary.json` records `{visual, kind, page, rounds, scores, best, status}` (strictly numeric/metadata-only).
 3. **Stitch**: repairs 3 blocks on each side of each cut (accepted only if >= 90% character similarity).
 4. **Convert & Check**: `to_qmd` + `quarto pandoc -t json` `LINT` checks.
 

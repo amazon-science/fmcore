@@ -86,7 +86,7 @@ def find_visuals(texts: List[str]) -> List[Visual]:
     return out
 
 
-def crop_sketch(img: Path, spec_text: str, dest: Path) -> Optional[Path]:
+def crop_sketch(img: Path, spec_text: str, dest: Path, pad: float = 0.04) -> Optional[Path]:
     """Crop the visual's bbox ([l, t, r, b] fractions) from the full-resolution image, ~1600px long side."""
     from PIL import Image, ImageOps
 
@@ -98,7 +98,6 @@ def crop_sketch(img: Path, spec_text: str, dest: Path) -> Optional[Path]:
     with Image.open(img) as raw_im:
         im = ImageOps.exif_transpose(raw_im).convert("RGB")
         W, H = im.size
-        pad = 0.04
         crop = im.crop((int(max(0, l - pad) * W), int(max(0, t - pad) * H),
                         int(min(1, r + pad) * W), int(min(1, b + pad) * H)))
         scale = 1600 / max(crop.size)
@@ -298,7 +297,10 @@ def spec_rules_for(kind: str, transcribe_prompt: str) -> str:
 # ---------------------------------------------------------------------------------------------
 def perfect_visuals(llm, images: List[Path], texts: List[str], work_dir: Path, title: str, *,
                     run_parallel: Callable, cache_key: Callable, transcribe_prompt: str, version: str,
-                    rounds: int = 3, accept_score: float = 9.0) -> List[str]:
+                    rounds: int = 3, accept_score: float = 9.0,
+                    fallback_crop_diagrams: bool = False,
+                    crop_threshold: float = 8.0,
+                    page_numbers: Optional[List[int]] = None) -> List[str]:
     """Run crop -> redraft -> (render -> critique) x rounds for every visual; return updated texts."""
     from concurrent.futures import ThreadPoolExecutor
 
@@ -389,19 +391,50 @@ def perfect_visuals(llm, images: List[Path], texts: List[str], work_dir: Path, t
         best = max(scored, key=lambda h: h[1]) if scored else None
         if best is None:  # nothing ever rendered in the loop: keep the page transcription's own spec
             final = v.block.split("\n", 1)[1].rsplit("\n```", 1)[0]
+            status = "failed"
         elif not v.done and scored[-1][1] >= best[1] and render_png(v, 99)[0] is not None:
             final = v.spec_text  # ran out of rounds while still improving, and the last revision renders
+            status = "accepted" if best[1] >= accept_score else ("kept_best" if best[1] >= crop_threshold else "below_threshold")
         else:
             final = best[0]  # best-scoring spec that was actually rendered and critiqued
+            status = "accepted" if best[1] >= accept_score else ("kept_best" if best[1] >= crop_threshold else "below_threshold")
+        # For typeset PDFs, fall back to a crisp tight crop of the original figure when a Typst redraw scores < 8.
+        if (
+            fallback_crop_diagrams
+            and v.kind == "diagram"
+            and (best is None or best[1] < crop_threshold)
+        ):
+            tight = crop_sketch(images[v.chunk], v.spec_text, v.folder / "source_crop.png", pad=0.012)
+            if tight is not None:
+                final = re.sub(r"^source_image:.*$", "", final, flags=re.MULTILINE).strip()
+                final += f"\nsource_image: {json.dumps(str(tight))}"
+                status = "cropped_source"
+                print(
+                    f"[{title}] v{v.vid} diagram: best={best[1] if best else 'err'} < {crop_threshold:g} "
+                    "-> embedding crisp cropped source figure",
+                    flush=True,
+                )
         if v.kind == "plot" and v.sketch:  # the page shows the original sketch next to the redraw
             final = re.sub(r"^sketch:.*$", "", final, flags=re.MULTILINE).strip()
             final += f"\nsketch: {json.dumps(str(v.sketch))}"
         (v.folder / "final.yaml").write_text(final + "\n")
         out[v.chunk] = out[v.chunk].replace(v.block, f"```{v.kind}\n{final.strip()}\n```", 1)
+        page_no = (
+            page_numbers[v.chunk]
+            if page_numbers and v.chunk < len(page_numbers)
+            else v.chunk + 1
+        )
         # Keep summary.json strictly numeric/metadata-only so the main agent never reads document text.
-        summary.append({"visual": v.vid, "kind": v.kind, "rounds": len(v.history),
-                        "scores": [h[1] for h in v.history], "best": best[1] if best else None})
-        details.append({"visual": v.vid, "kind": v.kind,
+        summary.append({
+            "visual": v.vid,
+            "kind": v.kind,
+            "page": page_no,
+            "rounds": len(v.history),
+            "scores": [h[1] for h in v.history],
+            "best": best[1] if best else None,
+            "status": status,
+        })
+        details.append({"visual": v.vid, "kind": v.kind, "page": page_no, "status": status,
                         "last_issues": v.history[-1][2][:400] if v.history else ""})
     (vdir / "summary.json").write_text(json.dumps(summary, indent=1))
     (vdir / "details.json").write_text(json.dumps(details, indent=1))

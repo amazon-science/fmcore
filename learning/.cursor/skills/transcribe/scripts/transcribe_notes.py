@@ -521,7 +521,11 @@ def clean_markdown(text: str) -> str:
 # LLM calls (slowburn: asyncio worker, max N in flight, retries; litellm OpenAI-compatible route)
 # ---------------------------------------------------------------------------------------------
 def make_llm(cfg: ModelConfig, max_parallel: int, timeout: float):
-    from slowburn import create_llm
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message="Field 'worker_cls' has an incomplete definition")
+        from slowburn import create_llm
 
     return create_llm(
         model=cfg.litellm_model,
@@ -1016,7 +1020,9 @@ def repair_unbalanced_math(llm, images: List[Path], texts: List[str], cache_dir:
 
 
 def transcribe_images(llm, images: List[Path], title: str, work_dir: Path, stitch_llm: bool,
-                      originals: Optional[List[Path]] = None, visual_rounds: int = 3) -> str:
+                      originals: Optional[List[Path]] = None, visual_rounds: int = 3,
+                      fallback_crop_diagrams: bool = False,
+                      page_numbers: Optional[List[int]] = None) -> str:
     raw = run_parallel(llm, transcription_jobs(images, title), work_dir / "cache", f"{title} chunks")
     failed = [str(images[i]) for i, r in enumerate(raw) if not (r or "").strip()]
     if failed:
@@ -1027,7 +1033,9 @@ def transcribe_images(llm, images: List[Path], title: str, work_dir: Path, stitc
         texts = VL.perfect_visuals(llm, originals or images, texts, work_dir, title,
                                    run_parallel=run_parallel, cache_key=_cache_key,
                                    transcribe_prompt=TRANSCRIBE_SYSTEM_PROMPT, version=PROMPT_VERSION,
-                                   rounds=visual_rounds)
+                                   rounds=visual_rounds,
+                                   fallback_crop_diagrams=fallback_crop_diagrams,
+                                   page_numbers=page_numbers)
     chunk_md = work_dir / "chunks_md"
     chunk_md.mkdir(parents=True, exist_ok=True)
     for img, t in zip(images, texts):
@@ -1081,7 +1089,8 @@ def _maybe_presplit_tall_pdf(pdf: Path, shared_work_dir: Path, title: str, auto_
 
 def transcribe_pdf(llm, pdf: Path, out_dir: Path, stitch_llm: bool, crop_only: bool,
                    visual_rounds: int = 3, auto_split: bool = True,
-                   page_range: Optional[Tuple[int, int]] = None) -> Optional[Path]:
+                   page_range: Optional[Tuple[int, int]] = None,
+                   fallback_crop: Optional[bool] = None) -> Optional[Path]:
     shared_work_dir = out_dir / ".work" / pdf.stem
     source_pdf = _maybe_presplit_tall_pdf(pdf, shared_work_dir, pdf.stem, auto_split=auto_split)
     title = f"{pdf.stem}-p{page_range[0]}-{page_range[1]}" if page_range else pdf.stem
@@ -1093,8 +1102,14 @@ def transcribe_pdf(llm, pdf: Path, out_dir: Path, stitch_llm: bool, crop_only: b
     print(f"[{title}] cropped {scope} into {len(chunks)} chunks ({forced} forced cuts) -> {work_dir / 'chunks'}", flush=True)
     if crop_only:
         return None
+    # Default: for standard multi-page (non-split) PDFs, fall back to crisp cropped source images
+    # when a Typst diagram redraw scores < 8; keep handwritten/split notes redrawn unless requested.
+    if fallback_crop is None:
+        fallback_crop = (source_pdf == pdf) and (len({c.page for c in chunks}) > 1)
+    page_numbers = [c.page + 1 for c in chunks]
     body = transcribe_images(llm, [Path(c.path) for c in chunks], title, work_dir, stitch_llm,
-                             visual_rounds=visual_rounds)
+                             visual_rounds=visual_rounds, fallback_crop_diagrams=fallback_crop,
+                             page_numbers=page_numbers)
     return write_qmd(body, out_dir, title, source_name=pdf.name)
 
 
@@ -1126,6 +1141,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--no-llm-stitch", action="store_true", help="join chunks without the seam-repair LLM pass")
     ap.add_argument("--no-auto-split", action="store_true",
                     help="disable automatic vector A4 splitting for tall single-page PDFs (aspect > 1.8)")
+    ap.add_argument("--fallback-crop", dest="fallback_crop", action="store_true", default=None,
+                    help="embed crisp cropped source image when a diagram redraw scores < 8")
+    ap.add_argument("--no-fallback-crop", dest="fallback_crop", action="store_false",
+                    help="always keep Typst/Fletcher redraws even if score < 8")
     ap.add_argument("--pages",
                     help="1-indexed inclusive page range to transcribe, e.g. '1-30' or '31-60' "
                          "(recommended batch size: 30 pages; writes <name>-pSTART-END.qmd)")
@@ -1182,7 +1201,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             try:
                 transcribe_pdf(llm, pdf.resolve(), out_dir, not args.no_llm_stitch, args.crop_only,
                                visual_rounds=args.visual_rounds, auto_split=not args.no_auto_split,
-                               page_range=page_range)
+                               page_range=page_range, fallback_crop=args.fallback_crop)
                 return True
             except Exception as e:
                 print(f"[{pdf.stem}] FAILED: {type(e).__name__}: {e}", flush=True)
