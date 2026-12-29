@@ -7,9 +7,10 @@ description: >-
   OpenAI-style diagrams (including Venn SVGs and self-loops), and hvplot+bokeh
   plots — followed by mandatory verification and mechanical-fixing subagents.
   Assume every document is strictly private: the main agent MUST NEVER read the
-  PDF, page images, seam previews, or transcript text. Use when asked to
-  transcribe, OCR, convert to qmd/markdown, or stitch notes, tablet PDFs,
-  textbooks, or lecture PDFs.
+  PDF, page images, seam previews, or transcript text. Trigger phrases:
+  "transcribe", "transcribe this document", "transcribe this PDF", "transcribe
+  these notes", "OCR this PDF", "convert this PDF to qmd/markdown", or "stitch
+  notes".
 ---
 
 # Transcribe
