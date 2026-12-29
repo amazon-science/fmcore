@@ -1,0 +1,4 @@
+interface:
+  display_name: "Trace Citing Papers"
+  short_description: "Find papers that cite 1 paper or a list of papers"
+  default_prompt: "Use $trace-citing-papers to find papers that cite these starting papers and explain how the field progressed."
