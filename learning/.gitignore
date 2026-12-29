@@ -52,3 +52,15 @@ Probability/probabilitycourse.com/*
 .kiro/audit-log/
 **/node_modules/*
 .opencode/node_modules/*
+
+# Deep-factual-search workflow scratch dir (per-run timestamp markers and
+# temporary downloads of PDFs, arXiv tarballs, etc.). Created by the workflow
+# at runtime; never committed.
+.deep-factual-search/
+
+# Iterative rule-hardening scratch
+tmp/
+
+reports/
+emails/
+providers/
