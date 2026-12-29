@@ -1,6 +1,6 @@
 ---
 name: visualization-standards
-description: Choose and create textbook figures using the existing source-image, D2,
+description: Choose and create textbook figures using the source-image, Fletcher,
   and Python plotting conventions.
 ---
 
@@ -17,7 +17,7 @@ Shared visualization rules for all textbook chapter workflows (research, write, 
 **Follow this order when choosing how to illustrate a concept:**
 
 1. **Source images from downloaded papers** — Check the TEXTBOOK-PLAN.md Source Image Catalog FIRST. These are canonical, authoritative figures that readers expect to see. Copy them to `{Chapter}/images/` and embed.
-2. **D2 diagrams** — for concept maps, flowcharts, and structural diagrams. Always use ELK engine.
+2. **Typst/Fletcher diagrams** — for new concept maps, flowcharts, and structural diagrams. Apply `fletcher-diagram`. Preserve existing D2 diagrams.
 3. **Python/hvplot (bokeh backend)** — for data visualizations, distributions, function plots, and ANY visual that must be numerically accurate.
 4. **Web downloads** — for images not in .cache/sources/ (search and download during writing).
 5. **generate_image** — ONLY for decorative/conceptual illustrations where numerical accuracy is irrelevant (e.g., a stylized icon, a non-data artistic illustration). See the warning below.
@@ -40,8 +40,8 @@ Shared visualization rules for all textbook chapter workflows (research, write, 
 | **Canonical figures from papers** (architecture diagrams, attention maps, scaling plots) | **Copy from `.cache/sources/` — see Source Image Catalog** |
 | **Data plots** (distributions, functions, comparisons) | **Generate with code (hvplot with bokeh backend) — NEVER use `generate_image`** |
 | **Reproducing a paper's plot** (when source image unavailable or low-res) | **Write Python code to recreate it from the paper's reported numbers** |
-| **Simple concept maps** (flowcharts, relationships) | Generate with D2 |
-| **Mathematical diagrams** (geometric, annotated) | Generate with TikZ |
+| **Simple concept maps** (flowcharts, relationships) | Generate with Typst/Fletcher |
+| **Mathematical diagrams** (geometric, annotated) | Use Typst/Fletcher for new diagrams |
 | **Complex images NOT in sources** (rare) | **Download from web** |
 | **Decorative/conceptual art** (no data accuracy needed) | `generate_image` (ONLY case where this is acceptable) |
 
@@ -86,15 +86,19 @@ Shared visualization rules for all textbook chapter workflows (research, write, 
 
 ---
 
-## D2 Diagrams (Structures, Flowcharts, Concept Maps)
+## New diagrams: Typst/Fletcher
 
-> **MANDATORY: ALWAYS USE D2 FOR ALL DIAGRAMS**
->
-> Do NOT use Mermaid. Do NOT use Graphviz. Use D2 with the ELK engine for ALL concept maps, flowcharts, and structural diagrams.
->
-> D2 produces professional, "LinkedIn-worthy" diagrams with proper shadows, semantic coloring, and clean layouts.
+Apply [fletcher-diagram](../fletcher-diagram/SKILL.md) for new concept maps, flowcharts, and structural or mathematical diagrams. Keep editable `.typ` source and the requested render in the chapter's image folder. Compile with the project environment, inspect the result, and embed it using a path relative to the chapter index.
 
-### D2 Diagram Standard (REQUIRED)
+Use named nodes, deliberate arrow routes, readable labels, and consistent semantic colors. Follow the maintained Fletcher examples and version. The OpenAI architecture style is optional when explicitly requested.
+
+Existing D2 diagrams remain unchanged during unrelated chapter edits. Keep their extension and filters wherever an existing chapter needs them.
+
+## Existing D2 diagrams: legacy maintenance reference
+
+The remaining D2 template and styling information applies only to maintaining existing D2 material. It is not the default for new diagrams.
+
+### Legacy D2 rendering requirements
 
 **Requirements:**
 - Quarto extension: `pandoc-ext/diagram` installed at project root (`_extensions/pandoc-ext/diagram/`)
@@ -121,7 +125,7 @@ Shared visualization rules for all textbook chapter workflows (research, write, 
 | `highlight` | Key concepts, "aha moments" | `#F43F5E` (Rose) | `#FFF1F2` | |
 | `container` | Grouping related nodes | `#D1D5DB` (Gray) | `#F9FAFB` | **Bold header, font-size 16** |
 
-### Standard D2 Template (MUST USE THIS STYLE)
+### Existing D2 template (legacy maintenance only)
 
 ````
 ```{.d2}
@@ -217,8 +221,8 @@ ExampleNode: {
 
 ### Fallbacks
 
-- **FALLBACK ONLY: Mermaid with ELK** — DO NOT USE MERMAID unless D2 explicitly fails to compile.
-- **LAST RESORT: Graphviz** — DO NOT USE GRAPHVIZ unless both D2 and Mermaid fail.
+- For new Fletcher diagrams, diagnose compilation problems and preserve the editable source. Report a missing dependency or unresolved render instead of changing tools silently.
+- For existing D2 diagrams, repair their existing render setup without converting them unless the user requests conversion.
 
 ---
 

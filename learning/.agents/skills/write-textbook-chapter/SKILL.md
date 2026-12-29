@@ -129,7 +129,7 @@ When you are about to write something, ask: **"Am I making a specific claim that
 | 1 | `.agents/skills/source-integrity/SKILL.md` | **THE MOST CRITICAL FILE.** Zero World Knowledge principle, training data boundary (Hard Ban vs. Acceptable), source readability verification, sub-agent rules, observed failure patterns, proof-of-work protocol | Every source you cite, every claim you write, every section |
 | 2 | `.agents/skills/write-better/SKILL.md` | Tone, sentence rhythm, emphasis hierarchy, given-new flow, pronoun clarity, AI tell avoidance, mathematical vs narrative modes, inline citations, vocabulary rules | Every paragraph you write |
 | 3 | `.agents/skills/quarto-conventions/SKILL.md` | Folder structure, index file template, heading levels, LaTeX formatting, cross-references, callout syntax, image path resolution | File structure, every section file |
-| 3 | `.agents/skills/visualization-standards/SKILL.md` | Image priority order, source image handling, D2 diagram template (Modern SaaS theme), hvplot/bokeh two-cell pattern | Every visualization |
+| 3 | `.agents/skills/visualization-standards/SKILL.md` | Image priority order, source image handling, Fletcher diagram guide, hvplot/bokeh two-cell pattern | Every visualization |
 | 4 | `.agents/skills/web-source-fetching/SKILL.md` | Centralized source paths, citation format, blog attribution | Source headers, citations |
 | 5 | `.agents/skills/high-quality-blogs/SKILL.md` | Blog attribution rules | When using blog-sourced explanations |
 | 6 | `.agents/skills/exercise-syntax/SKILL.md` | Exercise div syntax (not needed for writing, but useful to avoid conflicts) | If the chapter will later have exercises |
@@ -143,7 +143,7 @@ When you are about to write something, ask: **"Am I making a specific claim that
    - Every source that will contribute to this section, with file paths and the line numbers you will read.
 3. After writing the section, produce a **Source Audit Table** (see `.agents/skills/source-integrity/SKILL.md` for format). Every source must show `YES` under Verified. If any shows `NO — MUST FIX`, stop and fix before proceeding.
 
-By the third or fourth section, the detailed rules (emphasis hierarchy, given-new contract, D2 theme classes, Hard Ban categories) will have faded from context. The proof-of-work forces re-engagement. A generic restatement ("I will follow the rules") is not proof of work. The analysis must reference specific content from the section being written.
+By the third or fourth section, the detailed rules (emphasis hierarchy, given-new contract, Fletcher node and arrow styles, Hard Ban categories) will have faded from context. The proof-of-work forces re-engagement. A generic restatement ("I will follow the rules") is not proof of work. The analysis must reference specific content from the section being written.
 
 ---
 
@@ -176,7 +176,7 @@ Statistics/
     ├── _04-examples.qmd                     ← Section 4
     ├── _98-math-background.qmd              ← Math Background appendix (if needed)
     ├── _99-closing.qmd                      ← Summary, questions, resources
-    └── .cache/sources/                             ← Symlink or note pointing to AI-Learning-Gems/.cache/sources/
+    # Downloaded sources remain in repository-root .cache/sources/.
 ```
 
 **Key conventions:**
@@ -188,9 +188,9 @@ Statistics/
 
 ### Index File Template
 
-The index file should contain ONLY the YAML header and include statements. Most settings (format, jupyter kernel, execute options) are inherited from the project's `_quarto.yml` file — the index file only needs the title and the D2 diagram filter.
+The index file contains the YAML header and include statements. Most settings are inherited from `_quarto.yml`. New Fletcher SVG/PNG figures need no D2 filter. Retain the existing diagram filter in any index that still renders D2; do not remove legacy filters as part of the new default.
 
-**CRITICAL:** The filter path is RELATIVE from the `.qmd` file to the `_extensions` folder at the project root. Adjust the number of `../` based on folder depth:
+**For existing D2 indices:** The filter path is RELATIVE from the `.qmd` file to the `_extensions` folder at the project root. Adjust the number of `../` based on folder depth:
 - Files 1 level deep (e.g., `Statistics/Topic.qmd`): `../_extensions/...`
 - Files 2 levels deep (e.g., `Statistics/Subfolder/Topic.qmd`): `../../_extensions/...`
 
@@ -199,8 +199,6 @@ Here is an example for when the [TOPIC] is "Bayesian Credible Intervals" located
 ```yaml
 ---
 title: "Bayesian Credible Intervals"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
 ---
 ```
 
@@ -438,7 +436,7 @@ The hook must be **immediately understandable** to educated people in ANY countr
 - WHY: Explicit goals activate goal-directed attention. Placing them after the overview means the reader can connect each objective to the narrative they just read.
 - HOW: State exactly what the reader will be able to DO after reading. Use action verbs: calculate, derive, implement, explain, compare.
 
-**4. Concept Map** (D2 diagram)
+**4. Concept Map** (Fletcher diagram)
 - WHY: The graphic advance organizer — visual summary of the overview.
 - HOW: Place AFTER learning objectives to give the reader a spatial map of the chapter structure. Shows how all pieces connect visually.
 
@@ -620,7 +618,7 @@ These address deep "why" and "how" questions that a curious reader would natural
 
 **1. Key takeaways** — Bullet list of 5-7 most important insights.
 
-**2. Completed concept map** — Full D2 diagram with all connections filled in.
+**2. Completed concept map** — Fletcher diagram with all connections filled in.
 
 **3. Retrieval practice questions** — 5-7 questions at multiple Bloom's levels. Provide answers separately.
 
@@ -681,7 +679,7 @@ These address deep "why" and "how" questions that a curious reader would natural
 
 === VISUALIZATIONS (Quarto + Python) ===
 
-**Follow all rules in `.agents/skills/visualization-standards/SKILL.md`** for visual priority order, source image handling, D2 diagram standards (Modern SaaS theme), hvplot/bokeh two-cell pattern, web downloads, and Mayer's visual design principles.
+**Follow all rules in `.agents/skills/visualization-standards/SKILL.md`** for visual priority order, source image handling, Fletcher diagram standards, hvplot/bokeh two-cell pattern, web downloads, and Mayer's visual design principles.
 
 ---
 
@@ -771,7 +769,7 @@ Every example must pass the **"15-year-old to 35-year-old test":**
 - [ ] **Hook includes a technical image** that bridges the narrative story and the core technical concept (not decorative — a real diagram from a paper or d2l.ai)
 - [ ] Running example is revisited in EVERY major section
 - [ ] Chapter Overview is 8-16 paragraphs (narrative advance organizer)
-- [ ] Concept map follows learning objectives (D2 diagram), before notation table
+- [ ] Concept map follows learning objectives (Fletcher diagram), before notation table
 - [ ] Every equation has a concrete numerical example
 - [ ] Every major concept has a visual
 - [ ] **Source images from papers are embedded** where the Source Image Catalog assigns them
@@ -801,10 +799,10 @@ Every example must pass the **"15-year-old to 35-year-old test":**
 - [ ] Block LaTeX uses `$$` on separate lines
 - [ ] No escaped carets or underscores in LaTeX
 - [ ] Plots use hvplot with bokeh backend (two-cell pattern: `#| output: false` + `show(hv.render(...))`)
-- [ ] Diagrams use D2 with ELK renderer
+- [ ] New diagrams use Typst/Fletcher; existing D2 diagrams remain unchanged
 
 **Quarto Quality:**
-- [ ] Index file has YAML header with title and filters (relative path to diagram.lua)
+- [ ] Index file has a YAML title; existing D2 indices retain their relative diagram.lua filter path
 - [ ] Index file has `{{< include >}}` statements for all sections
 - [ ] Section files prefixed with `_` and numbered
 - [ ] All sections have `{#sec-*}` labels
@@ -1142,7 +1140,7 @@ The introduction goes in `_01-introduction.qmd`. It contains:
 2. **Hook / Running Example** (4-5 paragraphs) — **MUST include a technical image** that bridges the narrative story and the chapter's core technical concept. Search d2l.ai, original papers, or authoritative sources for a canonical diagram. The image should make the reader think "oh, so THAT's what this looks like technically."
 3. **Chapter Overview** (8-16 paragraphs — the narrative advance organizer)
 4. **Learning Objectives** (bullet list)
-5. **Concept Map** (D2 diagram)
+5. **Concept Map** (Fletcher diagram)
 6. **Notation Table**
 
 **IMPORTANT:** You have now read the actual source files (Step 1B). Quote exact phrases and equations from what you read. Do NOT paraphrase from memory of the sub-agent's report alone. Do NOT use any content from the TEXTBOOK-PLAN.md directly. Do NOT fill gaps with world knowledge. If you cannot find a claim in a source you personally read, drop the claim.
@@ -1167,7 +1165,7 @@ This restatement is not optional. It prevents instruction drift that occurs when
 
 Before writing, re-read these files from disk:
 - `.agents/skills/write-better/SKILL.md` — Re-read in full. Focus on: emphasis hierarchy, given-new contract, pronoun clarity ("this + noun"), nominalization detection, mathematical vs narrative modes, AI tell avoidance (banned words, em dash prohibition), and inline citation format.
-- `.agents/skills/visualization-standards/SKILL.md` — Re-read the D2 diagram template (Modern SaaS theme with 6 semantic classes), the hvplot two-cell pattern, and the source image handling rules.
+- `.agents/skills/visualization-standards/SKILL.md` — Apply the Fletcher guide already in context for new diagrams; retrieve it only when needed text is missing, the hvplot two-cell pattern, and the source image handling rules.
 - `.agents/skills/quarto-conventions/SKILL.md` — Re-read heading levels (one `##` per section file), image path resolution (relative to index file), and callout syntax.
 
 This re-read is not optional. Skipping it is the #1 cause of quality degradation in later sections.
@@ -1196,7 +1194,7 @@ Only after completing 2A-2C, write the section following the A-E structure:
 - Concrete example FIRST
 - Explanation connecting to example
 - **Embed source images** assigned to this section (from Source Image Catalog): `![Caption. Source: ...]([Topic Name]/images/name.png){#fig-label}` — remember, image paths are relative to the **index file**, so prefix with the chapter folder name
-- Visual diagram (D2 or hvplot) for concepts not covered by source images
+- Fletcher diagram or Python plot for concepts not covered by source images
 - **Misconception callouts** (1-2 per section) — placed where the misconception would naturally arise, using `.callout-warning` with `"Common Misconception: [wrong belief]"` title. Explain why it's wrong, then what's right.
 - **Think Hard callouts** (1-3 per section) — placed right after the concept they relate to, using `.callout-note` with `"Think Hard: [question]"` title. Give thorough plain-language answers.
 - Second worked example
@@ -1292,7 +1290,7 @@ If fixing is needed:
 Write `_99-closing.qmd` with:
 
 1. **Summary / Key Takeaways** (5-7 bullet points)
-2. **Completed Concept Map** (D2 diagram)
+2. **Completed Concept Map** (Fletcher diagram)
 3. **Retrieval Practice Questions** (5-7, with answers in collapsed callout)
 4. **Common Mistakes Section**
 5. **Curated Resource List** (verified URLs from research)
@@ -1371,7 +1369,7 @@ Chat: "✓ Light engagement pass complete"
 3. **Re-read** `.agents/skills/visualization-standards/SKILL.md` — then verify:
    - All source images attributed in captions
    - No explicit `width` tags on images
-   - D2 diagrams use ELK engine and Modern SaaS theme
+   - New diagrams use the maintained Typst/Fletcher guide
    - Plots use the two-cell hvplot/bokeh pattern
 
 4. **Re-read** `.agents/skills/exercise-syntax/SKILL.md` — for awareness of formatting the exercises workflow will later add

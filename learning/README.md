@@ -9,7 +9,7 @@ Agents maintain repository structure and migration details in
 
 Reusable procedures live under `.agents/skills/`. The required harnesses are Codex, Claude Code, Cursor/Grok Build, and Antigravity. Chapter procedures, reusable guidance, and helper scripts are maintained as shared skills.
 
-**Recommended model:** Claude Opus 4.5 — works well for generating both prose and D2 diagrams.
+**Recommended model:** Claude Opus 4.5. New diagrams use Fletcher; existing D2 diagrams remain unchanged.
 
 ## Project Structure
 
@@ -160,6 +160,8 @@ Profiles are saved to `.cache/web-source-fetching/browser-profiles/` (gitignored
 Re-run if sessions expire or you get empty output.
 
 ### Quarto Extension (D2 Diagrams)
+
+The extension remains for existing D2 chapters. New Fletcher figures are compiled with Typst and embedded as SVG or PNG.
 
 The `pandoc-ext/diagram` extension is already committed in `_extensions/`. To reinstall:
 

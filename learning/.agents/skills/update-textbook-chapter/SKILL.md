@@ -45,7 +45,7 @@ The user will provide:
 | 1 | `.agents/skills/source-integrity/SKILL.md` | Zero World Knowledge principle, training data boundary (what requires a source vs. what doesn't), source readability verification, sub-agent rules, observed failure patterns, proof-of-work protocol | **Every phase.** This is the most critical rules file. It prevents hallucinated content from entering the chapter. |
 | 2 | `.agents/skills/write-better/SKILL.md` | Tone, sentence rhythm, emphasis hierarchy, AI tell avoidance, mathematical vs narrative modes, inline citations | Phase 5 (writing new paragraphs), Phase 6 (coherence pass) |
 | 3 | `.agents/skills/quarto-conventions/SKILL.md` | Heading levels, LaTeX formatting, cross-references, image paths, callout syntax | Phase 5 (section edits), Phase 6 (cross-references) |
-| 4 | `.agents/skills/visualization-standards/SKILL.md` | Image priority order, source image handling, D2 diagrams, hvplot patterns | Phase 5 (adding new visualizations) |
+| 4 | `.agents/skills/visualization-standards/SKILL.md` | Image priority order, source image handling, Fletcher diagrams, hvplot patterns | Phase 5 (adding new visualizations) |
 | 5 | `.agents/skills/web-source-fetching/SKILL.md` | Centralized source storage, folder naming, download commands, citation format | Phase 2 (downloading new sources) |
 | 6 | `.agents/skills/web-source-fetching/SKILL.md` | Site-specific fetch strategies, decision tree for choosing extraction method | Phase 2 (downloading new sources) |
 | 7 | `.agents/skills/high-quality-blogs/SKILL.md` | Blog attribution rules | Phase 5 (attributing blog-sourced content) |

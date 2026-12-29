@@ -345,7 +345,7 @@ The Lua filter that powers exercises is sensitive to Pandoc's AST parsing. Viola
 4. **Use Prediction Prompts before surprising results.** If a subsection presents a counterintuitive finding or non-obvious derivation, place a Prediction Prompt before it.
 5. **Use Ordering exercises for processes and sequences.** If a subsection teaches a multi-step process, algorithm, or proof, use an Ordering exercise.
 6. **Use Fill-in exercises after worked examples.** If a subsection contains a worked example, follow it with a Fill-in exercise that tests a variation.
-7. **The Introduction gets at most 1-2 lightweight exercises, always at the END of the section.** The Introduction sets context and hooks interest; exercises in the middle of it disrupt the narrative flow. Place all Introduction exercises after the notation table, at the very end of the file, before the transition sentence to the next section. The Introduction order is: Hook, Chapter Overview, Learning Objectives, Concept Map (D2), Notation, THEN Exercises.
+7. **The Introduction gets at most 1-2 lightweight exercises, always at the END of the section.** The Introduction sets context and hooks interest; exercises in the middle of it disrupt the narrative flow. Place all Introduction exercises after the notation table, at the very end of the file, before the transition sentence to the next section. The Introduction order is: Hook, Chapter Overview, Learning Objectives, Concept Map (Fletcher), Notation, THEN Exercises.
 8. **The Closing gets NO new exercises.** It already has Retrieval Practice Questions. Do not duplicate.
 9. **Add a blank line before and after every exercise block.** This ensures Quarto renders the divs correctly.
 

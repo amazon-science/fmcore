@@ -433,7 +433,7 @@ Create a table mapping each useful image to its caption and the section(s) where
 - ✅ Training curves / ablation results
 - ❌ Low-resolution or illegible images
 - ❌ Supplementary figures that don't add to the chapter's narrative
-- ❌ Figures whose content is better conveyed by a custom D2 diagram or hvPlot
+- ❌ Figures whose content is better conveyed by a custom Fletcher diagram or hvPlot
 
 ---
 
@@ -593,7 +593,7 @@ Before writing each section plan, **re-read the relevant downloaded sources** (`
 3. [Subtopic C — with visualization]
 
 **Key equations:** [List the main equations this section must include]
-**Visualizations:** [List diagrams/plots needed: D2 concept map, hvPlot, downloaded images]
+**Visualizations:** [List diagrams/plots needed: Fletcher concept map, hvPlot, downloaded images]
 **Source images to embed:** [List specific images from the Source Image Catalog below, by path]
 ```
 
@@ -630,7 +630,7 @@ The writing agent should copy these to `{Chapter}/images/` and embed them in the
 **Priority order for visuals (the writing agent should follow this):**
 
 1. **Source images from downloaded papers** — already in `.cache/sources/`. Canonical, authoritative, and high-quality.
-2. **D2 diagrams** — for concept maps, flowcharts, and structural diagrams.
+2. **Fletcher diagrams** — for concept maps, flowcharts, and structural diagrams.
 3. **Python/hvPlot** — for data visualizations, distributions, and function plots.
 4. **Web downloads** — for images not in .cache/sources/ (search and download during writing).
 5. **generate_image** — only as a last resort for custom illustrations.
@@ -644,7 +644,7 @@ The writing agent should copy these to `{Chapter}/images/` and embed them in the
 
 **Content:**
 1. Key takeaways (5-7 bullet points)
-2. Completed concept map (D2 diagram)
+2. Completed concept map (Fletcher diagram)
 3. Retrieval practice questions (5-7, with answers in collapsed callout)
 4. Common mistakes section
 5. Curated resource list (best intuitive resources — verified URLs only)
@@ -661,7 +661,7 @@ The writing agent should copy these to `{Chapter}/images/` and embed them in the
 
 **Notation table:** [List all mathematical symbols that will be used across sections. For each symbol, provide four columns: **Symbol**, **Definition** (for functions, show signature like $f\colon A \to B$), **Valid Values** (the domain: integers, positive reals, all reals, etc.), and **Example** (a concrete value from the running example).]
 
-**Concept map design:** [Describe the D2 concept map: nodes, connections, semantic classes]
+**Concept map design:** [Describe the Fletcher concept map: nodes, connections, semantic classes]
 
 **Prerequisite knowledge to recap:** [What prior knowledge needs brief refreshing]
 

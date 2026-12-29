@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Create one Fletcher diagram
 
-Create exactly one diagram for the subject given with `/fletcher-diagram`. If no subject is given, ask what the diagram should show. Produce an editable `.typ` source and one render: PNG for a Markdown document headed to Google Docs, SVG otherwise, unless the user requests a different format. When asked to prepare the whole document for Google Docs, provide an upload-ready `.docx` using the workflow below. Keep the ordinary D2 workflow for other textbook diagrams.
+Create exactly one diagram for the subject given with `/fletcher-diagram`. If no subject is given, ask what the diagram should show. Produce an editable `.typ` source and one render: PNG for a Markdown document headed to Google Docs, SVG otherwise, unless the user requests a different format. When asked to prepare the whole document for Google Docs, provide an upload-ready `.docx` using the workflow below. Use Fletcher for new textbook diagrams. Preserve existing D2 diagrams unless the user requests their conversion.
 
 ## Start with a runnable example
 
@@ -81,4 +81,4 @@ Use the [Fletcher repository](https://github.com/fletcher-package/fletcher) for 
 
 ## TODO
 
-Review the preserved local version of `.agents/skills/fletcher-diagrams/scripts/render.py` and its operator example for compatibility with the current Fletcher 0.6.0 CLI route. Do not downgrade Fletcher, add the Python compiler dependency, or change the default output formats as part of relocation.
+The preserved operator example was compiled and visually checked with Fletcher 0.6.0 using the current CLI. The old helper on the preserved local branch is an optional Python wrapper that renders SVG, PDF, and PNG by default. It is not required for the current CLI workflow and is not imported: doing so unchanged would add a Python compiler dependency and change output defaults. Keep the example on the preservation branch; do not downgrade Fletcher or change defaults as part of relocation.

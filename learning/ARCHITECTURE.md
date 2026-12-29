@@ -77,6 +77,10 @@ Native Mistral OCR is selected only by `TRANSCRIBE_MODEL=mistral-ocr` and uses `
 
 The default output is a merged `.qmd`. Existing chapter/index organization is preserved as `transcribe/prompts/pdf-to-qmd.md` for an explicitly requested private-worker pass over verified outputs. Conversion uses only the configured Transcribe pipeline; no main-agent page-processing fallback remains. Verification and fixing workers return metadata only, with detailed document corrections kept in private logs. A programmatic chapter/index output mode remains a TODO. `.env.example` contains placeholders; `.env.template` is its relative compatibility link.
 
+## Diagram policy
+
+New textbook diagrams use Typst/Fletcher. Existing D2 diagrams, source blocks, and render filters remain unchanged during unrelated edits. The old D2 template is retained only as a maintenance reference. Python data plots and copied source figures keep their existing roles. This default is settled by the user's explicit instruction; it is not an outstanding renderer decision.
+
 ## Storage and website
 
 Sources live in `.cache/sources/`. A local ignored `sources` symlink preserves existing chapter paths. Research-run files live in root `.deep-factual-search/<run-id>/`. Browser profiles live in `.cache/web-source-fetching/browser-profiles/`. Chat exports use `.cache/chat-exports/`. Temporary subprocess files use `.cache/tmp/`, with `TMPDIR` set there. Readers resolve historical paths from the old missing `.cache/chat-export/` location without changing stored conversation text.
@@ -91,7 +95,7 @@ The sync generator, shell wrapper, verification workflow, and old plugin manifes
 
 ## TODOs and validation limits
 
-A parent textbook skill, separate verification skill, executable runner, native workflow adapters, and durable retry/resume system remain proposals. Do not implement them as part of a structural migration. The preserved Fletcher multi-format helper and operator example still need compatibility review against the current 0.6.0 CLI route.
+A parent textbook skill, separate verification skill, executable runner, native workflow adapters, and durable retry/resume system remain proposals. Do not implement them as part of a structural migration. The preserved Fletcher operator example was compiled and visually checked against 0.6.0. Its Python multi-format wrapper remains optional and unimported because the CLI already renders the required formats and the wrapper changes dependency and output defaults.
 
 Validation checks names, metadata, relative links, dependencies, moved helpers, and existing regression tests. Installed-client discovery and a full textbook run on every required harness are separate checks; do not describe structural validation as an end-to-end harness test.
 

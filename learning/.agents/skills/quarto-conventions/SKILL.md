@@ -43,9 +43,9 @@ Statistics/
 
 ## Index File Template
 
-The index file should contain ONLY the YAML header and include statements. Most settings (format, jupyter kernel, execute options) are inherited from the project's `_quarto.yml` file — the index file only needs the title and the D2 diagram filter.
+The index file contains the YAML header and include statements. Most settings are inherited from `_quarto.yml`. New Fletcher SVG/PNG figures need no D2 filter. Retain the existing diagram filter in any index that still renders D2; do not remove legacy filters as part of the new default.
 
-**CRITICAL:** The filter path is RELATIVE from the `.qmd` file to the `_extensions` folder at the project root. Adjust the number of `../` based on folder depth:
+**For existing D2 indices:** The filter path is RELATIVE from the `.qmd` file to the `_extensions` folder at the project root. Adjust the number of `../` based on folder depth:
 - Files 1 level deep (e.g., `Statistics/Topic.qmd`): `../_extensions/...`
 - Files 2 levels deep (e.g., `Statistics/Subfolder/Topic.qmd`): `../../_extensions/...`
 
@@ -54,8 +54,6 @@ Example:
 ```yaml
 ---
 title: "Bayesian Credible Intervals"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
 ---
 ```
 

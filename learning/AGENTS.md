@@ -56,12 +56,24 @@ Repeated retrieval wastes bandwidth and context that could hold new information.
 ## Applying shared skills
 
 - Apply `python-environment` before project Python or package commands, and `incremental-file-writes` when changing files. Apply `write-better` when writing or editing textbook prose. Reuse already loaded instructions.
-- Invoke `revisit`, `handoff`, `fletcher-diagram`, and `openai-architecture-diagram` only when the user requests them. Their native invocation fields and Codex metadata preserve this behavior.
+- Invoke `revisit`, `handoff`, `fletcher-diagram`, and `openai-architecture-diagram` only when the user requests them. Their native invocation fields and Codex metadata preserve this behavior. The user's standing choice authorizes applying the Fletcher guide when a textbook task needs a new diagram; the standalone command remains manual.
 - Research and textbook skills name their dependencies. Apply those skills before the relevant stage; each dependency has 1 maintained body under `.agents/skills/`.
 - Tool names in migrated procedures describe capabilities. Use the active harness's equivalent file, shell, search, edit, and generic-subagent tools. A named role in a prompt does not require a globally registered custom agent. If required delegation or document isolation is unavailable, explain the limitation before dependent work.
 - Root instructions and the user's later decisions override older procedure examples about rereading, reading limits, opening format, temporary paths, and report files. Do not reopen unchanged text already available in context.
 - A skill's tool restrictions are instructions unless the harness actually enforces them. Do not claim that Markdown disables a tool or guarantees a security boundary.
-- Preserve current mainline policy where local alternatives remain unresolved. Flag conflicts involving writing style, semantic coloring, diagram choice, or file-write limits when they affect a task; do not replace the policy silently.
+- Preserve current mainline policy where local alternatives remain unresolved. Flag remaining conflicts involving writing style, semantic coloring, or file-write limits when they affect a task; do not replace the policy silently.
+
+
+## New textbook diagrams
+
+- Use Typst/Fletcher for newly created textbook diagrams, including concept maps and flowcharts. Apply the maintained `fletcher-diagram` guide; use `openai-architecture-diagram` only when that particular style is requested.
+- Keep existing D2 diagrams, source files, and the D2 rendering extension. Do not convert old diagrams as part of unrelated edits. Python data plots and copied source figures retain their existing roles.
+- Older D2 creation examples in retained procedures are legacy guidance. They do not override the Fletcher default for new work. A missing compiler or failed render is a problem to diagnose, not permission to silently switch diagram tools.
+
+> User: “...we should stop using D2 diagrams and we should use Fletcher diagrams instead.”
+
+> User: “I don't want to go back and change anything but like this going forward this is what I want to use”
+
 
 ## Commits during a turn
 
