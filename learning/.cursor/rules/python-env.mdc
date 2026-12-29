@@ -13,6 +13,8 @@ This project uses a **conda environment** named `ai-learning-gems`.
 
 ```bash
 $(conda info --base)/envs/ai-learning-gems/bin/python script.py
+# On multi-user Linux setups where conda stores user envs in ~/.conda/envs/:
+# ~/.conda/envs/ai-learning-gems/bin/python script.py
 ```
 
 **FALLBACK: If you are in an interactive terminal** where conda has been initialized, you can activate the env:

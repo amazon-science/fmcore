@@ -6,8 +6,7 @@ Textbook-style chapters on technical/mathematical topics, generated using LLM ag
 
 This project uses **agentic LLM prompts** to generate high-quality educational content. The prompts are designed for:
 
-- **Cursor** (prompts in `.cursor/commands/`)
-- **Windsurf** (prompts in `.agent/workflows/`)
+- **Cursor** (commands in `.cursor/commands/`, rules in `.cursor/rules/`, skills in `.cursor/skills/`)
 
 **Recommended model:** Claude Opus 4.5 — works well for generating both prose and D2 diagrams.
 
@@ -17,8 +16,10 @@ This project uses **agentic LLM prompts** to generate high-quality educational c
 AI-Learning-Gems/
 ├── _quarto.yml                  # Global config (kernel, format)
 ├── _extensions/pandoc-ext/      # D2 diagram filter
-├── .cursor/commands/            # Cursor agent prompts
-├── .agent/workflows/            # Windsurf agent prompts
+├── .cursor/
+│   ├── commands/                # Cursor agent prompts
+│   ├── rules/                   # Always-on project rules
+│   └── skills/                  # Workspace skills (transcribe, revisit, diagrams, etc.)
 ├── scripts/                     # Source extraction tools
 │   ├── authenticated_extract.py # Login-gated / JS-heavy pages → MD + images
 │   ├── setup_browser_profile.py # One-time login to create browser profiles
@@ -35,28 +36,43 @@ AI-Learning-Gems/
 
 ## Setup
 
-### Prerequisites (Homebrew — one-time global install)
+### Prerequisites (System Tools — one-time global install)
 
-These tools cannot be installed inside conda and must be installed system-wide:
+These tools cannot be installed via `pip` and must be installed system-wide (macOS via Homebrew, or Linux via `conda-forge` / official releases):
 
 ```bash
+# macOS (Homebrew)
 brew install --cask quarto    # Document rendering (.qmd → HTML/PDF)
 brew install d2               # Diagram generation
-brew install pandoc            # Document conversion
-brew install imagemagick       # PDF figure → PNG conversion
-brew install ghostscript       # Required by ImageMagick for PDF rasterization
+brew install pandoc           # Document conversion
+brew install imagemagick      # PDF figure → PNG conversion
+brew install ghostscript      # Required by ImageMagick for PDF rasterization
+brew install typst            # Required by fletcher-diagram, openai-architecture-diagram, transcribe
+brew install poppler          # pdfinfo + pdftotext (diagram QA & overlap detection)
 
 # Pin versions to prevent brew auto-upgrading them
-brew pin d2 pandoc imagemagick ghostscript
+brew pin d2 pandoc imagemagick ghostscript typst poppler
 ```
+
+> **Linux (no Homebrew):** Install `imagemagick`, `ghostscript`, `typst`, and `poppler` via `conda install -n ai-learning-gems -c conda-forge imagemagick ghostscript typst=0.15.1 poppler`, and install `quarto`, `d2`, and `pandoc` from their official release archives into `~/.local/bin/`.
 
 Verify versions (must match at least the same minor version):
 ```bash
-quarto --version    # 1.7.x (tested with 1.7.31)
-d2 --version        # 0.7.x (tested with 0.7.1)
-pandoc --version    # 3.8.x (tested with 3.8.3)
-magick --version    # 7.1.x (tested with 7.1.2)
-gs --version        # 10.x  (tested with 10.06)
+quarto --version    # 1.7.x+ (tested with 1.7.31 / 1.11.10)
+d2 --version        # 0.7.x+ (tested with 0.7.1 / 0.12.1)
+pandoc --version    # 3.8.x+ (tested with 3.8.3 / 3.15)
+magick --version    # 7.1.x+ (tested with 7.1.2)
+gs --version        # 10.x   (tested with 10.06 / 10.08)
+typst --version     # 0.15.x (Fletcher 0.6.0 requires Typst >= 0.15.0)
+pdfinfo -v          # poppler (provides pdfinfo + pdftotext)
+```
+
+For Typst/Fletcher skills (`fletcher-diagram`, `openai-architecture-diagram`, `transcribe`), pin the package cache inside the conda env so compiles work offline after the first download:
+
+```bash
+conda env config vars set -n ai-learning-gems \
+  "TYPST_PACKAGE_CACHE_PATH=$HOME/.conda/envs/ai-learning-gems/share/typst/packages"
+# (or $(conda info --base)/envs/ai-learning-gems/share/typst/packages if writable)
 ```
 
 > **Note**: Homebrew does not support installing specific versions (`brew install d2@0.7.1` won't work).
@@ -88,10 +104,36 @@ Verify:
 ```bash
 conda activate ai-learning-gems
 python --version                                    # 3.13.x
-python -c "import numpy, pandas, matplotlib, scipy, crawl4ai; print('OK')"
+python -c "import numpy, pandas, matplotlib, scipy, crawl4ai, slowburn, litellm, pymupdf, playwright; print('OK')"
 jupyter kernelspec list | grep ai-learning-gems     # Should show the kernel
 quarto check jupyter                                # Should show ai-learning-gems in kernel list
 ```
+
+### Environment Variables (`.env`)
+
+Copy `.env.template` to `.env` (gitignored) and fill in only the keys for the features you use:
+
+```bash
+cp .env.template .env
+```
+
+- `MISTRAL_API_KEY`: `scripts/mistral_ocr.py`, `scripts/onenote_pdf_to_markdown.py`
+- `OPENAI_API_KEY`: Chat with Book feature
+- `OPENROUTER_API_KEY`: `scripts/chat_server.py`
+- `TRANSCRIBE_MODEL`, `TRANSCRIBE_BASE_URL`, `TRANSCRIBE_API_KEY`, `TRANSCRIBE_VERIFICATION_MODEL`, `TRANSCRIBE_FIXING_MODEL`: `transcribe` skill (verify with `transcribe_notes.py --check-config`; never read `.env` directly)
+
+### Workspace Skills (`.cursor/skills/`)
+
+All skills use the single **`ai-learning-gems`** conda environment (no separate envs required):
+
+| Skill | Extra Dependencies (beyond base setup above) |
+|---|---|
+| `transcribe` | `slowburn` (in `requirements.txt`), `playwright` (via `crawl4ai-setup`), `typst`, `poppler`, `imagemagick`, `TRANSCRIBE_*` in `.env` |
+| `fletcher-diagram` | `typst` (`>= 0.15.0`) + `TYPST_PACKAGE_CACHE_PATH` (Pandoc for `.docx` export) |
+| `openai-architecture-diagram` | `typst` (`>= 0.15.0`), `imagemagick` (`magick`), `poppler` (`pdfinfo`) |
+| `revisit` | stdlib only (no extra deps) |
+| `handoff` | prompt-only (no scripts/deps) |
+| `export-notion-chat` | Optional MCP mode: `uv pip install "mcp>=2.3" keyring` (`beautifulsoup4` already in `requirements.txt` for HTML fallback; macOS uses Keychain, Linux falls back to a `0600` file) |
 
 ### Crawl4AI Browser Setup (for authenticated web extraction)
 

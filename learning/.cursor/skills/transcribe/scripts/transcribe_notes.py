@@ -870,6 +870,7 @@ def check_qmd(path: Path) -> List[str]:
         except ValueError as e:
             return [f"could not parse pandoc JSON ({e}); skipped structure check"]
     problems: Dict[str, int] = {}
+    raw_details: List[str] = []
 
     def walk(node) -> None:
         if isinstance(node, dict):
@@ -883,6 +884,8 @@ def check_qmd(path: Path) -> List[str]:
                 problems[t] = problems.get(t, 0) + 1  # plot cells / fallback specs are intended
             elif t == "RawInline" or (t == "RawBlock" and "nv-table" not in node["c"][1]):
                 problems["raw HTML/TeX"] = problems.get("raw HTML/TeX", 0) + 1
+                fmt = node["c"][0] if isinstance(node.get("c"), list) and node["c"] else "?"
+                raw_details.append(f"{t}:{fmt}")
             for v in node.values():
                 walk(v)
         elif isinstance(node, list):
@@ -890,7 +893,33 @@ def check_qmd(path: Path) -> List[str]:
                 walk(v)
 
     walk(doc)
-    return [f"{k}: {v}" for k, v in problems.items()]
+    out = []
+    for k, v in problems.items():
+        if k == "raw HTML/TeX" and raw_details:
+            # Summarize only structural types/formats (never print private document prose)
+            counts: Dict[str, int] = {}
+            for d in raw_details:
+                counts[d] = counts.get(d, 0) + 1
+            detail_str = ", ".join(f"{dk} x{dc}" for dk, dc in sorted(counts.items()))
+            # Report structural line numbers only when HTML-format raw nodes exist (skip .nv-table blocks)
+            loc = ""
+            if any("html" in dk for dk in counts):
+                lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+                in_nv_table = False
+                tag_lines = []
+                for idx, ln in enumerate(lines, 1):
+                    if "nv-table" in ln:
+                        in_nv_table = True
+                    if not in_nv_table and re.search(r"<[A-Za-z/!][^>]*>", ln):
+                        tag_lines.append(str(idx))
+                    if in_nv_table and "</table>" in ln:
+                        in_nv_table = False
+                if tag_lines:
+                    loc = f"; candidate HTML lines: {', '.join(tag_lines[:15])}"
+            out.append(f"{k}: {v} ({detail_str}{loc})")
+        else:
+            out.append(f"{k}: {v}")
+    return out
 
 
 # ---------------------------------------------------------------------------------------------

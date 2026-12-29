@@ -32,7 +32,10 @@ tqdm==4.67.2
 
 # Mistral OCR (PDF to Markdown conversion)
 mistralai==1.11.1
-python-dotenv==1.2.1
+python-dotenv>=1.2.2
+
+# Transcribe skill (concurrent LLM calls + retries)
+slowburn>=0.6.1
 
 # Authenticated Web Extraction (JS-heavy / login-gated pages)
 crawl4ai>=0.8.0
@@ -47,3 +50,7 @@ fastapi>=0.109.2
 uvicorn>=0.27.1
 openai>=1.55.0
 litellm>=1.53.1
+
+# Optional: export-notion-chat skill (MCP export; install if needed)
+# mcp>=2.3
+# keyring

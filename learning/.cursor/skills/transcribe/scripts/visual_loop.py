@@ -10,17 +10,39 @@ All visuals of a document advance in lock-step, so each step is one parallel bat
 """
 from __future__ import annotations
 
+import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 import visuals as V
 
-AI_ENV_PY = Path.home() / "miniconda3/envs/ai-learning-gems/bin/python"  # has playwright + hvplot
+
+def _find_playwright_python() -> Path:
+    """Locate a Python interpreter with playwright installed (prefer current env)."""
+    explicit = os.environ.get("TRANSCRIBE_PLAYWRIGHT_PY", "").strip()
+    if explicit and Path(explicit).exists():
+        return Path(explicit)
+    if importlib.util.find_spec("playwright") is not None:
+        return Path(sys.executable)
+    for cand in (
+        Path.home() / ".conda" / "envs" / "ai-learning-gems" / "bin" / "python",
+        Path.home() / "miniconda3" / "envs" / "ai-learning-gems" / "bin" / "python",
+        Path.home() / "anaconda3" / "envs" / "ai-learning-gems" / "bin" / "python",
+    ):
+        if cand.exists():
+            return cand
+    found = shutil.which("python3")
+    return Path(found) if found else Path(sys.executable)
+
+
+AI_ENV_PY = _find_playwright_python()
 SNAPSHOT = Path(__file__).resolve().parent / "snapshot_html.py"
 FENCE = re.compile(r"^```(table|diagram|plot)[ \t]*\n(.*?)\n```[ \t]*$", re.DOTALL | re.MULTILINE)
 

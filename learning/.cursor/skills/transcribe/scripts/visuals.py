@@ -707,7 +707,15 @@ def diagram_typst(spec: dict, kit_import: str) -> Tuple[str, str]:
 
 
 def find_typst() -> Optional[List[str]]:
-    for cand in (shutil.which("typst"), str(Path.home() / "miniconda3/envs/ai-learning-gems/bin/typst")):
+    import sys
+
+    for cand in (
+        shutil.which("typst"),
+        str(Path(sys.executable).parent / "typst"),
+        str(Path.home() / ".conda" / "envs" / "ai-learning-gems" / "bin" / "typst"),
+        str(Path.home() / "miniconda3" / "envs" / "ai-learning-gems" / "bin" / "typst"),
+        str(Path.home() / "anaconda3" / "envs" / "ai-learning-gems" / "bin" / "typst"),
+    ):
         if cand and Path(cand).exists():
             return [cand]
     return None

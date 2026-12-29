@@ -83,7 +83,7 @@ It prints **only** these 5 keys (checking `$TRANSCRIBE_NOTES_ENV` / `--env`, the
 
 If `--check-config` exits non-zero (missing `.env` or any missing key), **STOP and prompt the user** to configure the missing keys in `.env` (see `.env.template`), and confirm which subagent models to use in the active harness for verification and fixing.
 
-Python dependencies: `litellm`, `slowburn`, `pymupdf`, `numpy`, `PyYAML`, `python-dotenv`. Diagrams need `typst` on `PATH` or in the `ai-learning-gems` conda env.
+Use the **`ai-learning-gems`** conda environment (the only Python environment required by this repo — see `README.md`). Check its path via `$(conda info --base)/envs/ai-learning-gems/bin/python` (or `~/.conda/envs/ai-learning-gems/bin/python` if conda placed user envs under `$HOME/.conda/envs/`). All Python dependencies (`litellm`, `slowburn`, `pymupdf`, `numpy`, `PyYAML`, `python-dotenv`, `playwright`) are in `requirements.txt`; diagrams also require `typst`, `poppler` (`pdftotext`/`pdfinfo`), and `imagemagick` (`magick`).
 
 ### Step 2 — Stage Input & Handle by Input Format
 
@@ -150,10 +150,11 @@ Pass the prompt template at [prompts/verify_subagent.md](prompts/verify_subagent
 - `{{CHUNK_IMAGES_DIR}}` (`sources/<doc-slug>/transcribed/.work/<batch-title>/chunks`)
 - `{{TRANSCRIPT_PATH}}` (`sources/<doc-slug>/transcribed/<stem>-p1-30.qmd`)
 - `{{FIGURES_DIR}}` (`sources/<doc-slug>/transcribed/figures`)
+- `{{VISUAL_ISSUES}}` (list any visual from `visuals/summary.json` whose best score is `< 8` or failed to render, or `none`)
 - `{{AUDIT_LOG_PATH}}` (`sources/<doc-slug>/transcribed/review-log.md`)
 - `{{VERIFICATION_MODEL}}` (model name from `--check-config` or confirmed by user)
 
-The verification subagent compares every page image in the batch against the transcript strictly for **transcription accuracy only** (no style/content/formatting commentary), appends results to `review-log.md`, and returns `SUMMARY` + `FLAGGED_PAGES`.
+The verification subagent compares every page image in the batch against the transcript **and every rendered figure PNG/SVG in `FIGURES_DIR`** strictly for **transcription accuracy only** (no style/content/formatting commentary), appends results to `review-log.md`, and returns `SUMMARY` + `FLAGGED_PAGES`.
 
 **Main agent reads `review-log.md`** (never images or transcript).
 
