@@ -239,7 +239,7 @@ def run(core, argv=None):
             with destination.open("x", encoding="utf-8", newline="") as stream:
                 stream.write(text)
         else:
-            folder = core.REPO_ROOT / ".cache" / "chat-export" / "codex" / history.sid
+            folder = core.REPO_ROOT / ".cache" / "chat-exports" / "codex" / history.sid
             folder.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="", delete=False,
                                              dir=folder, prefix="codex-", suffix=".md") as stream:

@@ -12,7 +12,7 @@ mkdir -p .cache/tmp
 export TMPDIR="$PWD/.cache/tmp"
 ```
 
-Use the `ai-learning-gems` conda environment. The paths below are relative to the Git repository root. Store exports under `.cache/chat-export/<provider>/<session>/` unless the user chooses another location.
+Use the `ai-learning-gems` conda environment. The paths below are relative to the Git repository root. Store exports under `.cache/chat-exports/<provider>/<session>/` unless the user chooses another location.
 
 Native exporters save the archive and print the requested turns in the same call. Use `--no-read` when only storage was requested. Saved HTML and Notion MCP can retain full exports while the shared reader returns only the requested turns. Report source gaps honestly.
 
@@ -93,9 +93,9 @@ Large Notion tool results can be offloaded inside Notion's sandbox. MCP returns 
 Use `notion_scraper.py` for `data-agent-service-find-row` or the older `data-agent-chat-user-step-id` layout. Use `notion_shared_chat_scraper.py` for `notion-shared-chat-markdown`. Choosing the wrong layout can produce an empty transcript even with exit status 0.
 
 ```bash
-python .agents/skills/chat-export/scripts/notion_scraper.py "chat.html" -o ".cache/chat-export/notion-html/transcript.md"
-python .agents/skills/chat-export/scripts/claude_chat_html_to_md.py "chat.html" -o ".cache/chat-export/claude-ai/transcript.md"
-python .agents/skills/chat-export/scripts/chatgpt_chat_html_to_md.py "chat.html" -o ".cache/chat-export/chatgpt/transcript.md"
+python .agents/skills/chat-export/scripts/notion_scraper.py "chat.html" -o ".cache/chat-exports/notion-html/transcript.md"
+python .agents/skills/chat-export/scripts/claude_chat_html_to_md.py "chat.html" -o ".cache/chat-exports/claude-ai/transcript.md"
+python .agents/skills/chat-export/scripts/chatgpt_chat_html_to_md.py "chat.html" -o ".cache/chat-exports/chatgpt/transcript.md"
 ```
 
 Create the output directory first. The converters retain their explicit `-o` argument and next-to-input default for direct callers. Check that output is nonempty and contains the expected roles. Saved HTML includes only what the page rendered, so virtualized earlier turns, collapsed tools, or attachments may be absent. Claude.ai supports `--no-status` for omitting status rows.
@@ -106,7 +106,7 @@ Create the output directory first. The converters retain their explicit `-o` arg
 ```bash
 python .agents/skills/chat-export/scripts/chat_turns.py "chat.html" --turns 30
 python .agents/skills/chat-export/scripts/chat_turns.py "transcript.md" --turns 30
-python .agents/skills/chat-export/scripts/chat_turns.py ".cache/chat-export/notion/SESSION/events.jsonl" --turns 30
+python .agents/skills/chat-export/scripts/chat_turns.py ".cache/chat-exports/notion/SESSION/events.jsonl" --turns 30
 ```
 
 The reader uses original HTML message structure, Notion event types, or the Markdown's structured companion. Older Markdown without its companion needs the original HTML/events or a fresh export. Saved pages can still omit virtualized or unsaved earlier messages; the reader cannot recover content absent from the source.

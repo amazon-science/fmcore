@@ -79,7 +79,7 @@ The default output is a merged `.qmd`. Existing chapter/index organization is pr
 
 ## Storage and website
 
-Sources live in `.cache/sources/`. A local ignored `sources` symlink preserves existing chapter paths. Research-run files live in root `.deep-factual-search/<run-id>/`. Browser profiles live in `.cache/web-source-fetching/browser-profiles/`. Exports and temporary subprocess files use `.cache/`; set `TMPDIR` to `.cache/tmp/`.
+Sources live in `.cache/sources/`. A local ignored `sources` symlink preserves existing chapter paths. Research-run files live in root `.deep-factual-search/<run-id>/`. Browser profiles live in `.cache/web-source-fetching/browser-profiles/`. Chat exports use `.cache/chat-exports/`. Temporary subprocess files use `.cache/tmp/`, with `TMPDIR` set there. Readers resolve historical paths from the old missing `.cache/chat-export/` location without changing stored conversation text.
 
 Website rendering, preview, listing generation, cleanup, asset copying, and the optional local chat backend belong to `quarto-website`. `_quarto.yml` uses skill-owned helper paths. `_extensions/` remains in Quarto's native location. The local chat backend binds to loopback.
 

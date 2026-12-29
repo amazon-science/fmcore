@@ -96,8 +96,16 @@ def html_messages(path, source=None):
     return messages
 
 
-def load_chat(path, source=None):
+def resolve_export_path(path):
     path = Path(path).expanduser().resolve()
+    old = Path(__file__).resolve().parents[4] / ".cache" / "chat-export"
+    if not path.exists() and path.is_relative_to(old):
+        return old.parent / "chat-exports" / path.relative_to(old)
+    return path
+
+
+def load_chat(path, source=None):
+    path = resolve_export_path(path)
     if path.is_dir():
         path = path / ("events.jsonl" if (path / "events.jsonl").exists() else "conversation.md")
     archive = path if path.name.endswith(".turns.json") else Path(str(path) + ".turns.json")

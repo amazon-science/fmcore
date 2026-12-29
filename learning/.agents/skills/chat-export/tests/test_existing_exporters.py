@@ -30,8 +30,8 @@ antigravity = load('export_antigravity_chat')
 
 class ExporterTests(unittest.TestCase):
     def test_defaults_use_the_repository_cache(self):
-        self.assertEqual(cursor.DEFAULT_OUT_ROOT, ROOT / '.cache/chat-export/cursor')
-        self.assertEqual(antigravity.DEFAULT_OUT_ROOT, ROOT / '.cache/chat-export/antigravity')
+        self.assertEqual(cursor.DEFAULT_OUT_ROOT, ROOT / '.cache/chat-exports/cursor')
+        self.assertEqual(antigravity.DEFAULT_OUT_ROOT, ROOT / '.cache/chat-exports/antigravity')
 
     def test_cursor_keeps_messages_and_drops_tool_blocks(self):
         with tempfile.TemporaryDirectory(dir=TEST_CACHE) as directory:

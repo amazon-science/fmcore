@@ -9,7 +9,7 @@ Reads JSONL transcripts Antigravity writes to:
 A turn is one USER_INPUT message plus the PLANNER_RESPONSE text that followed
 it. Tool calls, tool outputs, thinking blocks, system messages, and checkpoints
 are omitted. Default export is the last 30 turns to
-.cache/chat-export/antigravity/<chat-id>/conversation.md.
+.cache/chat-exports/antigravity/<chat-id>/conversation.md.
 
 Stdlib only. See the chat-export skill for storage and session selection.
 """
@@ -37,7 +37,7 @@ BRAIN_ROOTS = (
     HOME / ".gemini" / "antigravity" / "brain",
 )
 REPO_ROOT = Path(__file__).resolve().parents[4]
-DEFAULT_OUT_ROOT = REPO_ROOT / ".cache" / "chat-export" / "antigravity"
+DEFAULT_OUT_ROOT = REPO_ROOT / ".cache" / "chat-exports" / "antigravity"
 
 USER_REQUEST_RE = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.DOTALL)
 ADDITIONAL_METADATA_RE = re.compile(
@@ -441,7 +441,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--out",
         default=None,
-        help="Output directory. Default: .cache/chat-export/antigravity/<chat-id>/",
+        help="Output directory. Default: .cache/chat-exports/antigravity/<chat-id>/",
     )
     parser.add_argument(
         "--list",

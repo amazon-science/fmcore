@@ -492,7 +492,7 @@ def main() -> None:
         _run(cmd_call(a.name, a.args))
     else:
         sid = a.session_url.rstrip("/").split("/")[-1]
-        out = a.out or REPO_ROOT / ".cache" / "chat-export" / "notion" / sid
+        out = a.out or REPO_ROOT / ".cache" / "chat-exports" / "notion" / sid
         _run(cmd_export(a.session_url, out, full=True))
 
 

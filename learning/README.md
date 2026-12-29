@@ -20,7 +20,7 @@ AI-Learning-Gems/
 ├── .agents/skills/              # Skill-owned procedures, scripts, prompts, and assets
 ├── .claude/skills/              # Relative links to the shared skills
 ├── .cache/sources/              # Downloaded sources, ignored by Git
-├── .cache/chat-export/          # Local exports, ignored by Git
+├── .cache/chat-exports/          # Local exports, ignored by Git
 ├── .deep-factual-search/        # Research runs, ignored by Git
 ├── _quarto.yml
 ├── _extensions/

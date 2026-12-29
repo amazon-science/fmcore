@@ -435,6 +435,8 @@ def page_ranges(text: str, maximum: int = PAGE_BYTES) -> list[tuple[int, int]]:
 
 
 def read_export(path: Path, page: int) -> int:
+    from chat_turns import resolve_export_path
+    path = resolve_export_path(path)
     # Read bytes so CRLF and all other original whitespace survive.
     text = path.read_bytes().decode("utf-8")
     ranges = page_ranges(text)

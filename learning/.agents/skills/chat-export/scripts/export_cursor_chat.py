@@ -7,7 +7,7 @@ Reads JSONL transcripts Cursor writes to:
 
 A turn is one user message plus the assistant text that followed it.
 tool_use blocks are omitted. Default export is the last 30 turns to
-.cache/chat-export/cursor/<chat-id>/conversation.md.
+.cache/chat-exports/cursor/<chat-id>/conversation.md.
 
 See the chat-export skill for storage and session selection.
 """
@@ -36,7 +36,7 @@ COMPOSER_DB = (
     HOME / "Library" / "Application Support" / "Cursor" / "User" / "globalStorage" / "state.vscdb"
 )
 REPO_ROOT = Path(__file__).resolve().parents[4]
-DEFAULT_OUT_ROOT = REPO_ROOT / ".cache" / "chat-export" / "cursor"
+DEFAULT_OUT_ROOT = REPO_ROOT / ".cache" / "chat-exports" / "cursor"
 
 USER_QUERY_RE = re.compile(r"<user_query>\s*(.*?)\s*</user_query>", re.DOTALL)
 TIMESTAMP_RE = re.compile(r"<timestamp>\s*(.*?)\s*</timestamp>")
@@ -444,7 +444,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--out",
         default=None,
-        help="Output directory. Default: .cache/chat-export/cursor/<chat-id>/",
+        help="Output directory. Default: .cache/chat-exports/cursor/<chat-id>/",
     )
     parser.add_argument(
         "--list",

@@ -228,6 +228,20 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual([m["text"] for m in data["turns"][0]["messages"]],
                          ["Boundary user", "Boundary answer"])
 
+    def test_old_cache_paths_resolve_after_export_store_rename(self):
+        root = Path(__file__).resolve().parents[4]
+        new = root / '.cache/chat-exports'
+        new.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=new) as directory:
+            path = Path(directory) / 'conversation.md'
+            path.write_text('Preserved Markdown')
+            turns = [{"index": 1, "messages": [{"role": "user", "text": "Preserved message"}]}]
+            chat_turns.save_archive(path, turns)
+            old = root / '.cache/chat-export' / path.relative_to(new)
+            recovered, _ = chat_turns.load_chat(old)
+            self.assertEqual(recovered, turns)
+            self.assertFalse(old.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
