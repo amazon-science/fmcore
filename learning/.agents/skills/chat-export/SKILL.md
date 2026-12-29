@@ -14,7 +14,13 @@ export TMPDIR="$PWD/.cache/tmp"
 
 Use the `ai-learning-gems` conda environment. The paths below are relative to the Git repository root. Store exports under `.cache/chat-export/<provider>/<session>/` unless the user chooses another location.
 
-Run the relevant helper so source content goes directly to disk. Report the output paths, turn/event counts, and retrieval gaps in chat. Reading an exported conversation is a separate task with its requested scope.
+Native exporters save the archive and print the requested turns in the same call. Use `--no-read` when only storage was requested. Saved HTML and Notion MCP can retain full exports while the shared reader returns only the requested turns. Report source gaps honestly.
+
+## Turn convention
+
+One turn is a real user prompt plus all assistant responses until the next real user prompt. Commentary and final replies remain in that same turn. Revisit defaults to **30 turns** on every surface unless the user specifies N; `--turns 0` means all turns.
+
+New Markdown exports include a `.turns.json` companion with the full parsed conversation and exact message boundaries. The Markdown view can contain only the selected N turns. Keep both files for reliable later range reads; never infer boundaries from headings quoted inside message text.
 
 ## Select the source
 
@@ -34,33 +40,33 @@ The existing Claude converter handles saved **claude.ai web pages**. Claude Code
 
 ## TODO
 
-- Add a Claude Code JSONL reader after its scope is approved. Keep this separate from the existing claude.ai HTML conversion.
+- Add a Claude Code JSONL reader after its scope is approved, using the same 30-turn default and turn definition. Keep this separate from the existing claude.ai HTML conversion.
 - Record other proposed new capabilities here for review before implementing them.
 
 ## Codex
 
 ```bash
-python .agents/skills/chat-export/scripts/export_codex_chat.py --most-recent 25
+python .agents/skills/chat-export/scripts/export_codex_chat.py --turns 30
 python .agents/skills/chat-export/scripts/export_codex_chat.py --list
-python .agents/skills/chat-export/scripts/export_codex_chat.py --session-id UUID --most-recent 25
+python .agents/skills/chat-export/scripts/export_codex_chat.py --session-id UUID --turns 30
 ```
 
-The helper selects the current session through `CODEX_THREAD_ID` or `CODEX_SESSION_ID` and verifies transcript metadata. Use an explicit ID or transcript when deliberately selecting another conversation. It rejects ambiguous transcript matches.
+The helper selects the current session through `CODEX_THREAD_ID` or `CODEX_SESSION_ID` and verifies transcript metadata. It follows the recorded continuation/ancestor chain and exact record/byte cutoffs, excluding abandoned tails. It deduplicates proven copies without collapsing real repeated prompts. Use an explicit ID or transcript only when deliberately selecting another conversation or recorded branch. It does not choose a chat by file size or modification time.
 
 Default output is user and assistant messages with recorded compaction context. `--tools`, `--thinking`, and `--include-meta` add the corresponding stored records. `--out FILE` selects a new output file and preserves existing files. Exit status 2 identifies a partial export.
 
-It prints a complete reading plan. When the user asks to read the export, use the plan and the project's context-reuse instructions. Recover missing context while preserving decisions already established.
+It prints all selected turns together, with a final coverage footer. There is no mandatory fixed-page plan. If the harness reports clipping, recover only unread turn ranges from the same archive using `chat_turns.py --from-turn A --to-turn B`; do not re-export or repeat complete turns already read. A footer is insufficient if the tool reports that it removed text from the middle.
 
 ## Cursor and Antigravity
 
 ```bash
-python .agents/skills/chat-export/scripts/export_cursor_chat.py --chat-id UUID --turns 25
-python .agents/skills/chat-export/scripts/export_antigravity_chat.py --chat-id UUID --turns 25
+python .agents/skills/chat-export/scripts/export_cursor_chat.py --chat-id UUID --turns 30
+python .agents/skills/chat-export/scripts/export_antigravity_chat.py --chat-id UUID --turns 30
 ```
 
 Both support `--list`, `--name`, `--out DIRECTORY`, and `--turns 0` for the whole conversation. Supply the known current chat ID when available. Use the existing Revisit skill for context recovery and its complete-reading procedure.
 
-The export contains user/assistant turns and omits tool traffic. Cursor's `--keep-synthetic` and Antigravity's equivalent preserve injected user records when requested. Antigravity also supports `--prefer-compact` and `--include-subagents` for listing.
+The default is the last 30 user turns, with all intervening assistant responses. The full parsed conversation is retained in the companion archive. The export omits tool traffic. Cursor's `--keep-synthetic` and Antigravity's equivalent preserve injected user records when requested. Antigravity also supports `--prefer-compact` and `--include-subagents` for listing.
 
 ## Notion AI sessions
 
@@ -93,3 +99,16 @@ python .agents/skills/chat-export/scripts/chatgpt_chat_html_to_md.py "chat.html"
 ```
 
 Create the output directory first. The converters retain their explicit `-o` argument and next-to-input default for direct callers. Check that output is nonempty and contains the expected roles. Saved HTML includes only what the page rendered, so virtualized earlier turns, collapsed tools, or attachments may be absent. Claude.ai supports `--no-status` for omitting status rows.
+
+
+## Read the last N turns from a full export
+
+```bash
+python .agents/skills/chat-export/scripts/chat_turns.py "chat.html" --turns 30
+python .agents/skills/chat-export/scripts/chat_turns.py "transcript.md" --turns 30
+python .agents/skills/chat-export/scripts/chat_turns.py ".cache/chat-export/notion/SESSION/events.jsonl" --turns 30
+```
+
+The reader uses original HTML message structure, Notion event types, or the Markdown's structured companion. Older Markdown without its companion needs the original HTML/events or a fresh export. Saved pages can still omit virtualized or unsaved earlier messages; the reader cannot recover content absent from the source.
+
+Read all selected turns. If a tool clips the response, use absolute `--from-turn` and `--to-turn` ranges on that same archive. The legacy Codex `--page` flag is retained only for old callers; it is not the Revisit workflow.

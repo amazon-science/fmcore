@@ -65,9 +65,11 @@ A globally registered named worker is unnecessary for these procedures. Use an a
 
 ## Export and context recovery
 
-`chat-export` owns Notion export, saved Notion/ChatGPT/claude.ai HTML conversion, and existing Codex/Cursor/Antigravity transcript readers. `revisit` selects the appropriate reader and requires the main agent to read the selected export completely. Codex retains its existing whole-session default unless narrowed; Cursor and Antigravity retain 25 turns. The current manual invocation fields are preserved, with Codex policy metadata for the manual skills.
+`chat-export` owns Notion export, saved Notion/ChatGPT/claude.ai HTML conversion, and existing Codex/Cursor/Antigravity transcript readers. One turn is a real user prompt plus all assistant responses until the next user prompt. Revisit defaults to 30 turns on every surface. Native commands export and read the selected turns together. Full HTML/Notion exports can remain intact while `chat_turns.py` reads their last N turns. The current manual invocation fields are preserved, with Codex policy metadata for the manual skills.
 
-Claude Code JSONL export is a TODO; it is distinct from claude.ai HTML conversion. Automatic continuation-file aggregation is also a TODO. Existing readers retain explicit selection and ambiguity checks.
+Codex follows recorded continuation and ancestor links with exact record/byte cutoffs, excludes abandoned tails, and removes proven copies while retaining real repeated prompts. New Markdown exports have a `.turns.json` companion containing the full parsed conversation. Reuse that archive for later turn-range reads instead of exporting again. Fixed byte-page reading is no longer the Revisit workflow; actual tool clipping still requires recovery of unread text.
+
+Claude Code JSONL export remains a TODO with the same 30-turn convention; it is distinct from claude.ai HTML conversion. Existing readers retain explicit selection and report missing or uncertain source history.
 
 ## Transcription
 
