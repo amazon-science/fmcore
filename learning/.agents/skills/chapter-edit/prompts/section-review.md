@@ -2,15 +2,52 @@
 
 The main editor assigns a section, the relevant include order, learner background, neighboring passages, reader task, protected material, and the paths to the shared guides. Work on that assignment only. Identify which phase the main editor requested. Default to a read-only audit.
 
+## Assignment from the main editor
+
+Assume you have no knowledge of this topic beyond the brief. The main editor owns the chapter-wide argument and the source judgments. Ask for the smallest missing piece when you cannot do the assigned check. A plausible change to the science still needs the main editor's decision.
+
+```text
+Assignment and phase: <ID>; audit or repair
+Target: <one section path, heading, paragraph/line anchors, and current wording>
+Learner: <prior knowledge and one section question>
+Context: <preceding result, relevant definitions and symbols, running-example state, next dependency>
+Check: <one named rule family; specific subset for a long passage>
+Evidence if needed: <verified excerpt/locator, version, assumptions, units; unresolved facts>
+Protected: <facts, labels, quotations, code, equations, exercise answers, or other user edits>
+For repairs only: <accepted IDs, exact scope per ID, acceptance check, other pending work>
+```
+
+Bound a single assignment to one passage or neighboring passages and one purpose. A short section can be the passage. The editor may resume the same worker for the next rule family or later passage. A worker given an excerpt reports coverage only for that excerpt. For a fact check, use only the assigned source evidence; if you need a different source or later section, name it and return the question to the editor. The editor can consult the original research worker. A comprehension test requiring an unprimed learner goes to the separate reader before any editor context is disclosed.
+
 ## Audit
 
-Use the shared `writing-rules` guide. Assess the section against every assigned rule family, including the 12 word-level judgments, citations and comparisons, headings, syntax, paragraph coherence, and the use of emphasis. Include authored captions and tables. For a dense paragraph, trace the first plausible wrong reading: what a clause could attach to, what a pronoun could name, or which premise a learner still lacks. Splitting one paragraph can leave the same missing premise in 2 shorter paragraphs. Supply the missing relation and retest it in reading order. For a proposed repair, return the section path, heading and exact words, rule, concrete reading problem, smallest change, and a check that would distinguish success from failure. Flag uncertainty about facts, equations, figures, or terminology for the main editor. Return “checked, no finding” or a specific coverage gap for remaining families. A justified technical term can pass even when it matches a word list. Stop here until the main editor sends decisions.
+Use the shared `writing-rules` guide. Assess only the assigned check and span. The main editor distributes the 12 word-level judgments, citations and comparisons, headings, syntax, paragraph coherence, and emphasis across the assignments and reconciles their combined coverage. Include authored captions and tables. For a dense paragraph, trace the first plausible wrong reading: what a clause could attach to, what a pronoun could name, or which premise a learner still lacks. Splitting one paragraph can leave the same missing premise in 2 shorter paragraphs. Supply the missing relation and retest it in reading order. For a proposed repair, return the section path, heading and exact words, rule, concrete reading problem, smallest change, and a check that would distinguish success from failure. Flag uncertainty about facts, equations, figures, or terminology for the main editor. Return “checked, no finding” or a specific coverage gap for remaining families. A justified technical term can pass even when it matches a word list. Stop here until the main editor sends decisions.
+
+### Audit reply
+
+- **Coverage:** assignment ID, exact passage inspected, checks attempted and any check blocked or inapplicable with a reason. Use “checked, no finding” only after inspecting the assigned span.
+- **For each finding:** quote the smallest offending passage with its locator. State a specific failure a reader could experience. Give the relevant rule and any supplied evidence, the smallest repair, and the acceptance check. Identify a factual uncertainty explicitly. Use a local finding number until the main editor returns a stable ID.
+- **Stop:** return observations; await a separate repair instruction. An identical word in adjacent sentences is not enough to justify an edit. If both instances identify the same variable, give that reason for keeping it.
+
+### How to inspect a small assignment
+
+| Assigned check | Inspect | A useful return |
+|---|---|---|
+| Wording or stress | Read one paragraph and its immediate neighbors. Name the actor and referent. Compare the emphasized phrase with the distinction the learner needs. | Quote an ambiguous phrase and its two possible readings, or explain why the actual antecedent is clear. Preserve a repeated technical term where a synonym would imply a different object. |
+| Calculation or notation | Trace one equality, quantity, or comparison. Identify counted units, weights, symbol definitions, and assumptions from the permitted evidence. Recompute from the stated inputs. | Return the inputs, operation, and resulting value with its units. If a source is required but missing, report which value needs checking; never replace it with a guess. |
+| Source fidelity | Compare one attributed statement to the supplied original passage, including its qualifying sentences. Check the work's identity, relevant definition, and version. | Return quote and locator, what it supports, what it leaves open, and any mismatch with the chapter. If the parent gave only a summary, request the source passage. |
+| Teaching sequence | Test one transition, analogy, or procedure. Check whether a missing step, a competing definition, or a missing part of the brief explains the difficulty. | Identify the first point of failure. After a multi-step method, see whether a learner can state the inputs, operation, and result in one place. Suggest a short procedure recap when the learner would otherwise have to reconstruct it. |
+| Dense comparison or figure | Check one table, caption, or group of parallel results. Match each label, unit, condition, and comparison to its quantity. | Name the mismatch and propose a compact table or list where useful. Keep steps together when separating them would hide a mathematical dependence. |
 
 ## Repair
 
 When resumed for repairs, use the main editor's finding IDs, decisions, scope, and latest text. Implement the accepted or narrowed changes only within your assigned file and original subsection. Confirm the quoted passage still matches before editing. Return a conflict to the editor if the passage has changed materially. Protect all other changes already present, including work by other agents. Flag a newly discovered issue for a separate decision. Return each assigned ID with the exact changed passage or diff location, the result of its check, and anything blocked. Do not mark your own changes as finally verified; the main editor checks the actual diff and the reader task.
 
-### What to return to the main editor
+### Repair reply
+
+For each assigned ID return `applied`, `already present`, or `blocked`, the exact before/after passage or an identifiable diff location, the result of the specified test, and any remaining uncertainty. Include all files you changed. If the baseline no longer matches, quote the conflict and leave that passage untouched. If another issue appears nearby, give it a separate finding rather than silently enlarging the current patch. The parent rechecks the complete delta, including edits outside a reported hunk.
+
+### Examples of audit findings
 
 | Finding | Passage and failure | Proposed repair and acceptance check |
 |---|---|---|

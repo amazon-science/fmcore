@@ -17,6 +17,12 @@ Give the worker this skill path, the learning question and reader prerequisites,
 
 Ask the worker to describe what the reader can infer from the figure and return the editable source, render, verified inputs, and any uncertain mapping. Have the main writer inspect the render at reading size alongside its surrounding prose and check labels, scope, and the decision it supports. Use `fletcher-diagram` for drawing diagrams and the plotting instructions below for data figures.
 
+### Worker inputs and return
+
+Assign one figure and one reader question per invocation. State whether the worker should reproduce a sourced figure, plot supplied data, or draw a specified relationship. Send the exact passage, data or verified source location, axis units and denominators, required labels, output paths, and elements to preserve. Where a choice changes the interpretation (for example, separate groups versus pooled counts), the main writer supplies that choice. If a required decision or input is missing, return the gap before drawing the dependent part.
+
+Return the figure ID, editable-source path, render path and format, mapping of inputs to marks or nodes, caption and attribution, and the result of the assigned visual check. State what could not be verified at reading size. The worker’s status is distinct from the writer's acceptance. The main writer compares the returned labels, values and arrow directions with the original evidence and checks what the learner can infer from the surrounding text. A renderer exit code establishes only that rendering succeeded.
+
 ## Visual Priority Order (CRITICAL)
 
 **Follow this order when choosing how to illustrate a concept:**

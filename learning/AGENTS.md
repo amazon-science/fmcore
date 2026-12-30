@@ -149,7 +149,7 @@ Copy the original text with a CLI command first. Use `cp` for a whole file, `sed
 
 - Use task-specific skills for reusable procedures and detailed guidance. Skill descriptions contain their trigger phrases and intended scope.
 - Each skill owns its scripts, task-specific worker prompts, and supporting assets. Apply dependency skills when the procedure calls for them and reuse instructions already loaded.
-- When delegation is needed, provide a detailed prompt with the user's goal, relevant context, prior work, exact task, inputs, file ownership, expected outputs, and verification requirements.
+- When delegation is needed, provide a detailed prompt with the user's goal, relevant context, prior work, exact task, inputs, file ownership, expected outputs, and verification requirements. Assume workers start with little subject context. Give one bounded job per turn, the exact evidence or learner-visible material they may use, and the fields they must return. Separate a missing input from a finding about the work. The parent checks evidence, calculations, and edited passages before accepting worker conclusions.
 - Keep a task-specific subagent prompt within its owning skill. Propose a shared named agent only when multiple skills require the same role.
 - Before changing files in another repository, read that repository's root instructions.
 
