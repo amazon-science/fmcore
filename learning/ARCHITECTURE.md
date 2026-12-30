@@ -71,7 +71,7 @@ The main agent chooses 1 worker for a focused question. For multiple angles, it 
 
 Shared evidence lives in `.cache/sources/`. Each worker has its own scratch directory under `.deep-factual-search/<run-id>/research/` and source list under `.deep-factual-search/<run-id>/reports/`. A final Markdown answer is also saved when the user requests it.
 
-The main agent keeps the original workers’ conversation handles, angles, and source-list paths in `workers.md` inside the run directory. On a follow-up, it checks the highlighted original evidence first. If a gap remains, it resumes the relevant original workers and verifies their additions. Resumption depends on the harness and session retention. If no relevant original worker can resume, the main agent researches the gap and opens its answer with the exact disclosure in the skill. `workers.md` is run data, not a custom-agent definition.
+The main agent keeps the original workers’ conversation handles, angles, and source-list paths in `workers.md` inside the run directory. On a follow-up, it checks the highlighted original evidence first. If a gap remains, it resumes the relevant original workers. Each sends a detailed reply of at least 3 pages directly to the main agent, leaving its initial report unchanged. The main agent verifies the evidence and synthesizes the user-facing answer. Resumption depends on the harness and session retention. If no relevant original worker can resume, the main agent researches the gap and opens its answer with the exact disclosure in the skill. `workers.md` is run data, not a custom-agent definition.
 
 ## Export and context recovery
 
