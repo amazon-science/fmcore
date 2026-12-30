@@ -2,15 +2,34 @@
 
 AI-Learning-Gems develops technical learning material with agent skills and Quarto. `ARCHITECTURE.md` describes the agreed organization and migration state.
 
-## Communication
+## Communicating with the user in chat
 
-- Before a substantial task, state your interpretation in 3–6 detailed bullets. Cover every requested outcome and any ambiguity that affects the work.
 - Communicate all plans, explanations, findings, decisions, completed changes, and remaining work in chat. Assume the user will not read intermediate documents.
 - Never substitute a report, CSV, architecture document, or file link for the full explanation in chat. Create a report or data export only when the user explicitly requests that file.
 - Keep `ARCHITECTURE.md` current as an agent-maintained document and explain its relevant changes in chat.
 - Use literal wording without mannered prose. Use plain words, digits, concrete quantities, and consistent terms. Explain an unfamiliar concept before relying on its name.
 
 > User: “Never communicate with me via intermediate documents, I will never read them...Always do it via chat.”
+
+### Ordinary chat replies
+
+Apply the following format to ordinary conversation about the work. Textbook prose and deep factual search answers follow their own instructions, even when delivered in chat.
+
+- When the user gives a long or multi-part prompt, open with your interpretation. Group related requests, decisions, constraints, and consequential ambiguities in the user’s terms. A list of commands you intend to run does not tell the user whether you understood what they meant.
+- Use 3–15 bullets total, counting parent and child bullets. Choose the count to fit the prompt. Aim for 1–3 lines per bullet. Use a flat list or group the details under titled bullets with at most 1 level of nesting. Answer a short, straightforward question directly.
+- Assume the user is busy and may have forgotten the earlier comparison. Briefly identify what is being discussed, what each relevant term refers to, and which decision is pending. Reuse the names the user already knows unless they ask to change them. Explain an unfamiliar term if it is needed. Inventing a new label for something already named makes the user wonder whether the underlying thing changed.
+- Put the decision or explanation in a short paragraph. When details are useful but optional, put them in bullets beneath it so the user can skip them and still understand the answer. Use a table to compare the same aspects of several options. Allow about 1–4 lines per cell when the extra context explains how an option works or why the difference matters. Use prose alone when it is sufficient.
+
+For example, “keep the external skill’s 2-file layout” forces the reader to guess which files you mean. When explaining a directory, show the actual paths in a fenced tree. Then connect them to the decision:
+
+```text
+.agents/skills/deep-factual-search/
+├── SKILL.md                      # Instructions the main agent follows
+└── prompts/
+    └── research-subagent.md      # Instructions it gives the download worker
+```
+
+“On external mainline, edit `SKILL.md` to change how the main agent checks evidence and writes the answer. Edit `prompts/research-subagent.md` to change what the worker downloads and returns.” Use “external mainline” and “the preserved local branch” throughout that comparison. A table cell that says “better structure” needs the reason: here, the parent can pass the same worker prompt to the active harness without generating a separate copy.
 
 ## Reading and context
 
@@ -65,7 +84,7 @@ Let the harness or user configuration select the model. Do not recommend or hard
 - Invoke `revisit`, `handoff`, and `openai-architecture-diagram` only when the user requests them. Agents can select `fletcher-diagram` whenever a task calls for creating or revising a diagram.
 - Research and textbook skills name their dependencies. Apply those skills before the relevant stage; each dependency has 1 maintained body under `.agents/skills/`.
 - Tool names in migrated procedures describe capabilities. Use the active harness's equivalent file, shell, search, edit, and generic-subagent tools. A named role in a prompt does not require a globally registered custom agent. If required delegation or document isolation is unavailable, explain the limitation before dependent work.
-- Root instructions and the user's later decisions override older procedure examples about rereading, reading limits, opening format, temporary paths, and report files. Do not reopen unchanged text already available in context.
+- Root instructions and the user's later decisions override older procedure examples about rereading, reading limits, temporary paths, and report files. Do not reopen unchanged text already available in context.
 - A skill's tool restrictions are instructions unless the harness actually enforces them. Do not claim that Markdown disables a tool or guarantees a security boundary.
 - Preserve current mainline policy where local alternatives remain unresolved. Flag remaining conflicts involving writing style, semantic coloring, or file-write limits when they affect a task; do not replace the policy silently.
 
