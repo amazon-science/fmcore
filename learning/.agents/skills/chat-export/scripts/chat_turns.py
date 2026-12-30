@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import importlib
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -145,16 +146,29 @@ def context_before(turns, selected):
     return [fenced(text) for text in texts]
 
 
-def read_chat(path, count=DEFAULT_TURNS, first=None, last=None, source=None):
+def read_chat(path, count=DEFAULT_TURNS, first=None, last=None, source=None, *, codex_home=None):
     turns, info = load_chat(path, source)
     selected = choose(turns, count, first, last)
     if not selected:
         raise ValueError("No turns in the requested range.")
     context = context_before(turns, selected) if first is None else []
-    for warning in info.get("warnings", []):
+    warnings = list(info.get("warnings", []))
+    if info.get("session_id") and "sources" in info and not info.get("pasted_instructions_archived"):
+        # Older Codex archives kept the file list in the message but never saved the paste.
+        from codex_attachments import archived_files, include_pastes
+        home = Path(codex_home or os.environ.get("CODEX_HOME", Path.home() / ".codex"))
+        attachment_root = home.expanduser().absolute() / "attachments"
+        cache = {}
+        for turn in selected:
+            for message in turn["messages"]:
+                if message["role"] == "user":
+                    text = message["text"]
+                    message["text"], gaps = include_pastes(text, archived_files(text), attachment_root, cache)
+                    warnings.extend(gaps)
+    for warning in dict.fromkeys(warnings):
         print("WARNING: " + warning, file=sys.stderr)
     sys.stdout.write(render(selected, "Selected chat turns", context))
-    return 2 if info.get("warnings") else 0
+    return 2 if warnings else 0
 
 
 def main(argv=None):

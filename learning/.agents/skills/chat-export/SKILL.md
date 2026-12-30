@@ -55,6 +55,8 @@ The helper selects the current session through `CODEX_THREAD_ID` or `CODEX_SESSI
 
 Default output is user and assistant messages with recorded compaction context. `--tools`, `--thinking`, and `--include-meta` add the corresponding stored records. `--out FILE` selects a new output file and preserves existing files. Exit status 2 identifies a partial export.
 
+For Codex, the exporter recognizes the user’s attachment list (including `# Files pasted by the user:`) and native file references. An attached `.txt` in the configured Codex `attachments/` directory is saved as part of that user message. Other attachment types stay as local path, filename, or recorded ID references. Plain paths mentioned in conversation do not trigger file reads. New structured exports retain the paste when the original file later moves or disappears. When reading older Codex archives, the reader can recover a pasted file from the recorded attachment list if the original still exists. A missing, unreadable, or unsupported-location paste is reported as a gap.
+
 It prints all selected turns together, with a final coverage footer. There is no mandatory fixed-page plan. If the harness reports clipping, recover only unread turn ranges from the same archive using `chat_turns.py --from-turn A --to-turn B`; do not re-export or repeat complete turns already read. A footer is insufficient if the tool reports that it removed text from the middle.
 
 ## Cursor and Antigravity

@@ -15,6 +15,7 @@ from unittest.mock import patch
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "export_codex_chat.py"
 TEST_CACHE = Path(__file__).resolve().parents[4] / ".cache" / "tests" / "chat-export"
 TEST_CACHE.mkdir(parents=True, exist_ok=True)
+sys.path.insert(0, str(SCRIPT.parent))
 SPEC = importlib.util.spec_from_file_location("codex_revisit", SCRIPT)
 export = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = export

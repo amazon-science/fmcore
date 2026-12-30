@@ -8,6 +8,7 @@ import re
 import sys
 import tempfile
 
+from codex_attachments import include_pastes
 from chat_turns import choose, context_before, read_chat, render, save_archive
 
 
@@ -201,7 +202,8 @@ def run(core, argv=None):
                 command.error("--page requires --read-export.")
             return core.read_export(args.read_export.expanduser(), args.page)
         if args.read_export:
-            return read_chat(args.read_export, args.most_recent, args.from_turn, args.to_turn)
+            return read_chat(args.read_export, args.most_recent, args.from_turn, args.to_turn,
+                             codex_home=args.codex_home)
         if args.list:
             return core.list_sessions(args.codex_home.expanduser())
         explicit = args.transcript.expanduser().resolve() if args.transcript else None
@@ -217,6 +219,12 @@ def run(core, argv=None):
                 raise core.ExportError(f"Transcript belongs to {recorded}, not {wanted}.")
             history.sid = recorded
         entries, source_meta = history.recover(explicit)
+        attachment_root = args.codex_home.expanduser().absolute() / "attachments"
+        paste_cache = {}
+        for entry in entries:
+            if entry.attachment_refs:
+                entry.text, gaps = include_pastes(entry.text, entry.attachment_refs, attachment_root, paste_cache)
+                history.warnings.extend(gaps)
         turns = core.segment(entries)
         count = None if args.from_turn is not None or args.to_turn is not None else args.most_recent or None
         selected = core.select_turns(turns, count, args.start_from)
@@ -227,6 +235,7 @@ def run(core, argv=None):
         context = context_before(archive_turns, selected)
         warnings = list(dict.fromkeys(history.warnings))
         info = {"session_id": history.sid, "sources": history.sources, "warnings": warnings,
+                "pasted_instructions_archived": True,
                 "context": context, "cwd": source_meta.get("cwd")}
         text = render(selected, f"Codex session {history.sid}", context)
         if warnings:

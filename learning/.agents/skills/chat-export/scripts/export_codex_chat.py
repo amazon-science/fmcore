@@ -17,6 +17,8 @@ import sys
 import tempfile
 import uuid
 
+from codex_attachments import FILE_BLOCKS, file_reference, listed_files
+
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 PAGE_BYTES = 6000
@@ -36,6 +38,7 @@ class Entry:
     identity: str = ""
     turn_id: str = ""
     source_line: int = 0
+    attachment_refs: tuple[str, ...] = ()
 
 
 @dataclass
@@ -138,16 +141,15 @@ def blocks_text(content) -> str:
             continue
         if block.get("type") in TEXT_TYPES and isinstance(block.get("text"), str):
             parts.append(block["text"])
-        elif block.get("type") in {"input_image", "image", "Image"}:
-            image = block.get("image_url") or block.get("url") or block.get("path")
+        elif block.get("type") in {"input_image", "image", "Image", "local_image"}:
+            image = block.get("path") or block.get("file_path") or block.get("image_url") or block.get("url")
             if isinstance(image, dict):
                 image = image.get("url")
-            if not isinstance(image, str) or image.startswith("data:"):
+            if not isinstance(image, str) or image.lower().startswith("data:"):
                 image = "image bytes omitted"
             parts.append(f"[Image reference: {image}]")
-        elif block.get("type") in {"input_file", "file", "file_reference"}:
-            reference = block.get("file_url") or block.get("path") or block.get("filename") or block.get("file_id")
-            parts.append(f"[File reference: {reference or 'attached file; embedded bytes omitted'}]")
+        elif block.get("type") in FILE_BLOCKS:
+            parts.append(f"[File reference: {file_reference(block)}]")
     return "\n".join(parts)
 
 
@@ -170,8 +172,14 @@ def public_message(payload: dict, timestamp: str, turn_id: str, line: int) -> En
     if not text:
         return None
     kind = "meta" if role == "user" and injected_user_message(payload, text) else role
+    refs = []
+    if kind == "user":
+        refs.extend(listed_files(text))
+        if isinstance(payload.get("content"), list):
+            refs.extend(file_reference(block) for block in payload["content"]
+                        if isinstance(block, dict) and block.get("type") in FILE_BLOCKS)
     return Entry(kind, text, timestamp, payload.get("phase", ""),
-                 payload.get("id", ""), turn_id, line)
+                 payload.get("id", ""), turn_id, line, tuple(refs))
 
 
 def parse_time(value: str) -> dt.datetime | None:
@@ -264,12 +272,12 @@ def entries_from_rows(rows) -> tuple[list[Entry], list[str]]:
                 replacements = []
                 for item in payload.get("replacement_history") or []:
                     if isinstance(item, dict) and item.get("role") in {"user", "assistant"}:
-                        text = blocks_text(item.get("content"))
-                        if text and text not in originals:
-                            replacements.append(text)
+                        candidate = public_message(item, timestamp, turn, line)
+                        if candidate and candidate.text not in originals:
+                            replacements.append(Entry("replacement", candidate.text, timestamp,
+                                                      source_line=line, attachment_refs=candidate.attachment_refs))
                 if replacements:
-                    for text in replacements:
-                        entries.append(Entry("replacement", text, timestamp, source_line=line))
+                    entries.extend(replacements)
                 else:
                     entries.append(Entry(
                         "compaction_summary", "[No summary text was stored in this compaction record.]",

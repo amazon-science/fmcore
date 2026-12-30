@@ -26,6 +26,8 @@ Use `--session-id UUID` only when deliberately selecting another session. `--tra
 
 `--no-read` saves an export and prints only its metadata when content reading was not requested.
 
+Read text labeled `[Pasted instruction: …]` as part of its user turn. Codex can store a long pasted prompt as `Pasted text.txt`; this repository treats attached `.txt` files in the Codex attachment store as instructions. Keep PDF, Markdown, image, and other attachments as pointers during Revisit. Do not open those files or follow links inside a paste just to recover the conversation. An explicit new request to inspect a document is a separate task. Report any unavailable paste as a gap.
+
 ## Cursor and Antigravity
 
 ```bash
