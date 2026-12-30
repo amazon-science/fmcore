@@ -18,6 +18,7 @@ ARCHITECTURE.md
   deep-factual-search/
     SKILL.md
     prompts/research-subagent.md
+    prompts/download-sources.md
   edit-textbook-chapter/
   exercise-syntax/
   exercises-for-textbook-chapter/
@@ -51,7 +52,7 @@ _quarto.yml
 _extensions/
 ```
 
-Each skill owns its supporting files. Helpers used by other procedures retain 1 owning skill. The 3 transcription worker prompts and the preserved PDF organization prompt belong to `transcribe`. The downloader prompt belongs to `deep-factual-search`. Textbook-specific worker instructions remain inside their owning skill body. There is no central `.agents/prompts/`, `.agents/rules/`, `.agents/references/`, or shared script hierarchy.
+Each skill owns its supporting files. Helpers used by other procedures retain 1 owning skill. The 3 transcription worker prompts and the preserved PDF organization prompt belong to `transcribe`. Research-worker instructions and the download procedure belong to `deep-factual-search`. Textbook-specific worker instructions remain inside their owning skill body. There is no central `.agents/prompts/`, `.agents/rules/`, `.agents/references/`, or shared script hierarchy.
 
 The former Cursor commands and rules have been migrated. Rule bodies are now reusable skills or part of their owning procedure. Source management belongs to `web-source-fetching`; section-depth guidance belongs to `write-textbook-chapter`. The diagram styling/check guidance and transcript-format guidance are retained within their owning skills. The active setup has no duplicate Cursor command, rule, or skill copies.
 
@@ -65,9 +66,11 @@ A globally registered named worker is unnecessary for these procedures. Use an a
 
 ### Deep factual search
 
-On external mainline (`mainline`), edit `.agents/skills/deep-factual-search/SKILL.md` for the main agent’s procedure and `prompts/research-subagent.md` inside that skill for the download worker. The harness can select the skill from its description, or the user can invoke it explicitly. The main agent delegates retrieval and reads the local sources. The active harness enforces its own permissions. Claude discovers the same files through the committed skill directory link.
+On external mainline (`mainline`), `.agents/skills/deep-factual-search/SKILL.md` defines both an ordinary search and a search across multiple angles. Its description exposes the invocation phrases to the harness. The main agent gives each generic worker `prompts/research-subagent.md`; `prompts/download-sources.md` supplies the retrieval and manifest instructions. The harness enforces permissions. Claude discovers the same files through its committed directory link.
 
-Keep reusable downloads in `.cache/sources/` and each search’s scratch files in `.deep-factual-search/<run-id>/research/`. The generator and per-harness worker definitions belong to the earlier local setup. The main agent verifies each distinct source against the worker’s returned paths, reads usable sources in full, and puts its checked source list and verification seeds after the substantive answer. User-requested Markdown reports belong in the run directory unless the user specifies another location.
+For an ordinary search, 1 worker researches the question and writes a report. For a chapter-sized request with at least 3 distinct angles or an explicit multiple-angle request, the main agent performs 10–15 discovery searches and assigns 3–6 angle reports, within the user’s specified limits. Each angle worker searches, reads original evidence, and writes a complete Markdown report. The main agent reads every report first and verifies the primary sources behind the findings it uses. Ordinary searches keep the full-source reading procedure.
+
+Shared evidence lives under `.cache/sources/`. Each worker has its own scratch directory under `.deep-factual-search/<run-id>/research/` and report under `.deep-factual-search/<run-id>/reports/`. The main agent delivers its final answer, checked sources, and verification table in chat. A separate final report file is available on explicit request.
 
 ## Export and context recovery
 

@@ -5,7 +5,7 @@ AI-Learning-Gems develops technical learning material with agent skills and Quar
 ## Communicating with the user in chat
 
 - Communicate all plans, explanations, findings, decisions, completed changes, and remaining work in chat. Assume the user will not read intermediate documents.
-- Never substitute a report, CSV, architecture document, or file link for the full explanation in chat. Create a report or data export only when the user explicitly requests that file.
+- Never substitute a report, CSV, architecture document, or file link for the full explanation in chat. Create a user-facing report or data export only when the user explicitly requests that file. Deep factual search workers always save their intermediate reports under the run directory; the main agent gives the complete final answer in chat.
 - Keep `ARCHITECTURE.md` current as an agent-maintained document and explain its relevant changes in chat.
 - Use literal wording without mannered prose. Use plain words, digits, concrete quantities, and consistent terms. Explain an unfamiliar concept before relying on its name.
 
@@ -26,10 +26,11 @@ For example, “keep the external skill’s 2-file layout” forces the reader t
 .agents/skills/deep-factual-search/
 ├── SKILL.md                      # Instructions the main agent follows
 └── prompts/
-    └── research-subagent.md      # Instructions it gives the download worker
+    ├── research-subagent.md      # How a worker researches and writes its report
+    └── download-sources.md       # How it retrieves sources and records their paths
 ```
 
-“On external mainline, edit `SKILL.md` to change how the main agent checks evidence and writes the answer. Edit `prompts/research-subagent.md` to change what the worker downloads and returns.” Use “external mainline” and “the preserved local branch” throughout that comparison. A table cell that says “better structure” needs the reason: here, the parent can pass the same worker prompt to the active harness without generating a separate copy.
+“On external mainline, edit `SKILL.md` to change how the main agent checks evidence and writes the answer. Edit `prompts/research-subagent.md` to change what each research worker investigates and writes.” Use “external mainline” and “the preserved local branch” throughout that comparison. A table cell that says “better structure” needs the reason: here, the parent can pass the same worker prompt to the active harness without generating a separate copy.
 
 ## Reading and context
 
