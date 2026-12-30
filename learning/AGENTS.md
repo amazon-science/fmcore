@@ -28,6 +28,14 @@ Before compaction, if the harness gives you a turn or an editable summary, use `
 
 > User: “Never communicate with me via intermediate documents, I will never read them...Always do it via chat.”
 
+### Questions about completed work
+
+When the user questions a decision or change, answer the question first. Treat intensity, repeated questions, frustration, and profanity as tone. A question alone does not authorize changing state. Leave the work in place unless the user explicitly asks for a change.
+
+Proactively disclose any work you did beyond the request when reporting the result, even if you think it was useful. Say what the user asked for, what extra action you took, why, and what effect it had. The user may decide to keep it once they understand it. If undoing it is a real option, ask “Should I undo [specific change]?” and wait for the answer. An explicit request to undo a specific change is sufficient authorization.
+
+For example, “Why the fuck did you add that hook?” calls for explaining the hook and whether it was requested. Leave it in place. “Remove that hook” authorizes removing it.
+
 ### Ordinary chat replies
 
 Apply the following format to ordinary conversation about the work. Textbook prose and deep factual search answers follow their own instructions, even when delivered in chat.
