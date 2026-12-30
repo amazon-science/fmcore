@@ -1,6 +1,6 @@
 ---
 name: revisit
-description: Recover the last N user turns, default 30, on request or as the main agent’s first action after actual context compaction. Read the selected prompts and assistant responses, then confirm the actual turn count in uppercase in chat or announce recovery failure.
+description: Recover the last N user turns, default 30, on request (for example, “what did I actually say before?”, “check the original messages”, or “re-read the earlier messages”) or as the main agent’s first action after actual context compaction. Read the selected prompts and assistant responses, then confirm the actual turn count in uppercase in chat or announce recovery failure.
 ---
 
 # Revisit
@@ -71,4 +71,4 @@ Personally read the entire selected scope and reconcile it with any recorded sum
 
 - **Success:** Immediately say `I HAVE REVISITED THE LAST <N> TURNS` on its own line in chat. Replace `<N>` with the actual count of complete user turns you read. Use `TURN` for 1. If a complete history contains fewer turns than requested, use that smaller count. For an explicitly selected historical range that does not end at the latest turn, say `I HAVE REVISITED <N> TURNS (TURNS <A>–<B>)` with the actual count and bounds.
 - **Failure:** If the requested history cannot be recovered completely after attempting to recover missing text, say `REVISIT HAS FAILED!` on its own line in chat. Identify the gap and the range that could be read. Withhold the success receipt. A genuinely shorter complete history is different from an incomplete one.
-- **After compaction:** The counted success receipt is step 2 of the ordered block in root `AGENTS.md`. Send it once, before key-file recovery. Follow steps 3–5 there before continuing the task. Otherwise, after the receipt, briefly state any correction to your understanding and proceed with the user's remaining request.
+- **After compaction:** The counted success receipt is step 2 of the ordered block in root `AGENTS.md`. Send it once, before key-file recovery. Follow steps 3–5 there before continuing the task. If recovery changes your understanding, identify the original turn and say which decision, answer, or next action changes. For an ordinary Revisit with no correction or gap, the counted receipt is enough. Proceed with the user’s remaining request.
