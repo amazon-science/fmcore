@@ -853,7 +853,7 @@ Every example must pass the **"15-year-old to 35-year-old test":**
    # arXiv papers:
    mkdir -p ".cache/sources/arxiv-{ID}" && cd ".cache/sources/arxiv-{ID}" && curl -sL "https://arxiv.org/src/{ID}" -o source.tar.gz && tar -xzf source.tar.gz && rm source.tar.gz
    ```
-3. **For paywalled sources:** Do NOT give up immediately. Follow the **Paywalled Paper Retrieval Cascade** in `.agents/skills/web-source-fetching/SKILL.md`. This is a 7-step process that finds freely accessible copies of most paywalled papers through arXiv preprints, author websites, academic repositories (Semantic Scholar, PubMed Central, ERIC, CORE), abstract-text search, the Gwern archive, and the Wayback Machine. Only after exhausting ALL 7 steps should you flag the source to the user. **After downloading, verify with `pdfinfo` that the page count matches the expected paper length** (the `file` command is unreliable for page counts). Then extract to markdown with `.agents/skills/transcribe/scripts/mistral_ocr.py`.
+3. **For paywalled sources:** Do NOT give up immediately. Follow the **Paywalled Paper Retrieval Cascade** in `.agents/skills/web-source-fetching/SKILL.md`. This is a 7-step process that finds freely accessible copies of most paywalled papers through arXiv preprints, author websites, academic repositories (Semantic Scholar, PubMed Central, ERIC, CORE), abstract-text search, the Gwern archive, and the Wayback Machine. Only after exhausting ALL 7 steps should you flag the source to the user. **After downloading, verify with `pdfinfo` that the page count matches the expected paper length** (the `file` command is unreliable for page counts). Then apply `transcribe` to extract readable text using the configured backend. Native Mistral OCR runs only for `TRANSCRIBE_MODEL=mistral-ocr`.
 4. **Verify all downloads:** Run `ls` on each expected source path to confirm content exists.
 
 5. **CRITICAL — Verify readability of every source (MANDATORY).** Downloaded is not the same as readable. A PDF in the source folder is useless if it has never been extracted to text. For EACH source folder:
@@ -965,7 +965,7 @@ For EACH source, write 5 paragraphs:
    4. Execute the extraction.
    5. Verify the output (`.md` or `.txt` file with >500 characters of real content).
    
-   **Anti-pattern (DO NOT DO THIS):** "I know that PDFs can be converted with `pdftotext`, so I'll just run that." WRONG. The rules file specifies `.agents/skills/transcribe/scripts/mistral_ocr.py` for rendered PDFs, `.agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py` for OneNote exports, and different tools for different scenarios. The sub-agent does not know which tool is correct until it reads the rules.
+   **Anti-pattern (DO NOT DO THIS):** "I know that PDFs can be converted with `pdftotext`, so I'll just run that." WRONG. Apply `web-source-fetching` and use the configured `transcribe` procedure for PDF transcription, including its OneNote handling when relevant. The sub-agent does not know which tool is correct until it reads the rules.
    
    **Anti-pattern (DO NOT DO THIS):** "The source is a PDF, I'll try to read it directly with the Read tool." This may work for some PDFs but will produce garbled output for others (especially slide decks, scanned documents, and multi-column papers). Always extract to markdown first.
 
