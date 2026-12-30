@@ -40,6 +40,64 @@ For example, “keep the external skill’s 2-file layout” forces the reader t
 
 “On external mainline, edit `SKILL.md` to change how the main agent checks evidence and writes the answer. Edit `prompts/research-subagent.md` to change what each research worker investigates and writes.” Use “external mainline” and “the preserved local branch” throughout that comparison. A table cell that says “better structure” needs the reason: here, the parent can pass the same worker prompt to the active harness without generating a separate copy.
 
+## Presenting numbers
+
+Name the metric, direction, size of the change, and comparison. Give the starting and ending values when they help readers judge the result. Write “from 7.5% to 8.4%” in prose, tables, and captions. Omit arrows.
+
+### Rate changes in business and scientific writing
+
+**Business updates can use basis points (bps)** when the audience knows the unit. Use them for the absolute difference between 2 rates. A basis point is 0.01 percentage points, so 100 bps equals 1 percentage point.
+
+**Never use basis points in scientific writing, including research papers.** Spell out **percentage points** for the difference between 2 percentages in the text, tables, figures, and captions. The unit is clear to readers across fields. Use percent for a relative change and state the comparison.
+
+The examples below use fictional figures. Suppose the share of shoppers who complete checkout rises from 7.5% to 8.4%.
+
+| What you report | Example wording |
+|---|---|
+| Absolute change in a business update | Checkout completion rose by 90 bps, from 7.5% to 8.4%. |
+| Absolute change in a research paper | Checkout completion increased by 0.9 percentage points, from 7.5% to 8.4%. |
+| Relative change in either format | Checkout completion increased by 12% relative to the baseline of 7.5%. |
+
+### Numbers in business documents
+
+| What the number measures | How to write it |
+|---|---|
+| Counts and scale | Use digits, lowercase **k** for thousands, and uppercase **MM** for millions. Write **18.4k shoppers** for a count of 18,362 when that precision is enough. Keep small counts exact, such as **14 stores**. Keep exact counts in a supporting table when readers need to reconcile totals. Preserve qualifiers such as “about” and “more than.” |
+| Absolute change in a rate | For an audience that uses **bps**, use a space before the unit and show the direction. A change column can show **+90 bps** for higher checkout completion or **-35 bps** for a lower return rate. The sign gives the direction. Whether the change helps the business depends on the metric. |
+| Relative change | Use a signed percentage in change columns. Report changes in counts, revenue, and unit costs as percentages relative to a named comparison. For rates, lead with the absolute difference when it answers the business question. Add the relative figure if it helps. |
+| Large increase | Use an unsigned multiplier when the new value exceeds **2.5x** the comparison. Write **3.2x the previous week's volume** for a +220% increase. For **1.6x**, write **+60%**. At exactly **2.5x**, write **+150%** for the change. |
+| Large reduction | Divide the old value by the new one to express a reduction factor. If the cost of handling a return falls from $18 to $3, write **a 6x reduction in cost**. If it falls from $18 to $15.30, write **-15%**. Use the reduction factor when it exceeds **2.5x**. |
+| Return on ad spend (ROAS) | A ROAS of **3.6x** means $3.60 in attributed sales for each $1 spent on ads. Use the multiplier for the level itself. If ROAS moves from 3.6x to 4.5x, report the **+25%** change versus the starting level. Apply the **2.5x** rule to the ratio between levels. |
+| Financial impact | Name whose money you are measuring. When a seller pays a publisher directly for ads, the payment is ad spend for the seller and ad revenue for the publisher. Sales attributed to those ads are a separate amount. State the currency and period, and label each figure as observed, estimated, or projected. |
+
+Calculate changes from the underlying values before rounding. If you have only rounded values and a reported change, use the reported change. When the baseline is zero, give the starting and ending values or the absolute change in the metric's own units.
+
+#### Magnitude and business emphasis
+
+| Size of change | Default emphasis in a business update |
+|---|---|
+| About 1 bp | Usually omit from the main text. |
+| About 10 bps | May reflect ordinary variation. Include it if it affects the decision. |
+| About 100 bps | Often worth calling out. Give the metric and comparison. |
+| About 1,000 bps | A large change that can lead a paragraph when it matters to the decision. |
+| About 1% relative | Usually give it less emphasis. |
+| 2% to 6% relative | A small change that can provide context for a larger result. |
+| 7% to below 20% relative | Often worth highlighting. Explain what changed and who benefited. |
+| 20% or more relative | A large change that deserves emphasis when it serves the business objective. |
+
+Use these sizes to guide emphasis. Judge them against the baseline, uncertainty, and the decision. Use “statistically significant” only when the analysis supports it. A small change can matter when it moves a metric past an agreed threshold.
+
+#### Business writing examples
+
+| Avoid | Write |
+|---|---|
+| “The company improved checkout by 12%.” | “Across 18.4k shoppers, checkout completion rose by 90 bps, from 7.5% to 8.4%.” |
+| “Sales increased by 1,800 bps.” | “Sales increased by 18% versus the previous month.” |
+| “The company's return rate improved by +35 bps.” | “The return rate fell by 35 bps, from 4.20% to 3.85%.” |
+| “Order volume grew to +3.2x.” | “Order volume reached 3.2x the previous week's volume.” |
+| “The cost of handling a return changed by -6x.” | “The cost of handling a return fell from $18 to $3, a 6x reduction.” |
+| “The company delivered $1.8MM from the new checkout.” | “The company estimates that the new checkout will generate $1.8MM in additional annual sales.” |
+
 ## Reading and context
 
 - Before retrieving document text, identify the information needed and whether its complete, unchanged text is already available in the current context. If it is, reason from that text. Do not reopen it to refresh your memory, prove you read it, or satisfy a repeated section checklist.
