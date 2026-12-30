@@ -28,7 +28,7 @@ The handoff is NOT a status update. It is a context-transfer instrument. Its suc
 
 Every handoff you write MUST contain a block instructing the successor to read in full. Reproduce this block near the top of the handoff, adapted to the project:
 
-> **READ DISCIPLINE — NON-NEGOTIABLE.** You must read every file listed in the "Files to Read" section IN FULL before writing anything. "In full" means: call the Read tool with `limit: 5000` on the first inspection. If the file exceeds 5000 lines, continue with offsets until the end. Recover any clipped output before relying on the file. Do NOT read partial files. Do NOT assume you understand a file from its name, its first screen, or a grep hit. If a file is 1800 lines, you read all 1800. If it is 7500 lines, read it in 2 passes. You are not permitted to begin the task until every listed file has been read end to end. Reading is cheap; producing wrong work from a half-read file is expensive.
+> **READ DISCIPLINE — NON-NEGOTIABLE.** Read each file explicitly listed for full reading from start to finish. Use `limit: 800` and continue with offsets until you have seen every line. If a range is clipped, retrieve what is missing in smaller reads. A 1,800-line file takes 3 reads if each fits. A filename, search hit, or partial preview does not count. Reuse complete unchanged text already in your context.
 
 When you list files, annotate each with its line count so the successor knows the size of the reading commitment and cannot pretend a long file was short.
 
@@ -138,7 +138,7 @@ Handoff Progress:
 
 Before delivering, confirm:
 
-- [ ] The Full-Read Mandate appears prominently, instructing `limit: 5000` per Read and full reads of long files.
+- [ ] The Full-Read Mandate appears prominently, instructing `limit: 800` by default and full reads of long files.
 - [ ] Every file the current work depended on is listed, with an accurate line count and a reason-to-read.
 - [ ] Files are ordered dependencies-first.
 - [ ] Every transcript grep anchor was actually verified to exist and be reasonably unique.
@@ -163,6 +163,6 @@ Before delivering, confirm:
 
 ## Reading across harnesses
 
-Use the successor's native file-reading tool when available. When it has no Read tool, provide sequential shell reads that cover every required byte without clipped output. The user's current first-read limit takes precedence over the older numeric examples above; use 5000 for a native Read tool in this project.
+Use the successor's native file-reading tool when available. When it has no Read tool, provide sequential shell reads that cover every required byte without clipped output. Use the project’s 800-line default for full reads.
 
-Do not require rereading unchanged text already available in the successor's context. Require a full read when the needed text is missing, changed, or was omitted during compaction. Preserve the handoff's complete-reading requirement for those files.
+Do not require rereading unchanged text already available in the successor's context. Recover only the passages needed after compaction. When a full file is required, account for every line. If preparing a handoff for compaction, copy the recovery paragraph from root `AGENTS.md` verbatim into the handoff.

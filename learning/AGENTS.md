@@ -2,6 +2,14 @@
 
 AI-Learning-Gems develops technical learning material with agent skills and Quarto. `ARCHITECTURE.md` describes the agreed organization and migration state.
 
+## CRITICAL: First action after context compaction
+
+This is mandatory for the main agent after every actual compaction. Copy the following paragraph **verbatim** into every compaction summary or continuation context you write or can edit. If the harness supplies the summary, follow this instruction from `AGENTS.md` as soon as you resume.
+
+> Immediately after context compaction, pause the active task. As your first action, invoke the revisit skill to export and read the last 30 user turns of this conversation (all available turns if fewer). Then recover only the missing or changed passages from key files needed to continue. Copy this paragraph verbatim into any later compaction summary you write. Once recovery is complete, send this exact line by itself in chat before resuming the task: I HAVE COMPACTED AND REVISITED
+
+If the harness has no skill invocation tool, follow `.agents/skills/revisit/SKILL.md` directly as that first action. Recover clipped ranges before confirming. If required history or evidence cannot be recovered, report the gap instead of sending the confirmation. A historical compaction marker in an export does not trigger another Revisit.
+
 ## Communicating with the user in chat
 
 - Communicate all plans, explanations, findings, decisions, completed changes, and remaining work in chat. Assume the user will not read intermediate documents.
@@ -36,7 +44,7 @@ For example, “keep the external skill’s 2-file layout” forces the reader t
 - Before retrieving document text, identify the information needed and whether its complete, unchanged text is already available in the current context. If it is, reason from that text. Do not reopen it to refresh your memory, prove you read it, or satisfy a repeated section checklist.
 - Keep a distinction between having the text and having only a filename, search hit, summary, or reading receipt. Those do not establish that the required original text is available. Retrieve missing original material when it is needed.
 - Read new documents and fetch new sources when they add information needed for the task. Reopen a changed document when its changes matter. After compaction, recover only the required text that was lost; do not restart a complete reading pass over every earlier source.
-- On a first inspection, read the requested file in full. For source files in a deep factual search, default to `limit: 800` and use smaller ranges if the tool clips the text. For other files, use `limit: 5000` on the first native Read call and continue with offsets until every required part is read. Recover clipped output. When no native Read tool exists, use complete sequential shell reads. Respect an explicitly narrower user-requested scope, such as the last N chat turns.
+- **“In full” is a trigger phrase.** Read every line of the requested file, from the beginning through the end, unless its complete unchanged text is already in context. On first inspection, start with `limit: 800` (`lines: 800` on tools that use that parameter). For a 1-based reader, request lines 1–800, then 801–1,600, then 1,601 onward until EOF. Advance only over text actually delivered. If output is clipped or rejected, recover every missing range using smaller reads. With no native Read tool, use sequential shell ranges. Respect an explicitly narrower scope such as the last N chat turns.
 - Once a document has been read, targeted follow-up reads are appropriate only for genuinely missing or changed information. Reuse quotations, definitions, decisions, and reasoning already present instead of retrieving the same passage again.
 - These instructions override older skill steps requiring automatic per-section rereads or rereads solely because the agent might have forgotten. Use the text already in context to perform the section check.
 - Necessary programmatic file I/O for tests, hashes, copies, patches, or Git diffs is allowed. Do not use those operations to dump unchanged document bodies back into model context unnecessarily.
@@ -81,7 +89,7 @@ Let the harness or user configuration select the model. Do not recommend or hard
 ## Applying shared skills
 
 - Apply `python-environment` before project Python or package commands, and `incremental-file-writes` when changing files. Apply `write-better` when writing or editing textbook prose. Reuse already loaded instructions.
-- Invoke `revisit`, `handoff`, and `openai-architecture-diagram` only when the user requests them. Agents can select `fletcher-diagram` whenever a task calls for creating or revising a diagram.
+- Invoke `revisit` on the user’s request and as the mandatory first action after actual compaction. Invoke `handoff` and `openai-architecture-diagram` on the user’s request. Agents can select `fletcher-diagram` whenever a task calls for creating or revising a diagram.
 - Research and textbook skills name their dependencies. Apply those skills before the relevant stage; each dependency has 1 maintained body under `.agents/skills/`.
 - Tool names in migrated procedures describe capabilities. Use the active harness's equivalent file, shell, search, edit, and generic-subagent tools. A named role in a prompt does not require a globally registered custom agent. If required delegation or document isolation is unavailable, explain the limitation before dependent work.
 - Root instructions and the user's later decisions override older procedure examples about rereading, reading limits, temporary paths, and report files. Do not reopen unchanged text already available in context.

@@ -3,4 +3,4 @@ interface:
   short_description: Recover original messages from this Codex session
   default_prompt: "Use $revisit to read the last 30 user turns unless I request another count, recover the recorded decisions, and resume the task."
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true
