@@ -81,12 +81,14 @@ Quarto renders `<Topic>/<Chapter>.qmd` as one chapter. Its `{{< include >}}` sta
 | Skill | Input and output |
 |---|---|
 | `chapter-research` | Uses `deep-factual-search` for verified evidence, then writes `TEXTBOOK-PLAN.md` with the learning question, teaching order, section readings, and figure catalog. |
-| `chapter-write` | Checks original passages from the plan, resumes the same research workers for evidence gaps, and writes the chapter index and section files. |
+| `chapter-write` | Checks the original evidence, briefs its `prompts/running-example.md` worker on the section plan, chooses a running example, and writes the chapter. It can resume the research workers for evidence gaps. |
 | `chapter-edit` | Reviews a written chapter, checks flagged passages against sources, and applies corrections to the chapter files. |
 | `chapter-exercises` | Adds verifiable interactive exercises to the edited sections using `exercise-syntax`. |
 | `chapter-update` | Revises an existing chapter for new material and updates its plan and affected sections. |
 
 Each chapter stage requires explicit user invocation. Use `$chapter-research` in Codex or `/chapter-research` in a slash-command client. To request several stages, name them in order. Each skill declares `disable-model-invocation: true` and has a Codex `agents/openai.yaml` with `allow_implicit_invocation: false`. Root `AGENTS.md` gives the same instruction for clients that rely on prose. Antigravity documents this flag for plugin skills; enforcement for standalone workspace skills is unverified. Pass the plan path to the writer and the chapter index path to the later stages. The main agent coordinates the sequence through these files. The root `DESIGN-PROPOSAL-*.md` files describe proposed workflows. The published repository has no executable chapter workflow runner.
+
+The `chapter-write` example designer compares 10 candidates against the entire outline. The main writer selects the example and records the stable assumptions and changes for each section. For a figure assignment, `visualization-rules` gives the worker context requirements and the main writer checks the render with its surrounding text. `chapter-exercises` inspects the worked steps already taught before turning one into independent practice.
 
 ## Deep factual search
 

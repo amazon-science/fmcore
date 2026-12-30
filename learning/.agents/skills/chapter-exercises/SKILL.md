@@ -28,7 +28,7 @@ The user will provide **the path to the chapter's index `.qmd` file** (e.g., `Ag
 - **No confirmation needed:** Do NOT ask the user to confirm anything. Just execute.
 - **File-based output:** All edits go directly to the `.qmd` files, never the chat.
 - **Incremental edits:** Process one section at a time so the user can review progress.
-- **Preserve content:** NEVER change the meaning, technical accuracy, or structure of the existing chapter text. Only ADD exercises and REMOVE old exercise divs and old "Self-Explanation Prompt" and "Faded Example" blocks.
+- **Preserve content:** NEVER change the meaning, technical accuracy, or structure of the existing chapter text. Only ADD exercises and REMOVE old exercise divs and convert an existing teaching prompt only when the new exercise preserves its reasoning and feedback.
 
 ---
 
@@ -50,15 +50,15 @@ The user will provide **the path to the chapter's index `.qmd` file** (e.g., `Ag
 
 === WHAT TO REMOVE (Cleanup) ===
 
-Before adding new exercises to a section, remove these existing blocks:
+Before changing a section, inventory its worked solutions, practice opportunities, and existing exercise blocks.
 
 **REMOVE (replace with new exercises):**
 - Any `::: {.exercise-mcq ...}` blocks (old exercises from a previous run)
 - Any `::: {.exercise-predict ...}` blocks
 - Any `::: {.exercise-order ...}` blocks
 - Any `::: {.exercise-fillin}` blocks
-- Any `::: {.callout-tip title="Self-Explanation Prompt..."}` blocks
-- Any `::: {.callout-tip title="Faded Example..."}` blocks
+
+Convert a Self-Explanation Prompt or Faded Example in place only when the replacement asks for the same reasoning and retains the explanation and feedback. Otherwise keep it.
 
 **KEEP (do NOT touch):**
 - `::: {.callout-warning title="Common Misconception: ..."}` blocks
@@ -103,7 +103,7 @@ Black & Wiliam's meta-analysis (600 studies): embedded formative assessment **do
 
 ### Worked Example Fading
 
-From MIT Teaching + Learning Lab: "When non-experts learn new concepts, it is more effective to study worked examples than to attempt to solve equivalent problems." The existing chapter already uses worked examples with fading. The exercise workflow extends this by making the faded steps **verifiable** instead of purely suggested.
+From MIT Teaching + Learning Lab: "When non-experts learn new concepts, it is more effective to study worked examples than to attempt to solve equivalent problems." Inspect what the chapter actually demonstrated. For a method the learner should use independently, start from its fully explained case. Reuse the same setting and vary one input, ask the learner to supply one meaningful step, then give the reasoning and answer. Where the learning goal calls for independent practice, follow with a case in which the learner selects and carries out the method. This gradual removal of a hint or supplied step is fading. Keep the explanation available after the attempt. If the prerequisite has never been taught, identify the specific teaching gap rather than testing it. Use this sequence when it serves the learning goal; a definition or a brief overview may need no faded exercise.
 
 ---
 
@@ -428,20 +428,20 @@ Understand:
 - What are the most important takeaways a reader must retain? (candidates for MCQs)
 - Are there Common Misconception callouts? (their content suggests great MCQ distractors)
 
-### 1c. Remove old exercise blocks and old Self-Explanation/Faded Example blocks
+### 1c. Replace old interactive exercises and preserve useful teaching prompts
 
-Search the file for and remove:
+Replace the following interactive exercise types:
 - `::: {.exercise-mcq` ... `:::` blocks
 - `::: {.exercise-predict` ... `:::` blocks
 - `::: {.exercise-order` ... `:::` blocks
 - `::: {.exercise-fillin}` ... `:::` blocks
-- `::: {.callout-tip title="Self-Explanation Prompt` ... `:::` blocks
-- `::: {.callout-tip title="Faded Example` ... `:::` blocks
 
-**Do NOT remove:**
+For an existing reflection or faded-example prompt, use the conversion rule above and preserve its worked reasoning.
+
+**Preserve:**
 - `.callout-warning` (Common Misconception)
 - `.callout-note` (Think Hard)
-- `.callout-tip` blocks that are NOT Self-Explanation Prompts or Faded Examples (e.g., "Common Mistakes to Avoid")
+- Existing teaching callouts, except a prompt converted in place with its reasoning retained
 - Retrieval Practice Questions in closing
 
 ### 1d. Design exercises for this section
@@ -545,8 +545,8 @@ Before marking the workflow as complete, verify:
 
 **Cleanup Quality:**
 - [ ] All old `.exercise-*` blocks from previous runs have been removed
-- [ ] All old "Self-Explanation Prompt" callout-tip blocks have been removed
-- [ ] All old "Faded Example" callout-tip blocks have been removed
+- [ ] Each exercise has the prerequisites it tests; where independence is a goal, check the demonstrated step, the learner’s attempt, and the answer with feedback.
+- [ ] Existing self-explanation and faded-example prompts were preserved or converted in place with their instructional content intact.
 - [ ] All "Common Misconception" callout-warning blocks are preserved
 - [ ] All "Think Hard" callout-note blocks are preserved
 - [ ] All other chapter content is unchanged

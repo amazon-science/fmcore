@@ -11,6 +11,12 @@ Start from the question the learner should be able to answer by examining the fi
 
 ---
 
+## Briefing a figure worker
+
+Give the worker this skill path, the learning question and reader prerequisites, the selected running example and fixed inputs, the section brief, the passage immediately before and after the figure, and the exact source passages or data. Include the figure's job, units, notation, established colors, and the label or comparison the learner should notice. Supply paths the worker can actually open. An inherited conversation may help; check that the worker has the required inputs even when the harness supports inheritance.
+
+Ask the worker to describe what the reader can infer from the figure and return the editable source, render, verified inputs, and any uncertain mapping. Have the main writer inspect the render at reading size alongside its surrounding prose and check labels, scope, and the decision it supports. Use `fletcher-diagram` for drawing diagrams and the plotting instructions below for data figures.
+
 ## Visual Priority Order (CRITICAL)
 
 **Follow this order when choosing how to illustrate a concept:**
