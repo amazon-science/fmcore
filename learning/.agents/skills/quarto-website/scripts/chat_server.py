@@ -26,7 +26,7 @@ class ChatRequest(BaseModel):
     selection: str | None = None
     context: str | None = None
     url: str | None = None
-    model: str = "openai/gpt-oss-120b:free" # Default model
+    model: str = "openrouter/free"
 
 # In-memory session store: { session_id: [messages] }
 sessions = {}

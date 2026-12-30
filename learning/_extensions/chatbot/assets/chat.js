@@ -52,11 +52,11 @@ function initChat() {
     const customModelCancel = document.getElementById("custom-model-cancel");
     const CUSTOM_SENTINEL = "__custom__";
 
-    const MATH_MODELS = [
-        { id: "deepseek/deepseek-v3.2-speciale", name: "DeepSeek V3.2 Speciale" },
-        { id: "anthropic/claude-sonnet-4.6", name: "Claude Sonnet 4.6" },
-        { id: "anthropic/claude-opus-4.6", name: "Claude Opus 4.6" },
-        { id: "google/gemini-3.1-pro-preview", name: "Gemini 3.1 Pro Preview" }
+    const MODEL_ALIASES = [
+        { id: "~google/gemini-helium-latest", name: "Gemini Helium" },
+        { id: "~deepseek/deepseek-flash-latest", name: "DeepSeek Flash" },
+        { id: "~openai/gpt-sol-latest", name: "GPT Sol" },
+        { id: "~anthropic/claude-opus-latest", name: "Claude Opus" }
     ];
 
     const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
@@ -436,6 +436,7 @@ function initChat() {
 
     // ── Auth State Management ────────────────────────────────────────────
     // V4 FIX: Check key expiry on load
+    populateModelSelect([]);
     var savedKey = localStorage.getItem(STORAGE_KEY_API);
     var lastActivity = parseInt(localStorage.getItem(STORAGE_KEY_LAST_ACTIVITY) || "0", 10);
     if (savedKey && (Date.now() - lastActivity < KEY_EXPIRY_MS)) {
@@ -594,9 +595,9 @@ function initChat() {
         modelSelect.innerHTML = "";
         var opt = document.createElement("option");
         opt.value = "openrouter/free";
-        opt.textContent = "Auto (Best Free Model)";
+        opt.textContent = "Auto (free models)";
         modelSelect.appendChild(opt);
-        appendMathModels();
+        appendModelAliases();
         appendCustomSentinel();
     }
 
@@ -632,21 +633,21 @@ function initChat() {
         modelSelect.innerHTML = "";
         var autoOpt = document.createElement("option");
         autoOpt.value = "openrouter/free";
-        autoOpt.textContent = "Auto (Best Free Model)";
+        autoOpt.textContent = "Auto (free models)";
         modelSelect.appendChild(autoOpt);
         for (var i = 0; i < freeModels.length; i++) {
             var m = freeModels[i];
-            if (m.id === "openrouter/free") continue;
+            if (m.id === "openrouter/free" || MODEL_ALIASES.some(alias => alias.id === m.id)) continue;
             var opt = document.createElement("option");
             opt.value = m.id;
             var ctxLabel = m.ctx ? " (" + Math.round(m.ctx / 1000) + "K)" : "";
             opt.textContent = m.name + ctxLabel;
             modelSelect.appendChild(opt);
         }
+        appendModelAliases();
         // Restore saved custom model if present
         var savedCustom = localStorage.getItem(STORAGE_KEY_CUSTOM_MODEL);
         if (savedCustom) insertCustomModelOption(savedCustom);
-        appendMathModels();
         appendCustomSentinel();
         // Restore saved model choice if it's still in the list
         var saved = localStorage.getItem(STORAGE_KEY_SELECTED_MODEL);
@@ -655,20 +656,17 @@ function initChat() {
         }
     }
 
-    function appendMathModels() {
+    function appendModelAliases() {
         if (!modelSelect) return;
-        var sep = document.createElement("option");
-        sep.disabled = true;
-        sep.textContent = "\u2500\u2500\u2500 Math models \u2500\u2500\u2500";
-        modelSelect.appendChild(sep);
-        for (var i = 0; i < MATH_MODELS.length; i++) {
-            var m = MATH_MODELS[i];
-            var opt = document.createElement("option");
-            opt.value = m.id;
-            opt.setAttribute("data-math", "true");
-            opt.textContent = "" + m.name;
-            modelSelect.appendChild(opt);
+        const group = document.createElement("optgroup");
+        group.label = "Latest models";
+        for (const model of MODEL_ALIASES) {
+            const option = document.createElement("option");
+            option.value = model.id;
+            option.textContent = model.name;
+            group.appendChild(option);
         }
+        modelSelect.appendChild(group);
     }
 
     function appendCustomSentinel() {
@@ -689,6 +687,7 @@ function initChat() {
         if (!modelSelect) return;
         var prev = modelSelect.querySelector('option[data-custom="true"]');
         if (prev) prev.remove();
+        if (Array.from(modelSelect.options).some(option => option.value === modelId)) return;
         var opt = document.createElement("option");
         opt.value = modelId;
         opt.setAttribute("data-custom", "true");

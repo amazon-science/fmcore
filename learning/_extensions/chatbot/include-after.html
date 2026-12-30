@@ -6,10 +6,10 @@
       <span class="chat-title">Learning Coach</span>
       <div class="model-selector">
         <select id="chat-model-select" aria-label="Select AI Model">
-          <option value="openrouter/free">Auto (Best Free Model)</option>
+          <option value="openrouter/free">Auto (free models)</option>
         </select>
         <div id="custom-model-input-row" class="custom-model-input-row" style="display:none;">
-          <input id="custom-model-input" type="text" placeholder="e.g. anthropic/claude-sonnet-4" autocomplete="off" spellcheck="false" />
+          <input id="custom-model-input" type="text" placeholder="OpenRouter model ID" autocomplete="off" spellcheck="false" />
           <button id="custom-model-confirm" aria-label="Confirm custom model">&#x2713;</button>
           <button id="custom-model-cancel" aria-label="Cancel">&#x2715;</button>
         </div>
@@ -42,7 +42,7 @@
 
     <div id="chat-messages" class="chat-messages">
       <div class="message system">
-        Ask questions using the free AI models on <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter</a>. Your API key never leaves the browser.
+        Ask questions about this chapter using <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">OpenRouter</a>. Auto uses free models. Other selections use the chosen model’s pricing.
       </div>
     </div>
 
