@@ -97,6 +97,25 @@ These uses make prose worse: they substitute praise for evidence, a metaphor for
 
 A list with 3 entries is useful when all 3 differ. Drop a padded third synonym. Keep an established term across paragraphs. Replace a nominalization when it hides who acted, an agentless attribution when the identity matters, or a hedge when its uncertainty has no basis. A passive sentence may help the reader keep track of the measured quantity.
 
+### Word-level review
+
+Consider each check in authored text, including captions and exercise feedback. Judge the meaning in context. Keep a justified use and explain the reason if a worker proposes changing it.
+
+| Check | Editorial judgment |
+|---|---|
+| 1. Evaluative adverbs | Replace “remarkably” with the expectation and the observation that differs from it. |
+| 2. Hidden actors | In “the reviews were excluded,” name the exclusion rule or decision-maker if it changes the interpretation. A passive can keep the measured quantity in view. |
+| 3. Uncertainty | Replace “arguably somewhat unstable” with the particular uncertainty. Retain qualifications supported by the evidence. |
+| 4. Attribution | Replace “studies have shown” with the named work, linked source, and supported finding. |
+| 5. Attention commands | Usually remove “note that” and show what changes when the reader uses the result. |
+| 6. Demonstratives | If both the sample and the weights changed, identify which one “this” refers to. Keep an unambiguous pronoun. |
+| 7. Restrictive clauses | “Reviews that mention price” selects a subset. Check whether adding commas would change the population. |
+| 8. Unfinished lists | Replace “price, age, etc.” with the factors needed to reproduce the example. An explicitly illustrative list can end after its examples. |
+| 9. Unnamed causes | Replace “for various reasons” with the relevant reason or state what remains unknown. |
+| 10. Spelling | Use one spelling convention in authored prose. Preserve quotations and identifiers. |
+| 11. Decimals | Use a leading zero for quantities below 1 and a consistent convention in comparisons. |
+| 12. Precision | Compare like quantities at useful precision. Preserve source precision when rounding would hide a difference or change a conclusion. |
+
 ## Equations, claims, and numbers
 
 State the condition before the result that depends on it. Introduce a displayed equation as part of a sentence and punctuate it accordingly. At the point of use, give each new symbol a meaning and, when relevant, its domain, units, indexing convention, or denominator. Show the step the reader would otherwise have to guess. Interpret the result in the running example. Keep notation stable across sections.

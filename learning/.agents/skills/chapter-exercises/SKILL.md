@@ -550,3 +550,8 @@ Before marking the workflow as complete, verify:
 - [ ] All "Common Misconception" callout-warning blocks are preserved
 - [ ] All "Think Hard" callout-note blocks are preserved
 - [ ] All other chapter content is unchanged
+
+
+## TODO: Optional OpenRouter feedback
+
+Future feature for a learner's short free-text explanation. On explicit request for feedback, send the question, worked answer, rubric, and learner response using the reader's own OpenRouter browser key. Consider `openrouter/free` and ask the judge to identify the first unsupported step. Keep an offline worked answer available. This is a deferred design note; the current exercise workflow uses its existing local question types and feedback.
