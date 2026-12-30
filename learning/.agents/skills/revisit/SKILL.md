@@ -1,6 +1,6 @@
 ---
 name: revisit
-description: Recover the last N user turns, default 30, on request (for example, “what did I actually say before?”, “check the original messages”, or “re-read the earlier messages”) or as the main agent’s first action after actual context compaction. Read the selected prompts and assistant responses, then confirm the actual turn count in uppercase in chat or announce recovery failure.
+description: Recover the last N user turns, default 30, on request (for example, “what did I actually say before?”, “check the original messages”, or “re-read the earlier messages”) or as the main agent’s first action after actual context compaction. Confirm the actual turn count in uppercase in chat or announce recovery failure. After compaction, rebuild context from the original turns and the current key files before resuming work.
 ---
 
 # Revisit
@@ -12,6 +12,15 @@ Apply `chat-export` and reuse instructions already loaded. One turn is a real us
 Read the last **30 turns** unless the user specifies another count. Use `--turns 0` for an explicitly requested full conversation. This convention applies to Codex, Claude Code, Cursor, Antigravity, and saved Notion/claude.ai/ChatGPT chats.
 
 When a user asks for Revisit alongside another task, run Revisit first and issue its chat receipt before starting the other work. After an actual compaction, export and read the current conversation’s last 30 turns before continuing the active task. Follow the critical compaction instruction in root `AGENTS.md` for the order of turn confirmation, selective file recovery, and file confirmation. Seeing an earlier compaction in the recovered history does not start a new recovery. For other Revisit requests, use complete messages already available in context and export when required history is missing or a fresh export was requested.
+
+## Rebuilding context after a recent compaction
+
+**Assume the compaction summary may omit a decisive user correction or invent a plausible detail.** Use it only to locate original evidence. Verify a path by opening the file and a commit ID against Git when the revision matters. Treat every other detail as a clue until you can establish it from the original turns or current files. This includes claims that work is finished, a decision is settled, or a file was already read. If the original evidence is missing, say what remains unknown.
+
+1. Read the original turns and issue the turn-count receipt first. Recover the user's request, later corrections, and the work to resume from their actual words. If a decision needed for that work predates the selected turns, recover the relevant earlier exchange from the same archive.
+2. Identify the key files from the recovered work, even when the latest message says only “Revisit.” A deliberate Handoff gives you a reading list and explains why each file matters. Follow its pointers and check the originals. Without a Handoff, use the turns to identify the instructions, implementation, or other files the work depends on.
+3. Personally read those files from the current checkout. Honor any full-file read the user or Handoff requested. Otherwise read the sections needed to recover the details, using the project's 800-line default and recovering clipped text. If you already recovered the complete, unchanged passage **since this compaction** and still have it in context, reuse it. A pre-compaction receipt, a filename, or the summary's paraphrase cannot satisfy this step.
+4. Give the separate file receipt required by `AGENTS.md`, linking each file and stating the actual line ranges read. Use `NO ADDITIONAL CONTEXT FILES WERE NEEDED` only if the original turns establish that the work depended on no files, and briefly say why. If a key file is unavailable, identify the missing file or passage and withhold the completion receipt. If the file step was skipped on a recent Revisit, complete it now before resuming the work.
 
 ## Current Codex conversation: one command
 
