@@ -63,6 +63,12 @@ The current mainline procedures are the baseline. Non-additive local alternative
 
 A globally registered named worker is unnecessary for these procedures. Use an available native generic worker with the complete skill-owned prompt and task context. Preserve required document isolation. A shared named worker under `.agents/agents/` is only justified after multiple skills are shown to need exactly the same role.
 
+### Deep factual search
+
+On external mainline (`mainline`), edit `.agents/skills/deep-factual-search/SKILL.md` for the main agent’s procedure and `prompts/research-subagent.md` inside that skill for the download worker. The harness can select the skill from its description, or the user can invoke it explicitly. The main agent delegates retrieval and reads the local sources. The active harness enforces its own permissions. Claude discovers the same files through the committed skill directory link.
+
+Keep reusable downloads in `.cache/sources/` and each search’s scratch files in `.deep-factual-search/<run-id>/research/`. The generator and per-harness worker definitions belong to the earlier local setup. Evidence-checking and answer-format choices are still under review.
+
 ## Export and context recovery
 
 `chat-export` owns Notion export, saved Notion/ChatGPT/claude.ai HTML conversion, and existing Codex/Cursor/Antigravity transcript readers. One turn is a real user prompt plus all assistant responses until the next user prompt. Revisit defaults to 30 turns on every surface. Native commands export and read the selected turns together. Full HTML/Notion exports can remain intact while `chat_turns.py` reads their last N turns. The current manual invocation fields are preserved, with Codex policy metadata for the manual skills.
