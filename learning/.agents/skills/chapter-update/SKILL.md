@@ -1,7 +1,7 @@
 ---
-name: update-textbook-chapter
-description: Update an existing textbook chapter with new sources, integrating new
-  information surgically while preserving scope and coherence
+name: chapter-update
+description: Manual invocation only. Revise an existing chapter and its plan in light of new sources.
+disable-model-invocation: true
 ---
 
 ## Required skills

@@ -1,0 +1,4 @@
+interface:
+  default_prompt: "Use $chapter-research. Research a learning question and produce a sourced TEXTBOOK-PLAN.md."
+policy:
+  allow_implicit_invocation: false

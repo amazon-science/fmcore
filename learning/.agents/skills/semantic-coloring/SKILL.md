@@ -14,7 +14,7 @@ Rules for applying consistent semantic color-coding to key concepts throughout t
 
 ## When to Apply
 
-The coloring pass is part of the **editing workflow** (`.agents/skills/edit-textbook-chapter/SKILL.md`). It runs AFTER prose-quality editing is complete — it should be the last content-level pass before final verification. The writing workflow (`.agents/skills/write-textbook-chapter/SKILL.md`) may also apply coloring during initial writing, especially in the Chapter Overview paragraph where the technique has the highest impact.
+The coloring pass is part of the **editing workflow** (`.agents/skills/chapter-edit/SKILL.md`). It runs AFTER prose-quality editing is complete — it should be the last content-level pass before final verification. The writing workflow (`.agents/skills/chapter-write/SKILL.md`) may also apply coloring during initial writing, especially in the Chapter Overview paragraph where the technique has the highest impact.
 
 ---
 

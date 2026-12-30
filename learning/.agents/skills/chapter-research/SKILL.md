@@ -1,7 +1,7 @@
 ---
-name: research-textbook-chapter
-description: Research a technical topic deeply, download all sources, and create a
-  TEXTBOOK-PLAN.md for a future writing workflow
+name: chapter-research
+description: Manual invocation only. Research a learning question and produce a sourced TEXTBOOK-PLAN.md.
+disable-model-invocation: true
 ---
 
 ## Required skills
@@ -711,7 +711,7 @@ Keep chat messages brief. Example:
 >
 > ✓ **TEXTBOOK-PLAN.md created:** 6 sections planned, ~10,000 words total
 >
-> Next step: Run `/write-textbook-chapter` pointing to `{OutputFolder}/[Chapter Name]/TEXTBOOK-PLAN.md`
+> Next step: Run `/chapter-write` pointing to `{OutputFolder}/[Chapter Name]/TEXTBOOK-PLAN.md`
 
 ---
 
@@ -778,4 +778,4 @@ Keep chat messages brief. Example:
 ## STEP 4: Handoff
 
 1. Tell the user the plan is ready
-2. Suggest: "Next step: Run `/write-textbook-chapter` pointing to `{OutputFolder}/[Chapter Name]/TEXTBOOK-PLAN.md`"
+2. Suggest: "Next step: Run `/chapter-write` pointing to `{OutputFolder}/[Chapter Name]/TEXTBOOK-PLAN.md`"

@@ -1,0 +1,4 @@
+interface:
+  default_prompt: "Use $chapter-edit. Edit a written chapter for clarity, teaching order, notation, and semantic coloring."
+policy:
+  allow_implicit_invocation: false

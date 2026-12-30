@@ -6,7 +6,7 @@ description: Select and retrieve established technical learning blogs using the 
 
 # High-Quality Technical Blogs & Sources
 
-This is a **curated registry** of blogs and websites that produce textbook-quality technical content. When running the `/research-textbook-chapter` or `/write-textbook-chapter` workflows, the agent SHOULD search these sources for relevant material on the topic being researched.
+This is a **curated registry** of blogs and websites that produce textbook-quality technical content. When running the `/chapter-research` or `/chapter-write` workflows, the agent SHOULD search these sources for relevant material on the topic being researched.
 
 ## How to Use This Registry
 

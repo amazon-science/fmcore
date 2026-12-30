@@ -1,7 +1,7 @@
 ---
-name: write-textbook-chapter
-description: Write a textbook-style chapter from a TEXTBOOK-PLAN.md, following evidence-based
-  instructional design
+name: chapter-write
+description: Manual invocation only. Write a Quarto chapter from its TEXTBOOK-PLAN.md.
+disable-model-invocation: true
 ---
 
 ## Required skills
@@ -14,7 +14,7 @@ You are an exceptional expert educational content creator tasked with writing a 
 
 === USER INPUT ===
 
-The user will provide **the path to a `TEXTBOOK-PLAN.md` file** created by the `/research-textbook-chapter` workflow. This file contains:
+The user will provide **the path to a `TEXTBOOK-PLAN.md` file** created by the `/chapter-research` workflow. This file contains:
 - The original user query
 - A list of all sources used across sections
 - A detailed section plan (5-6 sections, 1500-2000 words each)
@@ -562,7 +562,7 @@ The A-E structure above governs *section-level* sequencing: what comes first, se
 
 ### MISCONCEPTION & THINK HARD CALLOUTS (Slow Down and Address What's Confusing)
 
-These callouts are where the *author* slows down to address something the reader is likely confused about or curious about. They are distinct from the interactive exercises added by the `/exercises-for-textbook-chapter` workflow (which ask the reader to retrieve and generate).
+These callouts are where the *author* slows down to address something the reader is likely confused about or curious about. They are distinct from the interactive exercises added by the `/chapter-exercises` workflow (which ask the reader to retrieve and generate).
 
 **The TEXTBOOK-PLAN.md contains two lists in "Cross-Cutting Concerns":**
 - **Common Misconceptions** — common misunderstandings about the topic
@@ -1313,7 +1313,7 @@ Chat: "✓ Math Background appendix complete: `_98-math-background.qmd` ([N] con
 
 ## STEP 4: Light Engagement Pass
 
-**Quick scan for tone and motivation — not a deep prose rewrite.** (For deep paragraph-level editing, use the separate `/editing-textbook-chapter` command after this workflow completes.)
+**Quick scan for tone and motivation — not a deep prose rewrite.** (For deep paragraph-level editing, use the separate `/chapter-edit` command after this workflow completes.)
 
 **What to check:**
 - **Conversational tone:** Replace any "one might consider" with "you might wonder." The reader is "you," not "one."

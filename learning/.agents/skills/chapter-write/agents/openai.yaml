@@ -1,0 +1,4 @@
+interface:
+  default_prompt: "Use $chapter-write. Write a Quarto chapter from its TEXTBOOK-PLAN.md."
+policy:
+  allow_implicit_invocation: false

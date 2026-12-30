@@ -1,7 +1,7 @@
 ---
-name: exercises-for-textbook-chapter
-description: Add verifiable interactive exercises to an already-written textbook chapter,
-  section by section
+name: chapter-exercises
+description: Manual invocation only. Add and validate interactive exercises in a written chapter.
+disable-model-invocation: true
 ---
 
 ## Required skills

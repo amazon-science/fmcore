@@ -19,9 +19,9 @@ ARCHITECTURE.md
   deep-factual-search/
     SKILL.md
     prompts/research-subagent.md
-  edit-textbook-chapter/
+  chapter-edit/
   exercise-syntax/
-  exercises-for-textbook-chapter/
+  chapter-exercises/
   fletcher-diagram/
   handoff/
   high-quality-blogs/
@@ -31,7 +31,7 @@ ARCHITECTURE.md
   python-environment/
   quarto-conventions/
   quarto-website/
-  research-textbook-chapter/
+  chapter-research/
   revisit/
   semantic-coloring/
   socratic-analysis/
@@ -42,11 +42,11 @@ ARCHITECTURE.md
     prompts/
     scripts/
     assets/
-  update-textbook-chapter/
+  chapter-update/
   visualization-standards/
   web-source-fetching/
   write-better/
-  write-textbook-chapter/
+  chapter-write/
 .claude/skills/<name> -> ../../.agents/skills/<name>
 <Topic>/<Chapter>.qmd              # Chapter index
 <Topic>/<Chapter>/                 # Plan, sections, and figures
@@ -80,13 +80,13 @@ Quarto renders `<Topic>/<Chapter>.qmd` as one chapter. Its `{{< include >}}` sta
 
 | Skill | Input and output |
 |---|---|
-| `research-textbook-chapter` | Takes the learning question, saves sources under `.cache/sources/`, and writes `TEXTBOOK-PLAN.md` with the source locations and section plan. |
-| `write-textbook-chapter` | Reads the plan and original sources, then writes the chapter index and its section files. |
-| `edit-textbook-chapter` | Reviews a written chapter, checks flagged passages against sources, and applies corrections to the chapter files. |
-| `exercises-for-textbook-chapter` | Adds verifiable interactive exercises to the edited sections using `exercise-syntax`. |
-| `update-textbook-chapter` | Revises an existing chapter for new material and updates its plan and affected sections. |
+| `chapter-research` | Takes the learning question, saves sources under `.cache/sources/`, and writes `TEXTBOOK-PLAN.md` with the source locations and section plan. |
+| `chapter-write` | Reads the plan and original sources, then writes the chapter index and its section files. |
+| `chapter-edit` | Reviews a written chapter, checks flagged passages against sources, and applies corrections to the chapter files. |
+| `chapter-exercises` | Adds verifiable interactive exercises to the edited sections using `exercise-syntax`. |
+| `chapter-update` | Revises an existing chapter for new material and updates its plan and affected sections. |
 
-To run research, writing, editing, and exercises in sequence, give the main agent those skill names in order. Pass the plan path to the writer and the chapter index path to the later stages. The main agent coordinates the sequence through these files. The root `DESIGN-PROPOSAL-*.md` files describe proposed workflows. The published repository has no executable chapter workflow runner.
+Each chapter stage requires explicit user invocation. Use `$chapter-research` in Codex or `/chapter-research` in a slash-command client. To request several stages, name them in order. Each skill declares `disable-model-invocation: true` and has a Codex `agents/openai.yaml` with `allow_implicit_invocation: false`. Root `AGENTS.md` gives the same instruction for clients that rely on prose. Pass the plan path to the writer and the chapter index path to the later stages. The main agent coordinates the sequence through these files. The root `DESIGN-PROPOSAL-*.md` files describe proposed workflows. The published repository has no executable chapter workflow runner.
 
 ## Deep factual search
 

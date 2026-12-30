@@ -1,6 +1,7 @@
 ---
-name: edit-textbook-chapter
-description: Edit a textbook-style chapter, following evidence-based writing instructions
+name: chapter-edit
+description: Manual invocation only. Edit a written chapter for clarity, teaching order, notation, and semantic coloring.
+disable-model-invocation: true
 ---
 
 ## Required skills

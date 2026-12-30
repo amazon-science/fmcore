@@ -1,0 +1,4 @@
+interface:
+  default_prompt: "Use $chapter-update. Revise an existing chapter and its plan in light of new sources."
+policy:
+  allow_implicit_invocation: false

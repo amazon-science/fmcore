@@ -1,0 +1,4 @@
+interface:
+  default_prompt: "Use $chapter-exercises. Add and validate interactive exercises in a written chapter."
+policy:
+  allow_implicit_invocation: false
