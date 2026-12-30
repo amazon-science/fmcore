@@ -173,7 +173,7 @@ Let the harness or user configuration select the model. Do not recommend or hard
 
 ## Applying shared skills
 
-Invoke `chapter-research`, `chapter-write`, `chapter-edit`, `chapter-exercises`, and `chapter-update` only when the user explicitly selects or names the stage. A user may explicitly request several named stages in order. A topic description or completion of a previous stage does not select a chapter skill. `deep-factual-search` retains its own automatic triggers.
+Invoke `chapter-research`, `chapter-write`, `chapter-edit`, `chapter-exercises`, and `chapter-update` only when the user explicitly asks to run the named stage. Discussing a chapter skill does not invoke it. A user may explicitly request several named stages in order. A topic description or completion of a previous stage does not select a chapter skill. `deep-factual-search` retains its own automatic triggers.
 
 - Apply `python-environment` before project Python or package commands, and `incremental-file-writes` when changing files. Apply `write-better` when writing or editing textbook prose. Reuse already loaded instructions.
 - Invoke `revisit` on the user’s request and as the mandatory first action after actual compaction. Use `handoff` on request or when preparing an editable compaction summary. Use `openai-architecture-diagram` on the user’s request. Agents can select `fletcher-diagram` whenever a task calls for creating or revising a diagram.

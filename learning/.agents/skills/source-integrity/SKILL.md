@@ -76,13 +76,13 @@ Before writing any claim, ask: **"Am I making a specific claim that could be wro
 
 **Downloaded is not the same as readable.** A PDF in the source folder is useless if it has never been extracted to text.
 
-For deep factual search, check the actual files in the worker’s manifest. Inspect short or flagged text and record which source is complete, partial, or unavailable. For textbook source folders, use the following extraction checks:
+For deep factual search and the chapter research or writing stages using it, check the actual files in the worker’s manifest. Inspect short or flagged text and record which source is complete, partial, or unavailable. For other textbook source folders, use the following extraction checks:
 1. Does it contain at least one `.md`, `.tex`, or `.txt` file with >500 characters?
 2. If readable text is missing, apply `web-source-fetching`. Use the complete instructions already in context; retrieve the guide when required text is missing. Follow its extraction procedure.
 3. Execute the extraction the rules specify.
 4. Verify the output has >500 characters of real content.
 
-**The rule is absolute:** every source folder must contain at least one LLM-readable text file.
+Check the readable original itself before citing it. In a research run, record a missing or partial source and the limits of its coverage.
 
 ---
 
@@ -108,7 +108,7 @@ These failures occurred in real chapter-writing sessions:
 
 3. **The Misattribution:** The TEXTBOOK-PLAN said "Liang et al." The paper at that arXiv ID was actually by different authors. The agent never checked. Adjective frequency multipliers attributed to the paper (9.8x, 34.7x, 11.2x) did not exist in it.
 
-4. **The Shortcut Collapse:** The agent stopped spawning sub-agents for later sections, writing from memory and training data.
+4. **The Shortcut Collapse:** The agent skipped source verification for later sections and wrote from memory.
 
 5. **The Plan Trust:** The agent copied specific statistics from the TEXTBOOK-PLAN into the chapter without reading the source papers. Every number was wrong.
 
@@ -118,11 +118,11 @@ These failures occurred in real chapter-writing sessions:
 
 ## Proof-of-Work Protocol
 
-**This protocol applies before and after writing or editing a textbook section.** Deep factual search uses the reading receipts and self-audit in its own skill. It exists because re-read instructions alone are insufficient. Agents claim to re-read but do not internalize. Producing a written analysis forces actual engagement with the rules.
+For `chapter-write`, use its Step 0 evidence check and the section’s source callout. Record the passages and claims they support; report material gaps in chat. For `chapter-research` and deep factual search, use the shared search procedure’s reading receipts and self-audit. The detailed chat analyses and tables below apply to the editing and updating stages.
 
 ### Before Each Section: Rules Application Analysis
 
-**Before writing or editing a section**, the agent MUST produce a "Rules Application Analysis" in the chat. This analysis:
+**Before editing or updating a section**, the agent MUST produce a "Rules Application Analysis" in the chat. This analysis:
 
 1. **Applies the instructions already in context, retrieving missing or changed text as needed:** `.agents/skills/source-integrity/SKILL.md`, `.agents/skills/write-better/SKILL.md`, and `.agents/skills/visualization-standards/SKILL.md`. If editing (update workflow), also apply `.agents/skills/exercise-syntax/SKILL.md`.
 2. **Maps at least 3 specific rules from `.agents/skills/write-better/SKILL.md`** to concrete decisions for THIS section. Not generic restatements. Specific: "This section explains the ABT framework. The given-new contract means I should introduce the familiar concept (narrative structure) before the new term (ABT). The emphasis hierarchy means I should bold the single most important takeaway, which is [X]."
@@ -133,7 +133,7 @@ These failures occurred in real chapter-writing sessions:
 
 ### After Each Section: Source Audit Table
 
-**After writing or editing a section**, the agent MUST produce a source audit table in the chat.
+**After editing or updating a section**, the agent MUST produce a source audit table in the chat.
 
 | Source | File:Lines Read | Read Method | What Was Used | Verified? |
 |---|---|---|---|---|

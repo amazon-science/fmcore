@@ -125,6 +125,8 @@ Every specific factual claim must trace to the local file and line where you rea
 
 **Use inline citations for flow, blockquotes for emphasis.** Cite the findings behind your synthesis and distinguish your interpretation from a source’s conclusion. A recommendation, analogy, or mathematical illustration of your own must be recognizable as such. If two sources conflict, note both and explain the discrepancy. For a Markdown report, include working links to the original sources and local evidence (use relative links from the report where practical), and give the local line numbers.
 
+When an explicitly invoked `chapter-research` uses this procedure to gather evidence, return to its teaching plan after Step 3 and the reading reconciliation. Carry material gaps and verified source locations into that plan. Run the standalone answer and its final self-audit below when the user also asks for that answer. The default for a direct deep factual search request is the complete answer in chat.
+
 ## Step 4: Write the response
 
 **The Synthesis Principle:** You are writing a mini-textbook chapter, not an annotated bibliography. The quotes are evidence supporting your explanation. They are not the explanation itself. Explain what a mechanism does and how it works before relying on its name. Stop when you have covered everything of value the sources support for the user’s question.
@@ -184,4 +186,4 @@ For these topics, be especially rigorous with source verification:
 
 ## Output Location
 
-On the initial assignment, every worker saves its Markdown source list under the run’s `reports/` directory. On follow-up, workers send their answers directly to the main agent and leave those reports unchanged. The main agent delivers the complete answer, sources read, and verification table in chat. Link the source lists when useful. If the user explicitly requests a final report file, also save it at their requested path (or the run directory) and follow their instructions about the chat response.
+On the initial assignment, every worker saves its Markdown source list under the run’s `reports/` directory. On follow-up, workers send their answers directly to the main agent and leave those reports unchanged. For a standalone factual search the main agent delivers the complete answer, sources read, and verification table in chat. For explicitly invoked chapter research, use the chapter handoff after Step 3. Link the source lists when useful. If the user explicitly requests a final report file, also save it at their requested path (or the run directory) and follow their instructions about the chat response.

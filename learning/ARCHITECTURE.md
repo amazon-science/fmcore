@@ -15,13 +15,16 @@ README.md
 AGENTS.md
 ARCHITECTURE.md
 .agents/skills/
+  chapter-edit/
+  chapter-exercises/
+  chapter-research/
+  chapter-update/
+  chapter-write/
   chat-export/
   deep-factual-search/
     SKILL.md
     prompts/research-subagent.md
-  chapter-edit/
   exercise-syntax/
-  chapter-exercises/
   fletcher-diagram/
   handoff/
   high-quality-blogs/
@@ -31,7 +34,6 @@ ARCHITECTURE.md
   python-environment/
   quarto-conventions/
   quarto-website/
-  chapter-research/
   revisit/
   semantic-coloring/
   socratic-analysis/
@@ -42,11 +44,9 @@ ARCHITECTURE.md
     prompts/
     scripts/
     assets/
-  chapter-update/
   visualization-standards/
   web-source-fetching/
   write-better/
-  chapter-write/
 .claude/skills/<name> -> ../../.agents/skills/<name>
 <Topic>/<Chapter>.qmd              # Chapter index
 <Topic>/<Chapter>/                 # Plan, sections, and figures
@@ -80,19 +80,21 @@ Quarto renders `<Topic>/<Chapter>.qmd` as one chapter. Its `{{< include >}}` sta
 
 | Skill | Input and output |
 |---|---|
-| `chapter-research` | Takes the learning question, saves sources under `.cache/sources/`, and writes `TEXTBOOK-PLAN.md` with the source locations and section plan. |
-| `chapter-write` | Reads the plan and original sources, then writes the chapter index and its section files. |
+| `chapter-research` | Uses `deep-factual-search` for verified evidence, then writes `TEXTBOOK-PLAN.md` with the learning question, teaching order, section readings, and figure catalog. |
+| `chapter-write` | Checks original passages from the plan, resumes the same research workers for evidence gaps, and writes the chapter index and section files. |
 | `chapter-edit` | Reviews a written chapter, checks flagged passages against sources, and applies corrections to the chapter files. |
 | `chapter-exercises` | Adds verifiable interactive exercises to the edited sections using `exercise-syntax`. |
 | `chapter-update` | Revises an existing chapter for new material and updates its plan and affected sections. |
 
-Each chapter stage requires explicit user invocation. Use `$chapter-research` in Codex or `/chapter-research` in a slash-command client. To request several stages, name them in order. Each skill declares `disable-model-invocation: true` and has a Codex `agents/openai.yaml` with `allow_implicit_invocation: false`. Root `AGENTS.md` gives the same instruction for clients that rely on prose. Pass the plan path to the writer and the chapter index path to the later stages. The main agent coordinates the sequence through these files. The root `DESIGN-PROPOSAL-*.md` files describe proposed workflows. The published repository has no executable chapter workflow runner.
+Each chapter stage requires explicit user invocation. Use `$chapter-research` in Codex or `/chapter-research` in a slash-command client. To request several stages, name them in order. Each skill declares `disable-model-invocation: true` and has a Codex `agents/openai.yaml` with `allow_implicit_invocation: false`. Root `AGENTS.md` gives the same instruction for clients that rely on prose. Antigravity documents this flag for plugin skills; enforcement for standalone workspace skills is unverified. Pass the plan path to the writer and the chapter index path to the later stages. The main agent coordinates the sequence through these files. The root `DESIGN-PROPOSAL-*.md` files describe proposed workflows. The published repository has no executable chapter workflow runner.
 
 ## Deep factual search
 
 The main agent follows `.agents/skills/deep-factual-search/SKILL.md`. Every research worker follows `prompts/research-subagent.md` inside that skill. The worker prompt contains the retrieval procedure and the Markdown source-list template. Each worker has the same responsibility in a focused or multi-angle search.
 
 The main agent chooses 1 worker for a focused question. For multiple angles, it first lists the user’s distinct questions in chat (normally 3–10 angles), completes 3 different discovery searches for each angle, then dispatches 1 worker per angle. Workers fetch and read sources and record paths, precise line references, passage descriptions, and gaps. The main agent reads every worker list and every distinct usable source in full, verifies the evidence, and writes the final answer in chat.
+
+For a chapter assignment the main agent records the repository-relative plan path in the run’s `workers.md`. The writer can recover the same run from that association. The plan carries original source identifiers and locators so it also works without that checkout’s cache.
 
 Shared evidence lives in `.cache/sources/`. Each worker has its own scratch directory under `.deep-factual-search/<run-id>/research/` and source list under `.deep-factual-search/<run-id>/reports/`. A final Markdown answer is also saved when the user requests it.
 

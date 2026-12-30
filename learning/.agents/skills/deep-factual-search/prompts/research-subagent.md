@@ -40,6 +40,8 @@ For EACH selected URL, download using this priority order:
 $(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" --no-images
 ```
 
+For an assignment that calls for figures, fetch the selected assets with images enabled. Return the original URL, figure label, caption or nearby explanation, and verified local asset path in your source list. For a figure requested on follow-up, give these details in your direct reply.
+
 **Tool 2 (FALLBACK for static pages):** `webpage_to_md.py`
 ```bash
 $(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "URL" -o ".cache/sources/{domain}/{path}/"
