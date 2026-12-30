@@ -117,20 +117,17 @@ Create this run's storage from the Git repository root:
 
 ```bash
 REPO_ROOT="$(git rev-parse --show-toplevel)"
-RUN_DIR="$REPO_ROOT/.deep-factual-search/$(date -u +%Y%m%dT%H%M%SZ)-$$"
+RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+RUN_DIR="$REPO_ROOT/.deep-factual-search/$RUN_ID"
 mkdir -p "$RUN_DIR/research"
 touch "$RUN_DIR/.research_start"
 ```
 
-Pass the resolved `RUN_DIR` to the downloader. Substitute it in the commands below. Shared sources use `REPO_ROOT/.cache/sources/`.
+The run ID starts with a UTC timestamp. The marker for this run is `$RUN_DIR/.research_start`. Shared sources use `REPO_ROOT/.cache/sources/`.
 
-**Immediately after outputting your Proof of Reading**, spawn a `generalPurpose` subagent with the following prompt. Do NOT do any web searching yourself. Do NOT use `WebFetch` or `WebSearch`. Your only job before spawning the subagent is to understand the query well enough to pass it along.
+### Assign the download worker
 
-### Mandatory Subagent Prompt Template
-
-Copy this template exactly. Fill in `[QUERY]` with the user's question.
-
-Read [prompts/research-subagent.md](prompts/research-subagent.md) in full and pass its complete prompt to the native generic worker. Substitute the query and resolved run directory; retain the return-only-paths contract.
+Use a native generic worker in the same checkout. Give it the complete [download worker prompt](prompts/research-subagent.md) with `[QUERY]` and `[ABSOLUTE_RUN_DIR]` filled in. Fill `[TASK_DETAILS]` with the starting files, URLs, search angles, or restrictions for this request, or “none specified”. The main agent must not use `WebFetch` or `WebSearch` itself. The worker returns the manifest of paths and metadata.
 
 **After spawning:** Wait for the subagent to complete. Do not proceed until you have the manifest.
 
@@ -150,12 +147,12 @@ Output to chat:
 ```bash
 echo "=== RETRIEVAL VERIFICATION ===" && \
 echo "Sources from authenticated_extract.py:" && \
-find .cache/sources/ -name "content.md" -newer ${RUN_DIR}/.research_start 2>/dev/null | head -20 && \
+find .cache/sources/ -name "content.md" -newer "${RUN_DIR}/.research_start" 2>/dev/null | head -20 && \
 echo "---" && \
 echo "Sources from other tools:" && \
-find ${RUN_DIR}/research/ -name "*.md" 2>/dev/null | head -20 && \
+find "${RUN_DIR}/research/" -name "*.md" 2>/dev/null | head -20 && \
 echo "=== TOTAL ===" && \
-(find .cache/sources/ -name "content.md" -newer ${RUN_DIR}/.research_start 2>/dev/null; find ${RUN_DIR}/research/ -name "*.md" 2>/dev/null) | wc -l
+(find .cache/sources/ -name "content.md" -newer "${RUN_DIR}/.research_start" 2>/dev/null; find "${RUN_DIR}/research/" -name "*.md" 2>/dev/null) | wc -l
 ```
 
 ### 2C. Evaluate the count
