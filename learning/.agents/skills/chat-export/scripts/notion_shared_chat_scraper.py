@@ -3,7 +3,7 @@
 Notion Shared-Chat HTML → Markdown converter.
 
 Usage:
-    python scripts/notion_shared_chat_scraper.py <notion-shared-chat-file.html> [-o output.md]
+    python .agents/skills/chat-export/scripts/notion_shared_chat_scraper.py <notion-shared-chat-file.html> [-o output.md]
 
 Parses the DOM exported from a Notion shared-chat page (the "shared by the author"
 style transcript) and produces a clean Markdown transcript with user/assistant

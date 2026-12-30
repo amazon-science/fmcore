@@ -3,7 +3,7 @@
 Notion AI Chat HTML → Markdown converter.
 
 Usage:
-    python scripts/notion_scraper.py <notion-chat-file.html> [-o output.md]
+    python .agents/skills/chat-export/scripts/notion_scraper.py <notion-chat-file.html> [-o output.md]
 
 Parses the DOM exported from a Notion AI chat and produces a clean Markdown
 transcript with user/assistant turns, inline formatting (bold, italic),

@@ -15,7 +15,7 @@ DOM structure this relies on (claude.ai, Nov 2026):
 - ``<time datetime=...>`` gives the message timestamp when present.
 
 Usage:
-    python scripts/claude_chat_html_to_md.py "chat.html" [-o out.md] [--no-status]
+    python .agents/skills/chat-export/scripts/claude_chat_html_to_md.py "chat.html" [-o out.md] [--no-status]
 """
 
 from __future__ import annotations

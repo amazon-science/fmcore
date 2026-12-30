@@ -18,7 +18,7 @@ turns that were rendered on screen, so long chats often contain just the last
 turn or two. Scroll through the whole chat (or use print view) before saving.
 
 Usage:
-    python scripts/chatgpt_chat_html_to_md.py "chat.html" [-o out.md]
+    python .agents/skills/chat-export/scripts/chatgpt_chat_html_to_md.py "chat.html" [-o out.md]
 """
 
 from __future__ import annotations
