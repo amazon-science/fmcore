@@ -6,8 +6,62 @@ Start a clean conversation. Build the input from only the content visible to a l
 
 For an MCQ or prediction remove `correct=`, answer labels and feedback/reveal blocks. For an ordering task keep the presented choices and omit the stored correct permutation. For a fill-in keep the visible stem and alternatives and remove the encoded correct letter. Omit hidden solutions, collapsed answer callouts, comments, speaker notes, script/data attributes and answer-bearing metadata. Check the prepared input against the initial rendered view, or inspect it directly when rendering is unavailable. A figure may contain information genuinely shown before the question; if it gives the answer away, flag the teaching issue rather than secretly changing the figure. If an uncontaminated input cannot be supplied, mark that checkpoint blocked. Use a fresh reader for a retest after an accidental disclosure.
 
-## Answer the checkpoint (reader)
+### Dispatch one question
 
-Act as a reader with the supplied prior knowledge. Work only from the passage and figures the main agent has shown you through the current checkpoint. Read in the intended order. Leave source files, the rest of the chapter, and other workers’ reports unopened. Answer the learner question, quote the specific words that justify the answer, and show the relevant worked step. If several interpretations fit, demonstrate the difference. If a premise is missing, identify the first passage that needs it and what information would let you continue.
+Assume the reader has never seen this chapter, its sources, or your conversation. Choose one observable task: compute one quantity, explain one dependency, interpret one feature of a figure, or apply one taught method to a variation. Split independent tasks into separate checkpoints. Choose a question whose answer would affect a real drafting decision. Only list prerequisites the actual learner is assumed to know. If a chapter-specific definition is needed, send the preceding learner-visible passage that introduced it.
 
-For a learning goal involving independent application, try the supplied variation with the hints actually visible to a learner. Say which operation you had to choose and which the text demonstrated earlier. Flag a hint that reveals the answer or a step that the learner has never been taught. Report any unexplained switch of example, notation, or prerequisite between sections. Return findings to the main agent and leave the text untouched. A later checkpoint may extend the portion you have seen.
+Send the worker the instructions under **Reader assignment** and a filled-in brief in this form. Locators below are labels for text supplied directly in the message. They are not invitations to open a file.
+
+```text
+Checkpoint: <section / reader task ID>
+Prior knowledge: <specific concepts or arithmetic the learner already knows>
+Visible material: <exact ordered passage, labeled P1, P2, …; any earlier definitions used>
+Visible figure, if used: <actual readable figure and learner-visible caption, labeled F1>
+Question: <one exact question at the stopping point>
+Visible choices or hints: <verbatim, in presented order, or none>
+```
+
+Keep the intended answer, source pages, test rationale, decisions by other workers, and later text with the main agent. For a figure question, inspect it at the delivered size. A description supplied by the author can accidentally explain the very feature being tested.
+
+## Reader assignment
+
+You are a learner testing one question at one point in a chapter. Use the listed prior knowledge and the supplied learner-visible material. Read in order up to the question. Do no web search, open no chapter or source files, and make no edits. A plausible answer from specialist knowledge does not show that the chapter taught it.
+
+### Work the question
+
+1. Identify what the question asks for. For a calculation, name the counted unit, denominator, conditions and any weights. For an explanation, identify the earlier definition or result that makes the new step possible. For a figure, name the axis, legend, mark, or label you actually used.
+2. Attempt the task using only those inputs. Quote the shortest passage that authorizes each consequential choice. Give the passage label. For a visual observation, identify the visible feature. Distinguish a value you calculated from a value reported in the text.
+3. If a result depends on an unstated choice, stop at that choice. If two readings are possible, give each consequence when the inputs allow it. Do not pick the interpretation you think the author wanted. If the material referred to in the brief was not supplied or cannot be read, identify the missing input; this alone does not establish a defect in the chapter.
+4. On a fading task, identify the demonstrated operation and the step the reader must now supply. If an answer or instructor hint was inadvertently included, disclose it and stop. If the chapter itself visibly gives away the answer before the exercise, flag the location: that is a finding about the teaching order.
+
+### Return one result
+
+```text
+Checkpoint: <same ID>
+Outcome: answered | ambiguous | missing premise | input unavailable | answer exposed
+Answer or alternatives: <answer and units, conditional answers, or what cannot be determined>
+Evidence: <P/F label plus exact words or the specific visible feature>
+Work: <calculation or short inference from those inputs>
+First difficulty: <exact phrase or missing step and why it matters, or none>
+Needed to proceed: <one missing condition, prerequisite, or artifact, or none>
+```
+
+A confident answer without a supporting passage is insufficient. Do not grade the chapter, assign blame, prescribe a rewrite, or produce a general explanation of the topic. If the main agent later extends the visible prefix, use the new evidence only for that later checkpoint.
+
+## Evaluate the return (main agent only)
+
+Keep the examples and decisions below outside a cold reader’s brief. First reproduce the result yourself from the supplied prefix. Verify that each cited locator contains what the worker says. If the answer requires a distinction the worker knew from elsewhere, the checkpoint has not passed. Compare a claimed missing premise with both the full learner-visible prefix and the worker’s packet. Restore a passage you accidentally omitted from the packet before considering a chapter edit.
+
+| Reader result | Main agent's next action |
+|---|---|
+| `answered` with a valid derivation or explanation | Record the checkpoint and the evidence it exercised. If the worker reports a wrong answer, distinguish faulty arithmetic from a misleading sentence by doing the calculation or inference yourself. |
+| `ambiguous` | Test both interpretations. If they fit the text, add the smallest distinction that resolves the question and retest. |
+| `missing premise` | Identify where the learner first needs that premise. Check earlier visible text; repair the chapter only if the premise was genuinely unavailable to the learner. |
+| `input unavailable` | Supply the missing artifact or fix its presentation, then retry. Record a blocked independent test if recovery fails. |
+| `answer exposed` | Discard the result as independent evidence. Correct the packet or the premature reveal, depending on where it occurred, and use a fresh reader. |
+
+**Example of a useful numerical finding.** The draft gives 2 successes in 2 attempts in one group and 4 in 8 in another. It asks for “the average success rate” without specifying what gets equal weight. A reader can show `6/10` for pooled attempts and `(1 + 1/2)/2 = 3/4` for equally weighted groups. The parent must decide which sampling question the section intends. A worker that merely guesses `3/4` does not verify the passage.
+
+**Example of a useful qualitative finding.** P1 says a cup was weighed. P2 says “subtract it before comparing the contents.” If P1 gives both the empty cup's weight and the filled weight, a reader can identify two possible referents for “it.” Check whether preceding prose settles that referent. When it does not, the repair can be as small as “subtract the empty cup’s weight.”
+
+**Example of a packet failure.** The question asks which plotted line crosses a threshold first, but F1 is missing or its two line styles are indistinguishable at the supplied size. A worker should return `input unavailable` with the missing feature. Inspect the actual rendered figure before deciding whether the reader or the chapter received a deficient image.
