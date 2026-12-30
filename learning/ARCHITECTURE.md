@@ -71,6 +71,8 @@ The main agent chooses 1 worker for a focused question. For multiple angles, it 
 
 Shared evidence lives in `.cache/sources/`. Each worker has its own scratch directory under `.deep-factual-search/<run-id>/research/` and source list under `.deep-factual-search/<run-id>/reports/`. A final Markdown answer is also saved when the user requests it.
 
+The main agent keeps the original workers’ conversation handles, angles, and source-list paths in `workers.md` inside the run directory. On a follow-up, it checks the highlighted original evidence first. If a gap remains, it resumes the relevant original workers and verifies their additions. Resumption depends on the harness and session retention. If no relevant original worker can resume, the main agent researches the gap and opens its answer with the exact disclosure in the skill. `workers.md` is run data, not a custom-agent definition.
+
 ## Export and context recovery
 
 `chat-export` owns Notion export, saved Notion/ChatGPT/claude.ai HTML conversion, and existing Codex/Cursor/Antigravity transcript readers. One turn is a real user prompt plus all assistant responses until the next user prompt. Revisit defaults to 30 turns on every surface. Native commands export and read the selected turns together. Full HTML/Notion exports can remain intact while `chat_turns.py` reads their last N turns. Revisit can run on request or automatically as the main agent’s first action after an actual compaction. Root `AGENTS.md` contains the verbatim continuation instruction and completion signal. Handoff remains available on request before compaction.

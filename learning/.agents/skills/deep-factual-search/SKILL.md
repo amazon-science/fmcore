@@ -50,6 +50,12 @@ For a focused question, give 1 worker the whole question. For multiple angles, f
 
 Give each native generic worker the [research worker prompt](prompts/research-subagent.md) by path or in full. Supply the original question, the user’s goal, its assigned scope and concrete subquestions, any overlap with other angles, the discovery queries and leads if available, constraints, and what evidence to look for. Give it the absolute run directory, its own scratch directory under `research/`, and its own Markdown path under `reports/` (for example `01-sources.md` or `02-<angle>-sources.md`). Create its scratch directory. Ask it to return that file’s path and report any gaps. Do not give it this main-agent procedure or ask it to write the final answer.
 
+### Keep each worker available for follow-up
+
+As each worker starts, the main agent records its angle, the actual child conversation ID or resumable task handle returned by the harness, and its source-list path in `$RUN_DIR/workers.md`. Record the harness and parent session ID once, if available. Example row: `| <angle> | <returned child ID> | reports/02-<angle>-sources.md |`. The role name alone does not identify the conversation. If the harness exposes no handle, record that limitation. Only the main agent updates this index.
+
+Let workers finish and go idle. Avoid killing, closing, or cancelling them to mark an assignment complete. They need no ongoing activity. Keep the index and source lists with the run so a resumed parent can find them. A saved ID can identify a conversation after compaction, but the harness determines whether that conversation still exists and can be resumed.
+
 ## Step 2: Read every worker’s source list
 
 Wait for all assigned lists. Read each file in full, including the search record, source inventory, passage locators, qualifications, and failed downloads. Ask the worker to repair missing files or unclear locators. Disclose any unresolved gap. Combine the inventories before reading the originals.
@@ -121,7 +127,7 @@ Every specific factual claim must trace to the local file and line where you rea
 
 **The Synthesis Principle:** You are writing a mini-textbook chapter, not an annotated bibliography. The quotes are evidence supporting your explanation. They are not the explanation itself. Explain what a mechanism does and how it works before relying on its name. Stop when you have covered everything of value the sources support for the user’s question.
 
-1. **Direct answer.** Start with a 2–3 sentence direct answer. Explain an assumption here if correcting it changes the conclusion.
+1. **Direct answer.** Start with a 2–3 sentence direct answer. If the main agent used the follow-up fallback below, its mandatory disclosure is line 1 and the direct answer follows. Explain an assumption here if correcting it changes the conclusion.
 2. **Detailed investigation.** Organize the sections around the user’s questions. Explain mechanisms from the ground up, connect findings across sources, and use evidence to support the explanation. Give the reader enough context to understand the technical term and follow the inference. Use comparisons or worked examples where they help. Write until you have covered what the sources support that matters to the question. Depth follows the question. For several angles, explain how the evidence fits together around the user’s learning goal, compare results, and reconcile disagreements against original passages.
 3. **Application, when relevant.** When the user asks for advice, explain what to do, why it works, how it applies to their circumstances, and what evidence supports it.
 4. **Gaps and limitations.** Identify consequential questions the evidence could not answer, unavailable sources, disagreements, and selection bias. Qualify the direct answer earlier if necessary.
@@ -144,6 +150,23 @@ Verification: N distinct sources checked · F fully read · P partial · U unava
 
 - Check that the direct answer, investigation, and any recommendations cover the assigned question and reflect the verified evidence. For a synthesis, check that every requested angle is addressed, every usable source from every worker list was personally read, and missing material is marked. Drop or qualify unsupported claims. Disclose any example, calculation, or application that is your own.
 - Account for every source and required range. Check citations, quoted words, locators, and final totals against the actual local files. Ensure the verification table is the last substantive section.
+
+## Follow-up questions about the same research
+
+1. Continue in the original run. Check the key primary files and passages the workers highlighted, reusing complete unchanged text already in context. If those sources answer the question, answer directly with citations. If a gap emerges during the initial synthesis, use this same procedure before answering. A genuinely new angle with no previous assignment follows the ordinary assignment procedure.
+2. For an unresolved question, use `workers.md` to contact the original worker for that angle. If it spans angles, contact the relevant original workers. Supply the precise question, the passages already checked, what they leave unresolved, and each worker’s existing source-list path. Ask for targeted additional research and an appended source-list update. If necessary for an older run without an index, recover the original IDs from the parent session’s dispatch records.
+3. Use the harness operation that starts another turn in the **same child conversation**. In Codex, give an idle child a follow-up task by its returned handle; `followup_task` starts a new turn for an idle child in this session. `send_message` can steer a running child. In Claude Code, use `SendMessage` with the original child ID. In Cursor/Grok Build editor, resume the returned agent ID. In Antigravity App/CLI, message the idle child’s conversation ID. OpenCode V2 can continue a child by its `sessionID`. Verify support in the actual client. Grok Build terminal messaging alone does not establish that completed children can wake. Wait for the updated source lists. A new worker with the same role name is a different conversation.
+4. Read the updates and personally verify the originals. Read newly added usable source files in full using the existing reading procedure. Reuse earlier reads as appropriate. If an available worker searched and still found no evidence, report the remaining gap.
+
+**Last resort:** If the responsible worker cannot be resumed, check that the parent session and handle are correct. Retry transient failures and use another original worker whose prior angle covers the gap, if available. An idle or busy worker alone is not evidence of failure. Only when no relevant original worker can take the follow-up should the main agent research the missing material itself. Apply `web-source-fetching`, `source-integrity`, and the same local-source verification. Record the failed resumption and the main agent’s source additions in the same run without overwriting a worker’s entries.
+
+When the main agent uses this fallback, the very first line of the final answer must be exactly:
+
+```text
+I fell back to doing the research myself because I could not resume the relevant research worker.
+```
+
+Then identify the affected angle and the reason resumption failed. Proceed with the direct answer, sources, and verification. This disclosure applies only when the main agent actually used the fallback.
 
 ## Topics That Require Extra Care
 

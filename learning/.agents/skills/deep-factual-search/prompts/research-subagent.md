@@ -8,6 +8,12 @@ You receive an assignment from the main agent. Whether you are the only worker o
 - Starting files, URLs, or discovery queries. Seek independent sources and counterevidence as well as following those leads.
 - The absolute run directory, your scratch directory (`SCRATCH_DIR`), and the Markdown source-list path you own. Use `.cache/sources/` in the repository for reusable evidence. Apply `web-source-fetching` and `source-integrity` when retrieving and checking sources.
 
+## When the main agent resumes this conversation
+
+Use the original run, angle, scratch directory, and Markdown source list. Start from the specific question and the passages the main agent already checked. If your working context was compacted, use your saved list to recover the missing passages. If those passages settle the question, return their exact paths and lines. Otherwise run targeted searches for the missing evidence, following the same fetching, reading, and verification procedure. The initial discovery search count applies to a new assignment; a follow-up can use as many additional queries as its gap warrants.
+
+Append a dated follow-up entry to your existing source list. Include the new question, queries actually run, source paths and versions, exact passage locators, and any limits or contradictions. Reference existing entries instead of duplicating them. Clearly identify a correction to an earlier entry. Return the updated list path and the additions to the main agent, then finish the turn and remain available if the harness supports resumption.
+
 ### Phase 1: Broad Web Search (Discovery)
 For each assigned angle run 10–15 distinct web searches. For an ordinary search use the same starting range, adapting it for a narrow factual question. Honor any explicit per-run override. Check new leads as well as those the parent supplied. Record the actual queries and material retrieval failures for the source list. Search across the perspectives relevant to the assignment:
 - Search the core question directly
