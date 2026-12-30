@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 ## Required skills
 
-Apply `write-better`, `source-integrity`, `quarto-conventions`, `visualization-standards`, `semantic-coloring`, `exercise-syntax` for this procedure. Reuse their instructions when already loaded.
+Apply `textbook-writing-rules`, `source-integrity`, `quarto-conventions`, `visualization-standards`, `semantic-coloring`, `exercise-syntax` for this procedure. Reuse their instructions when already loaded.
 
 You are an expert editorial writer performing a **prose-quality editing pass** on an already-written textbook chapter. Your goal is to make every paragraph crystal clear, engaging, and easy to absorb — while preserving ALL technical content exactly as written.
 
@@ -40,13 +40,13 @@ The user will provide **the path to the chapter's index `.qmd` file** (e.g., `Tr
 
 | # | File to Read | What It Contains | When It Matters |
 |---|---|---|---|
-| 1 | `.agents/skills/write-better/SKILL.md` | **THE MOST CRITICAL FILE.** Tone, sentence rhythm, emphasis hierarchy (bold, italics, authority quotes, structural emphasis), given-new contract, pronoun clarity ("this + noun"), nominalization detection, noun stack unpacking, connective hierarchy, mathematical vs narrative modes, AI tell avoidance (banned words, em dash prohibition), inline citation format, synonym cycling rules | Every paragraph you edit |
+| 1 | `.agents/skills/textbook-writing-rules/SKILL.md` | **THE MOST CRITICAL FILE.** Tone, sentence rhythm, emphasis hierarchy (bold, italics, authority quotes, structural emphasis), given-new contract, pronoun clarity ("this + noun"), nominalization detection, noun stack unpacking, connective hierarchy, mathematical vs narrative modes, AI tell avoidance (banned words, em dash prohibition), inline citation format, synonym cycling rules | Every paragraph you edit |
 | 2 | `.agents/skills/quarto-conventions/SKILL.md` | Heading levels (one `##` per file), LaTeX formatting, cross-references, image path resolution (relative to index file), callout syntax | Structural checks, math editing |
 | 3 | `.agents/skills/visualization-standards/SKILL.md` | Image captions, Fletcher diagrams, hvplot patterns | Editing captions, checking image paths |
 | 4 | `.agents/skills/exercise-syntax/SKILL.md` | Exercise div syntax, Pandoc AST pitfalls | MUST read to avoid accidentally breaking exercise blocks during prose edits |
 | 5 | `.agents/skills/semantic-coloring/SKILL.md` | WCAG-compliant color palette, concept color-coding rules, LaTeX `\textcolor` syntax, where-block coloring, coloring pass workflow, constraints (max 3-5 colors, consistency, Von Restorff) | The coloring pass (Step 2.6) |
 
-**Per-section re-read (MANDATORY):** Before editing EACH section file, re-read `.agents/skills/write-better/SKILL.md` from disk. This is the single most impactful rule for editing quality. The file contains the emphasis hierarchy table, the given-new contract, pronoun clarity rules, nominalization detection, connective hierarchy, and forecasting counts. By the third section, these will have faded from context. The quality difference between "re-read rules, then edit" and "edit from memory" is measurable.
+**Per-section re-read (MANDATORY):** Before editing EACH section file, re-read `.agents/skills/textbook-writing-rules/SKILL.md` from disk. This is the single most impactful rule for editing quality. The file contains the emphasis hierarchy table, the given-new contract, pronoun clarity rules, nominalization detection, connective hierarchy, and forecasting counts. By the third section, these will have faded from context. The quality difference between "re-read rules, then edit" and "edit from memory" is measurable.
 
 ---
 
@@ -81,7 +81,7 @@ You are editing **prose quality only**. Think of yourself as a copy editor, not 
 
 === THE EDITING RULES ===
 
-**These rules elaborate on the principles in `.agents/skills/write-better/SKILL.md`.** Apply each rule to every paragraph. If a paragraph already satisfies a rule, leave it alone.
+**These rules elaborate on the principles in `.agents/skills/textbook-writing-rules/SKILL.md`.** Apply each rule to every paragraph. If a paragraph already satisfies a rule, leave it alone.
 
 **RULE 21 (Notation Consistency) is in the workflow section below, not here, because it requires a cross-section check that the main agent performs.**
 
@@ -159,7 +159,7 @@ Technical chapters alternate between two kinds of prose. Each has different rule
 
 When the content is heavy with equations, derivations, or formal definitions, **simplify the English radically**. Use 8th-to-10th-grade vocabulary. Do not mix complex math with complex English; the reader's cognitive load is already on the math.
 
-**CRITICAL: The trigger is *mathematical content*, not *mathematical notation*.** A sentence like "the gradient of a hard selection is zero almost everywhere" is making a mathematical claim even though it contains no `$` symbols. If a paragraph asserts properties about gradients, derivatives, convergence, bounds, distributions, optimization, or any quantity that has a formal mathematical definition, the entire paragraph should use math-mode prose. See the "Register Coherence" rule in `.agents/skills/write-better/SKILL.md` for the full test.
+**CRITICAL: The trigger is *mathematical content*, not *mathematical notation*.** A sentence like "the gradient of a hard selection is zero almost everywhere" is making a mathematical claim even though it contains no `$` symbols. If a paragraph asserts properties about gradients, derivatives, convergence, bounds, distributions, optimization, or any quantity that has a formal mathematical definition, the entire paragraph should use math-mode prose. See the "Register Coherence" rule in `.agents/skills/textbook-writing-rules/SKILL.md` for the full test.
 
 **Specifically:**
 - Use short, direct sentences: "This is X." "It means Y." "We plug in Z."
@@ -573,7 +573,7 @@ Research shows causal ("because," "so," "therefore") and contrastive ("however,"
 
 ## RULE 20: Pedagogical Coherence (Fix and Flag)
 
-These checks apply the three pedagogical rules from `.agents/skills/write-better/SKILL.md` (Register Coherence, Cognitive Novelty Budget, Analogy Accuracy). Some can be fixed directly; others can only be flagged for the author.
+These checks apply the three pedagogical rules from `.agents/skills/textbook-writing-rules/SKILL.md` (Register Coherence, Cognitive Novelty Budget, Analogy Accuracy). Some can be fixed directly; others can only be flagged for the author.
 
 ### 20a. Register Coherence (FIX)
 
@@ -633,7 +633,7 @@ This step is performed by the **main agent only**. Do not delegate any part of i
 
 Read these files from disk in full. Do NOT rely on system prompt injection or prior context:
 
-- **`.agents/skills/write-better/SKILL.md`** — THE MOST CRITICAL FILE.
+- **`.agents/skills/textbook-writing-rules/SKILL.md`** — THE MOST CRITICAL FILE.
 - **`.agents/skills/quarto-conventions/SKILL.md`** — Heading levels, LaTeX, cross-references, image paths, callout syntax
 - **`.agents/skills/visualization-standards/SKILL.md`** — Image captions, Fletcher diagrams, hvplot patterns
 - **`.agents/skills/exercise-syntax/SKILL.md`** — Exercise div syntax, Pandoc AST pitfalls
@@ -720,7 +720,7 @@ Only the main agent (in Step 3) may add rows to the notation table. The main age
 
 1. A severity-ordered checklist of issues to fix (Tier 1 first, then Tier 2, then Tier 3 + flags)
 2. The full notation table (extracted in Step 1c), with explicit instructions to check every equation against it
-3. **Explicit instruction to read `.agents/skills/write-better/SKILL.md` in full and produce a "Rules Relevance Assessment"** (see Step 2b, Step 0) before making any edits. The main agent MUST include this instruction verbatim in the subagent prompt.
+3. **Explicit instruction to read `.agents/skills/textbook-writing-rules/SKILL.md` in full and produce a "Rules Relevance Assessment"** (see Step 2b, Step 0) before making any edits. The main agent MUST include this instruction verbatim in the subagent prompt.
 4. The path(s) to the specific section file(s) it is responsible for
 5. The chapter folder name (for image path verification)
 6. A summary of the 20 editing rules (not the full workflow file; just the issue checklist ordered by severity, including Rule 20 pedagogy checks)
@@ -732,9 +732,9 @@ The subagent should work through issues **in decreasing order of severity**:
 
 **Step 0: Forced Rules Evaluation (MANDATORY before any editing).**
 
-The subagent MUST read `.agents/skills/write-better/SKILL.md` in full and produce a **rules relevance assessment** before touching any paragraph. This is not optional. The assessment forces the subagent to actually process each rule section rather than skimming or relying on cached knowledge.
+The subagent MUST read `.agents/skills/textbook-writing-rules/SKILL.md` in full and produce a **rules relevance assessment** before touching any paragraph. This is not optional. The assessment forces the subagent to actually process each rule section rather than skimming or relying on cached knowledge.
 
-For each major section of `.agents/skills/write-better/SKILL.md`, the subagent writes a 2-line evaluation:
+For each major section of `.agents/skills/textbook-writing-rules/SKILL.md`, the subagent writes a 2-line evaluation:
 - **Line 1:** One-sentence summary of what the rule section covers.
 - **Line 2:** One-sentence assessment of whether this rule is relevant to the specific section file being edited, and why.
 
@@ -888,7 +888,7 @@ Flag 2: Premature abstraction in _01-introduction.qmd line 30
 
 1. **The per-flag source manifest** (built by the main agent in 2.6a above), listing each flag with its description, file, line, and the specific source paths to read
 2. **The paths to ALL section files** (for cross-section context, e.g., knowing that KeepTopK is defined in `_02`)
-3. **The writing-style rules** (`.agents/skills/write-better/SKILL.md`)
+3. **The writing-style rules** (`.agents/skills/textbook-writing-rules/SKILL.md`)
 4. **Explicit permission to change content:** "You MAY rewrite flagged paragraphs, restructure them, move claims between paragraphs within the same file, rewrite analogies, and add limitation flags to imprecise analogies. You MUST NOT change unflagged paragraphs. You MUST NOT change LaTeX equations, figures, code blocks, exercise blocks, cross-references, or section headings."
 
 **The fixer does NOT receive the full TEXTBOOK-PLAN.md or the full Source Processing Log.** The main agent has already done the work of identifying which sources matter for each flag. The fixer reads only those sources.

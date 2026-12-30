@@ -38,6 +38,7 @@ ARCHITECTURE.md
   semantic-coloring/
   socratic-analysis/
   source-integrity/
+  textbook-writing-rules/
   trace-citing-papers/
   transcribe/
     SKILL.md
@@ -46,7 +47,6 @@ ARCHITECTURE.md
     assets/
   visualization-standards/
   web-source-fetching/
-  write-better/
 .claude/skills/<name> -> ../../.agents/skills/<name>
 <Topic>/<Chapter>.qmd              # Chapter index
 <Topic>/<Chapter>/                 # Plan, sections, and figures
@@ -61,7 +61,7 @@ requirements-ci.txt                # Shared render requirements
 .env.template -> .env.example
 ```
 
-Each skill owns its supporting files. For example, `deep-factual-search/prompts/` contains its worker instructions, `web-source-fetching/scripts/` contains the download helpers, and `fletcher-diagram/` contains the syntax guide under `references/` and the operator example under `examples/`. Skill tests live under `tests/` or alongside their scripts. Skills with Codex-specific invocation settings use `agents/openai.yaml`. A procedure that needs another skill names it in `SKILL.md`. For example, textbook writing draws on `write-better` for prose, `semantic-coloring` for emphasis, and `exercise-syntax` for interactive exercises. The main agent gives a native worker the owning skill’s prompt and the inputs for that run.
+Each skill owns its supporting files. For example, `deep-factual-search/prompts/` contains its worker instructions, `web-source-fetching/scripts/` contains the download helpers, and `fletcher-diagram/` contains the syntax guide under `references/` and the operator example under `examples/`. Skill tests live under `tests/` or alongside their scripts. Skills with Codex-specific invocation settings use `agents/openai.yaml`. A procedure that needs another skill names it in `SKILL.md`. For example, the explicitly selected chapter stages read `textbook-writing-rules` for chapter prose. The editor applies `semantic-coloring`, and `exercise-syntax` defines interactive markup. The shared prose guide is also available for explicit use on a textbook passage. The main agent gives a native worker the owning skill’s prompt and the inputs for that run.
 
 ## Textbook chapters
 

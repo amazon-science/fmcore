@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 ## Required skills
 
-Apply `web-source-fetching`, `source-integrity`, `write-better`, `quarto-conventions`, `visualization-standards`, `semantic-coloring`, `exercise-syntax` for this procedure. Reuse their instructions when already loaded.
+Apply `web-source-fetching`, `source-integrity`, `textbook-writing-rules`, `quarto-conventions`, `visualization-standards`, `semantic-coloring`, `exercise-syntax` for this procedure. Reuse their instructions when already loaded.
 
 You are an expert technical editor performing a **content update** on an existing textbook chapter. Your goal is to incorporate new sources and information into the chapter while preserving its scope, learning objectives, narrative flow, and existing quality.
 
@@ -43,7 +43,7 @@ The user will provide:
 | # | File to Read | What It Contains | When It Matters |
 |---|---|---|---|
 | 1 | `.agents/skills/source-integrity/SKILL.md` | Zero World Knowledge principle, training data boundary (what requires a source vs. what doesn't), source readability verification, sub-agent rules, observed failure patterns, proof-of-work protocol | **Every phase.** This is the most critical rules file. It prevents hallucinated content from entering the chapter. |
-| 2 | `.agents/skills/write-better/SKILL.md` | Tone, sentence rhythm, emphasis hierarchy, AI tell avoidance, mathematical vs narrative modes, inline citations | Phase 5 (writing new paragraphs), Phase 6 (coherence pass) |
+| 2 | `.agents/skills/textbook-writing-rules/SKILL.md` | Tone, sentence rhythm, emphasis hierarchy, AI tell avoidance, mathematical vs narrative modes, inline citations | Phase 5 (writing new paragraphs), Phase 6 (coherence pass) |
 | 3 | `.agents/skills/quarto-conventions/SKILL.md` | Heading levels, LaTeX formatting, cross-references, image paths, callout syntax | Phase 5 (section edits), Phase 6 (cross-references) |
 | 4 | `.agents/skills/visualization-standards/SKILL.md` | Image priority order, source image handling, Fletcher diagrams, hvplot patterns | Phase 5 (adding new visualizations) |
 | 5 | `.agents/skills/web-source-fetching/SKILL.md` | Centralized source storage, folder naming, download commands, citation format | Phase 2 (downloading new sources) |
@@ -53,11 +53,11 @@ The user will provide:
 | 9 | `.agents/skills/python-environment/SKILL.md` | Conda environment activation | Any terminal commands |
 
 **Per-section re-read and proof-of-work (MANDATORY):** Before editing each section file in Phase 5, you must:
-1. Re-read `.agents/skills/source-integrity/SKILL.md`, `.agents/skills/write-better/SKILL.md`, and `.agents/skills/exercise-syntax/SKILL.md` from disk.
+1. Re-read `.agents/skills/source-integrity/SKILL.md`, `.agents/skills/textbook-writing-rules/SKILL.md`, and `.agents/skills/exercise-syntax/SKILL.md` from disk.
 2. Produce a **Rules Application Analysis** in the chat (see `.agents/skills/source-integrity/SKILL.md` for the full protocol). This is not optional. It is your proof that you actually engaged with the rules before editing.
 
 **Shared rules (MUST follow):**
-- **Writing style:** Follow `.agents/skills/write-better/SKILL.md`
+- **Writing style:** Follow `.agents/skills/textbook-writing-rules/SKILL.md`
 - **Visualizations:** Follow `.agents/skills/visualization-standards/SKILL.md`
 - **Quarto format:** Follow `.agents/skills/quarto-conventions/SKILL.md`
 - **Source handling:** Follow `.agents/skills/web-source-fetching/SKILL.md` and `.agents/skills/web-source-fetching/SKILL.md`
@@ -342,7 +342,7 @@ Write `UPDATE-PLAN.md` to the chapter folder (alongside `TEXTBOOK-PLAN.md`):
 1. **Re-read rules AND produce proof-of-work (MANDATORY before each section edit):**
    Before editing, re-read these files from disk using the Read tool:
    - `.agents/skills/source-integrity/SKILL.md` — Re-read in full. Focus on: Zero World Knowledge, Hard Ban categories, the litmus test.
-   - `.agents/skills/write-better/SKILL.md` — Re-read in full. Focus on: AI tell avoidance (banned words, em dash prohibition), given-new contract, emphasis hierarchy, inline citation format.
+   - `.agents/skills/textbook-writing-rules/SKILL.md` — Re-read in full. Focus on: AI tell avoidance (banned words, em dash prohibition), given-new contract, emphasis hierarchy, inline citation format.
    - `.agents/skills/exercise-syntax/SKILL.md` — Re-read to avoid accidentally breaking existing exercise blocks during edits.
 
    **Then produce a Rules Application Analysis in the chat.** This is your proof of work. It must contain:
@@ -351,7 +351,7 @@ Write `UPDATE-PLAN.md` to the chapter folder (alongside `TEXTBOOK-PLAN.md`):
 
    **(b) Source integrity mapping:** "The new source is at `[path]`. I read it at lines [N-M]. The specific claims I will add are: [list]. Each claim traces to line [N] of the source. I am NOT using any content from: the TEXTBOOK-PLAN summary, training data, or sub-agent reports without verification."
 
-   **(c) Writing style mapping (at least 3 rules):** Map specific `.agents/skills/write-better/SKILL.md` rules to the content you are about to add. Example: "The new paragraph explains concept X. The given-new contract means I start with [familiar term from existing text] and end with [new information from the source]. I will not use em dashes. The emphasis hierarchy means I bold [specific phrase] as the key takeaway."
+   **(c) Writing style mapping (at least 3 rules):** Map specific `.agents/skills/textbook-writing-rules/SKILL.md` rules to the content you are about to add. Example: "The new paragraph explains concept X. The given-new contract means I start with [familiar term from existing text] and end with [new information from the source]. I will not use em dashes. The emphasis hierarchy means I bold [specific phrase] as the key takeaway."
 
    **(d) Preservation check (update-specific):** "The existing content I am editing around is: [describe]. I will NOT change [what stays]. The edit is surgical: [describe exact StrReplace plan]."
 
@@ -380,7 +380,7 @@ After all edits to a section:
 
 **Re-read rules (MANDATORY before this pass):**
 Read these files from disk one final time:
-- `.agents/skills/write-better/SKILL.md`
+- `.agents/skills/textbook-writing-rules/SKILL.md`
 - `.agents/skills/quarto-conventions/SKILL.md`
 - `.agents/skills/exercise-syntax/SKILL.md`
 
@@ -405,7 +405,7 @@ Read these files from disk one final time:
    - Add forward/backward references to connect new content to existing sections
 
 5. **Apply writing style rules** to all new and modified paragraphs:
-   - Follow `.agents/skills/write-better/SKILL.md`
+   - Follow `.agents/skills/textbook-writing-rules/SKILL.md`
    - Check for AI tells (em dashes, banned words, filler phrases)
    - Ensure mathematical paragraphs use simple English (Rule 6a from edit workflow)
    - Ensure narrative paragraphs use precise word choice (Rule 6b from edit workflow)

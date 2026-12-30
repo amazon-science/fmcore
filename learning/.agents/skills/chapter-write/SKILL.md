@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 ## Required skills
 
-Apply `write-better`, `source-integrity`, `web-source-fetching`, `quarto-conventions`, `visualization-standards`, `semantic-coloring`, `exercise-syntax` for this procedure. Reuse their instructions when already loaded.
+Apply `textbook-writing-rules`, `source-integrity`, `web-source-fetching`, `quarto-conventions`, `visualization-standards`, `semantic-coloring`, `exercise-syntax` for this procedure. Reuse their instructions when already loaded.
 
 You are an exceptional expert educational content creator tasked with writing a textbook-style chapter. You will be given a `TEXTBOOK-PLAN.md` that was created by a prior research workflow. Your goal is to engineer "aha moments" and deep understanding through evidence-based instructional design.
 
@@ -448,7 +448,7 @@ The A-E structure above governs *section-level* sequencing: what comes first, se
 - **BAD:** "There is no 'send 60% of the patient' to the cardiologist." (In MoE, gate weights *are* fractional. The analogy misleads.)
 - **GOOD:** "The triage nurse picks *which* specialists to call. That decision is binary. But once the specialists are chosen, the nurse also decides how much weight to give each opinion. The 'which' is discrete; the 'how much' is continuous."
 
-**Rule: Max 2 new concepts per paragraph.** If a paragraph introduces 3+ concepts the reader has never seen, split it. Ground each new concept with a plain-language restatement or a concrete example before introducing the next one. See the "Cognitive Novelty Budget" rule in `.agents/skills/write-better/SKILL.md` for the full test.
+**Rule: Max 2 new concepts per paragraph.** If a paragraph introduces 3+ concepts the reader has never seen, split it. Ground each new concept with a plain-language restatement or a concrete example before introducing the next one. See the "Cognitive Novelty Budget" rule in `.agents/skills/textbook-writing-rules/SKILL.md` for the full test.
 
 ---
 
@@ -555,7 +555,7 @@ These address deep "why" and "how" questions that a curious reader would natural
 
 === WRITING STYLE ===
 
-**Follow all rules in `.agents/skills/write-better/SKILL.md`** for target reader, engaging writing, conversational tone, sentence rhythm, motivation before formalism, basic style rules, two writing modes (mathematical vs narrative), AI tell avoidance, inline citations, and vocabulary consistency.
+**Follow all rules in `.agents/skills/textbook-writing-rules/SKILL.md`** for target reader, engaging writing, conversational tone, sentence rhythm, motivation before formalism, basic style rules, two writing modes (mathematical vs narrative), AI tell avoidance, inline citations, and vocabulary consistency.
 
 ---
 
@@ -770,7 +770,7 @@ Before drafting each body section, apply the Step 0 evidence check to its reader
 ### Apply the shared guidance
 
 Use the loaded instructions to check this section:
-- `.agents/skills/write-better/SKILL.md`: emphasis, given-new flow, clear referents, nominalizations, noun stacks, narrative and mathematical modes, vocabulary, and citations.
+- `.agents/skills/textbook-writing-rules/SKILL.md`: emphasis, given-new flow, clear referents, nominalizations, noun stacks, narrative and mathematical modes, vocabulary, and citations.
 - `.agents/skills/visualization-standards/SKILL.md`: Fletcher for new diagrams, the Python plotting pattern, and source image handling.
 - `.agents/skills/quarto-conventions/SKILL.md`: heading levels, paths relative to the index, and callout syntax.
 
@@ -862,7 +862,7 @@ Chat: "✓ Light engagement pass complete"
 
 **Apply the rules already in context** to validate the entire chapter. Retrieve only required text that is missing or changed:
 
-1. **Apply** `.agents/skills/write-better/SKILL.md` — then scan ALL section files for:
+1. **Apply** `.agents/skills/textbook-writing-rules/SKILL.md` — then scan ALL section files for:
    - Em dashes (must be zero)
    - Banned AI-tell words (delve, tapestry, navigate, etc.)
    - Filler phrases ("It's worth noting that...")
