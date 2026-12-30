@@ -10,7 +10,7 @@ Run this stage when the user explicitly requests `chapter-write`. The usual inpu
 
 ## Required skills
 
-Read [textbook-writing-rules](../textbook-writing-rules/SKILL.md) as the prose standard for this assignment. Apply [source-integrity](../source-integrity/SKILL.md) to evidence, [quarto-conventions](../quarto-conventions/SKILL.md) to file structure and markup, and [visualization-standards](../visualization-standards/SKILL.md) to figures. Reuse complete unchanged instructions and source material already in context. Preserve existing exercise markup and semantic colors when revising a passage. Chapter-wide coloring and adding interactive exercises belong to their respective chapter stages.
+Read [writing-rules](../writing-rules/SKILL.md) as the prose standard for this assignment. Apply [source-integrity](../source-integrity/SKILL.md) to evidence, [quarto-conventions](../quarto-conventions/SKILL.md) to file structure and markup, and [visualization-rules](../visualization-rules/SKILL.md) to figures. Reuse complete unchanged instructions and source material already in context. Preserve existing exercise markup and semantic colors when revising a passage. Chapter-wide coloring and adding interactive exercises belong to their respective chapter stages.
 
 ## Inputs
 

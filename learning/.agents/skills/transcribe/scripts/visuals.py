@@ -760,7 +760,7 @@ def _diagram_width(svg: Path) -> str:
 
 
 # ---------------------------------------------------------------------------------------------
-# PLOTS: hvplot + bokeh, two-cell pattern (AI-Learning-Gems .agents/skills/visualization-standards/SKILL.md).
+# PLOTS: hvplot + bokeh, two-cell pattern (AI-Learning-Gems .agents/skills/visualization-rules/SKILL.md).
 # Values come from a hand sketch, so the caption always says they are approximate.
 # ---------------------------------------------------------------------------------------------
 _SAFE_EXPR = re.compile(r"^[\sx0-9.+\-*/()^,]*$|^[\sx0-9.+\-*/(),]*(np\.(exp|log|sqrt|sin|cos|tanh|abs|"
@@ -849,7 +849,7 @@ def render_plot(spec: dict, idx: int, slug: str, escape: Callable[[str], str],
                  "step": ", line_width=2.5, where='post'", "area": ", alpha=0.25"}.get(kind, ", line_width=2.5")
         code.append(f"layers.append(df.hvplot.{style}(x='x', y='y', label={json.dumps(name)}, color={json.dumps(color)}"
                     f"{extra}, **hvplot_opts))")
-        # Direct label at the curve's end, in its colour (visualization-standards: "integrate labels into
+        # Direct label at the curve's end, in its colour (visualization-rules: "integrate labels into
         # the visual, no separate legends"); the hover tool still names every series.
         if str(s.get("name") or "").strip() and (pts or expr):  # only names the author wrote
             lx, ly = (pts[-1] if pts else (x1, None))

@@ -1,0 +1,4 @@
+interface:
+  default_prompt: "Use $writing-rules to review this textbook passage."
+policy:
+  allow_implicit_invocation: false

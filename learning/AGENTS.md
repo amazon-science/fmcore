@@ -1,5 +1,7 @@
 # Project instructions
 
+**Never use mannered prose.** Say what actually happens. Prefer the literal word when it conveys the intended meaning. For example, write “vary the parameter” in place of “turn the dial.” Apply this to chat, technical writing, and project documentation.
+
 AI-Learning-Gems develops technical learning material with agent skills and Quarto. `ARCHITECTURE.md` describes the agreed organization and migration state.
 
 ## CRITICAL: First action after context compaction
@@ -175,7 +177,7 @@ Let the harness or user configuration select the model. Do not recommend or hard
 
 Invoke `chapter-research`, `chapter-write`, `chapter-edit`, `chapter-exercises`, and `chapter-update` only when the user explicitly asks to run the named stage. Discussing a chapter skill does not invoke it. A user may explicitly request several named stages in order. A topic description or completion of a previous stage does not select a chapter skill. `deep-factual-search` retains its own automatic triggers.
 
-- Apply `python-environment` before project Python or package commands, and `incremental-file-writes` when changing files. Read `textbook-writing-rules` only on explicit request or as a dependency of a chapter stage the user explicitly selected. Its scope is textbook prose. Ordinary chat uses the chat instructions above. Reuse already loaded instructions.
+- Apply `python-environment` before project Python or package commands, and `incremental-file-writes` when changing files. Read `writing-rules` on explicit request or when an explicitly selected workflow assigns prose work under these rules. Use `visualization-rules` for figure tasks, including work delegated to a figure worker. Ordinary chat uses the chat instructions above. Reuse already loaded instructions.
 - Invoke `revisit` on the user’s request and as the mandatory first action after actual compaction. Use `handoff` on request or when preparing an editable compaction summary. Use `openai-architecture-diagram` on the user’s request. Agents can select `fletcher-diagram` whenever a task calls for creating or revising a diagram.
 - Research and textbook skills name their dependencies. Apply those skills before the relevant stage; each dependency has 1 maintained body under `.agents/skills/`.
 - Tool names in migrated procedures describe capabilities. Use the active harness's equivalent file, shell, search, edit, and generic-subagent tools. A named role in a prompt does not require a globally registered custom agent. If required delegation or document isolation is unavailable, explain the limitation before dependent work.

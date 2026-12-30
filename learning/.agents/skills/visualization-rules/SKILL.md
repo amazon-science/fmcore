@@ -1,14 +1,13 @@
 ---
-name: visualization-standards
-description: Choose and create textbook figures using the source-image, Fletcher,
-  and Python plotting conventions.
+name: visualization-rules
+description: Choose, design, and inspect technical figures for an assigned explanation. Use for source figures, annotated diagrams, plots, visual accessibility, and teaching with figures. A main agent or a figure worker can read this shared guide.
 ---
 
-# Visualization Standards
+# Visualization rules
 
-Shared visualization rules for all textbook chapter workflows (research, write, edit, update).
+Use this guide in any assigned figure task. In chapter workflows, apply it during figure selection, creation, and review.
 
-**Goal:** Your chapter should contain the absolutely perfect picture to explain each concept.
+Start from the question the learner should be able to answer by examining the figure.
 
 ---
 

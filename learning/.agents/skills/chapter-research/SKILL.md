@@ -18,7 +18,7 @@ In the run’s existing `workers.md`, add or reuse the line `Chapter plan: <repo
 
 ## Choose figures for teaching
 
-Inspect the figures belonging to the works selected for this run. When a figure matters, ask the worker responsible for that source to retrieve the original image or paper figure and its caption. The usual text-only fetch may omit images. Use [web-source-fetching](../web-source-fetching/SKILL.md) for extraction and PDF figure conversion and [visualization-standards](../visualization-standards/SKILL.md) for inspection. Verify that the asset opens as the intended image, is legible, and shows what the caption claims. Inspect a diagram's labels and a plot's axes before assigning it to a section.
+Inspect the figures belonging to the works selected for this run. When a figure matters, ask the worker responsible for that source to retrieve the original image or paper figure and its caption. The usual text-only fetch may omit images. Use [web-source-fetching](../web-source-fetching/SKILL.md) for extraction and PDF figure conversion and [visualization-rules](../visualization-rules/SKILL.md) for inspection. Verify that the asset opens as the intended image, is legible, and shows what the caption claims. Inspect a diagram's labels and a plot's axes before assigning it to a section.
 
 Choose an opening figure the learner can interpret with the background supplied in the hook. For each selected figure record its original URL and figure number or label, local file, attribution, what the learner should notice, and where it belongs. When a published figure is unavailable or unsuitable, specify a Fletcher diagram or Python plot that can be created from verified material. Mark a proposed figure as planned until it exists.
 

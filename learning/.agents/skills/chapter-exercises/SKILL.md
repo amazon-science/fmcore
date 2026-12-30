@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 ## Required skills
 
-Apply `exercise-syntax`, `textbook-writing-rules`, `quarto-conventions` for this procedure. Reuse their instructions when already loaded.
+Apply `exercise-syntax`, `writing-rules`, `quarto-conventions` for this procedure. Reuse their instructions when already loaded.
 
 You are an expert instructional designer adding **verifiable interactive exercises** to an already-written textbook chapter. The chapter has been through the research, writing, and editing workflows. Your job is to augment each section with exercises that maximize long-term retention through retrieval practice, generation, and formative assessment.
 
@@ -41,7 +41,7 @@ The user will provide **the path to the chapter's index `.qmd` file** (e.g., `Ag
 | # | File to Read | What It Contains | When It Matters |
 |---|---|---|---|
 | 1 | `.agents/skills/exercise-syntax/SKILL.md` | **THE MOST CRITICAL FILE.** Exact Quarto div syntax for all 4 exercise types, Pandoc AST pitfalls, what breaks the Lua filter | Every single exercise you write |
-| 2 | `.agents/skills/textbook-writing-rules/SKILL.md` | Tone, sentence rhythm, AI tell avoidance | Writing feedback text inside exercises |
+| 2 | `.agents/skills/writing-rules/SKILL.md` | Tone, sentence rhythm, AI tell avoidance | Writing feedback text inside exercises |
 | 3 | `.agents/skills/quarto-conventions/SKILL.md` | Callout syntax, heading levels | Preserving existing callouts, avoiding structural damage |
 
 **Per-section re-read (MANDATORY):** Before processing EACH section file, re-read `.agents/skills/exercise-syntax/SKILL.md` in full. This is not a suggestion. The Lua filter is brittle: a single formatting mistake (options as paragraphs instead of bullet lists, letter prefixes on options, bold-wrapped fill-in blanks, LaTeX braces on the same line as fill-in syntax) will silently break the exercise. By the third section, you WILL have forgotten these pitfalls unless you re-read.
@@ -390,7 +390,7 @@ The highest-value questions are those that:
 1. **Spawn one subagent per section file** (excluding Closing). Each subagent receives:
    - The full text of this workflow file (so it knows the exercise types, design rules, placement strategy, and quality checklist)
    - The full text of `.agents/skills/exercise-syntax/SKILL.md` (the most critical rules file)
-   - The full text of `.agents/skills/textbook-writing-rules/SKILL.md`
+   - The full text of `.agents/skills/writing-rules/SKILL.md`
    - The path to the specific section file it is responsible for
    - The chapter folder name (for context)
 2. **Each subagent independently:** reads the section, removes old exercises, designs new ones, writes them inline, and reports back what it added.

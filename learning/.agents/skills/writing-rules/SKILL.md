@@ -1,12 +1,12 @@
 ---
-name: textbook-writing-rules
-description: Manual textbook prose guidance for teaching, mathematical explanations, and evidence. Read on explicit request or as a dependency of a chapter stage the user explicitly selected.
+name: writing-rules
+description: Opt-in rules for clear technical and teaching prose. Apply to an explicitly requested passage or from a selected writing, editing, or exercise workflow. Covers worked explanations, reader comprehension, vocabulary, emphasis, numbers, and citations.
 disable-model-invocation: true
 ---
 
-# Textbook writing rules
+# Writing rules
 
-Read this guide when the user explicitly selects it or a chapter stage that names it as a dependency. Apply it to the chapter text, including headings, examples, exercises, captions, and tables. Ordinary chat uses the communication rules in the project instructions. A writer uses these tests to draft; an editor uses them to identify specific passages that need repair. The chapter plan supplies the audience, learning goals, and scope.
+Read this guide when the user explicitly selects it or an explicitly selected workflow assigns prose work under these rules. Apply it to the assigned text, including headings, examples, exercises, captions, and tables. Ordinary chat uses the communication rules in the project instructions. A writer uses these tests to draft; an editor uses them to identify specific passages that need repair. The chapter plan supplies the audience, learning goals, and scope.
 
 ## Engaging writing
 
