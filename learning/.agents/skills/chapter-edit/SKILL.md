@@ -200,9 +200,9 @@ In both modes, remove promotional or salesy phrasing. Let the content speak for 
 
 ---
 
-## RULE 7: Remove AI Writing Tells
+## RULE 7: Banned words and unclear phrasing
 
-LLM-generated text has recognizable patterns that signal "a machine wrote this." Remove them.
+Identify the wording that hides an action, blurs a comparison, or interrupts the reasoning. Preserve literal and established technical uses.
 
 ### 7a. Overused em dashes
 
@@ -213,29 +213,9 @@ Em dashes are never fine. If a paragraph has any, replace them with:
 - A semicolon (if introducing a mental break of two ideas. Only one per few sentences)
 - Parentheses (if truly parenthetical, or to add/remind of connecting concepts)
 
-### 7b. Banned words and phrases (in figurative/non-technical usage)
+### 7b. Banned words and phrases
 
-Replace these AI-signature words with simpler alternatives. **Exception:** if the word is used as a genuine technical term in context (e.g., "financial leverage," "paradigm shift" when discussing Kuhn, "landscape" in optimization), keep it.
-
-| AI-Signature (figurative use) | Replace With |
-|---|---|
-| delve/delving | explore, examine, look at, dig into |
-| tapestry | mix, combination, web |
-| navigate/navigating (figurative) | work through, handle, deal with |
-| landscape (figurative, e.g. "the AI landscape") | field, world, space, area |
-| multifaceted | complex, many-sided |
-| nuanced (as filler) | subtle, fine-grained (or just remove it) |
-| utilize | use |
-| facilitate | help, enable |
-| leverage (figurative, e.g. "leverage the representations") | use, take advantage of |
-| pivotal | key, critical, central |
-| intricate | complex, detailed |
-| comprehensive | thorough, complete, full |
-| realm | area, domain, field |
-| endeavor | effort, attempt, try |
-| aforementioned | (just name the thing again) |
-| paradigm (figurative) | approach, model, framework |
-| underscores (figurative) | shows, highlights, reveals |
+Review the merged [banned words and phrases](../writing-rules/SKILL.md#banned-words-and-phrases) along with its before-and-after examples. Apply the specified scope and repair for each use. Preserve source quotations and established technical meanings.
 
 ### 7c. Meta-commentary filler phrases
 
@@ -248,13 +228,7 @@ Some transitional phrases are staples of good English writing (see 7d below for 
 - "In essence, ..." / "Essentially, ..." → if you need this phrase, the preceding explanation was unclear; fix that instead
 - "This is particularly important because..." → just explain why, or lead with the consequence
 
-**These are fine and should be kept** when they serve a genuine rhetorical purpose (emphasis, surprise, signaling a shift):
-
-- "Interestingly, ..." — fine when the point is genuinely surprising
-- "Importantly, ..." — fine when signaling that the reader should pay extra attention
-- "Notably, ..." — fine when highlighting an exception or standout result
-- "Surprisingly, ..." — fine when the result contradicts expectation
-- "Crucially, ..." — fine when the point is load-bearing for what follows
+If the writer expresses a real surprise, keep the expectation and the result that overturns it. An introductory adverb alone cannot supply either. Use the shared [banned words and phrases](../writing-rules/SKILL.md#banned-words-and-phrases) as the maintained list when lists or examples in this procedure differ.
 
 ### 7d. Transitions: prefer organic, but standard transitions are fine
 
@@ -324,13 +298,7 @@ This editing pass should ONLY improve prose — never flatten good instructional
 
 ## RULE 9: Conversational Tone Without Sycophancy
 
-Write as if explaining to a smart friend. Address the reader as "you." Show genuine enthusiasm when something is surprising or elegant — but do not gush.
-
-**Good enthusiasm:** "This is where it gets interesting." / "The result is striking." / "This finding surprised the research community."
-
-**Bad sycophancy/gushing:** "This absolutely remarkable and groundbreaking result fundamentally transforms our understanding..." / "This is a truly elegant and beautiful insight that profoundly reshapes..."
-
-**Calibrate intensity to the actual significance of the point.** Reserve strong language ("remarkable," "striking," "surprising") for things that are genuinely remarkable, striking, or surprising. Use neutral language ("useful," "effective," "works well") for things that are merely good.
+Keep genuine interest: for example, changing only the number of reviews can change how certain a buyer should be while the observed proportion stays the same. Preserve questions that invite a prediction or clarify a real choice. Replace a stock announcement such as “This is where it gets interesting” with the specific surprise and its consequence. A section needs no prescribed number of enthusiastic phrases.
 
 ---
 
@@ -574,6 +542,10 @@ Research shows causal ("because," "so," "therefore") and contrastive ("however,"
 ## RULE 20: Pedagogical Coherence (Fix and Flag)
 
 These checks apply the three pedagogical rules from `.agents/skills/writing-rules/SKILL.md` (Register Coherence, Cognitive Novelty Budget, Analogy Accuracy). Some can be fixed directly; others can only be flagged for the author.
+
+### Why a paragraph can fail on its first reading
+
+A reader may attach a clause to the wrong noun, lose track of which quantity a pronoun names, or interpret a qualification as a second claim. Splitting the paragraph without supplying the missing premise can leave the same problem in shorter sentences. Apply the [7 first-read cognition checks](../writing-rules/SKILL.md#reader-cognition-on-the-first-read) in context. For each failure, identify the exact words, the plausible mistaken reading, the intended relation, and the smallest repair. Use the previous and next paragraphs and the learner’s starting knowledge to judge it. Keep technical conditions, the running example, and reader questions already answered.
 
 ### 20a. Register Coherence (FIX)
 
@@ -976,7 +948,7 @@ The main agent performs a final automated scan across all files.
 7. **Symbol-initial sentences:** Grep for sentences starting with `$`
 8. **Paragraph length:** Spot-check for paragraphs over 6 sentences
 
-**4c. Fix any remaining issues found in 4b.**
+**4c. Verify repairs in reading order.** Correct verified mechanical errors. For judgment calls, compare the original and revised passage against the section’s reader question. Record whether each flagged repair was accepted, narrowed, or rejected and why. Inspect the actual changed text for every accepted repair. Read the affected sections in include order and verify that a local fix preserved the example, prerequisites, referents, and transitions. Reopen an affected passage if needed; name any unresolved issue in the final report.
 
 **4d. Chat:** "Editing pass complete for `[index file path]`"
 
@@ -1022,7 +994,7 @@ Before marking the editing pass as complete, verify:
 - [ ] No paragraph has only long sentences (all 25+ words)
 - [ ] Maximum 1 long sentence (25-35 words) per paragraph
 
-**AI Tell Removal:**
+**Banned phrases and unclear wording:**
 - [ ] Zero em dashes remain
 - [ ] No banned words from Rule 7b remain
 - [ ] No filler phrases from Rule 7c remain

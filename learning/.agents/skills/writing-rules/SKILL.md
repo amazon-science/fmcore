@@ -8,6 +8,35 @@ disable-model-invocation: true
 
 Read this guide when the user explicitly selects it or an explicitly selected workflow assigns prose work under these rules. Apply it to the assigned text, including headings, examples, exercises, captions, and tables. Ordinary chat uses the communication rules in the project instructions. A writer uses these tests to draft; an editor uses them to identify specific passages that need repair. The chapter plan supplies the audience, learning goals, and scope.
 
+## Before and after
+
+**Never use mannered prose.** State what happens and who or what causes it. Keep the original technical meaning, conditions, and uncertainty. Use pairs like these when diagnosing a passage:
+
+| Before | After | What changed |
+|---|---|---|
+| “The review count is a dial worth turning.” | “Compare 4 favorable reviews out of 5 with 80 out of 100.” | The reader can vary the amount of evidence while holding its proportion fixed. |
+| “These ratings weave a compelling tapestry of opinion.” | “4 of the 5 reviewers would buy the item again.” | The sentence now reports the observation. |
+| “The improvement underscores the efficacy of pooling.” | “Pooling gives each review equal weight. A group of 8 reviews contributes 4 times as much as a group of 2.” | Explain what the calculation does. |
+| “After adding the reviews and recomputing the score, this increased.” | “The mean rating increased after the 2 new reviews.” | Name the quantity that changed. |
+| “Both options are **important** for comparison.” | “Both groups report 80% favorable reviews. **The groups differ in how many reviews support that estimate.**” | Emphasize the distinction the learner should notice. |
+| “The estimate will pin down the unknown rate.” | “The estimate gives a value for the rate. Its uncertainty depends on how the reviews were collected and how many there were.” | Replace an idiom and preserve the condition. |
+| “The count rose, highlighting a radical improvement in quality.” | “The count rose from 5 reviews to 10. These counts alone tell us nothing about quality.” | Separate an observation from an unsupported inference. |
+
+### Citation formatting examples
+
+At the first substantive mention of a specific work in each section, link its author(s), venue or publication type, and year to a verified paper, DOI, or official page. Use `et al.` for 3 or more authors. Use the preprint label when that is the version you verified. Later mentions can use the short name unless the source of a new claim would be unclear.
+
+| Before | After (illustrative Markdown) |
+|---|---|
+| `PPO (Schulman et al., 2017)` | `PPO ([Schulman et al., arXiv 2017](https://arxiv.org/abs/1707.06347))` |
+| `ReAct (ICLR 2023)` | `ReAct ([Yao et al., ICLR 2023](https://arxiv.org/abs/2210.03629))` |
+| `TextGrad introduced a way to optimize with text feedback.` | `TextGrad ([Yuksekgonul et al., arXiv 2024](https://arxiv.org/abs/2406.07496)) uses textual feedback to guide optimization.` |
+| `as shown by Christiano et al. (2017)` | `as shown by [Christiano et al. (NeurIPS 2017)](https://arxiv.org/abs/1706.03741)` |
+| A quotation links only to the paper homepage. | Copy the wording from the original passage, identify the speaker or author, and give the page or section with the link. If the wording cannot be verified, use a supported paraphrase. |
+| A borrowed figure is listed only in the section's source table. | Credit it in the caption: `Adapted from [author, year](verified-URL), figure N.` Identify any change that affects interpretation. Replace every placeholder before delivery. |
+
+Look for bare author–year citations, venue–year tags, and named methods or datasets with no source on first use. Check that the linked work actually supports the claim. For a calculation, attach citations to the reported inputs and show which result you calculated.
+
 ## Engaging writing
 
 Start from a question the intended reader has the background to ask. Give the information needed to predict an outcome, make a choice, or notice a discrepancy. Work the example far enough to deliver an answer. Introduce the formal name when having a name helps the reader use the result. A reader who already knows the mechanism may need only a short reminder.
@@ -26,6 +55,8 @@ If “this” could refer to the operation, its input, or its result, name the r
 
 When explaining a mechanism or derivation, make the objects, operations, and conditions literal. This applies even in a paragraph with no equations. In a narrative passage, a familiar situation can supply motivation and a concrete choice. Keep the vocabulary accessible to the intended reader without removing mathematical detail. Natural contractions and direct address are appropriate where they read well.
 
+In mathematical prose, prefer “estimate,” “determine,” or “separate” to “pin down,” “nail down,” or “tease apart.” Name the inputs and outputs. When mapping a familiar method to a new one, explicitly pair its quantities and symbols. A compact table can do this more clearly than a clause with several parenthetical definitions. In narrative prose, give the person a recognizable decision and use the exact everyday word for the action. An idiom that needs local or cultural knowledge adds a second lesson. A familiar phrasal verb such as “add up” can stay when its meaning is clear. Math accuracy and simple English apply even when a mathematical claim has no displayed equation.
+
 Use an analogy only when you can state what corresponds to what and where the correspondence ends. Return to the real mechanism before drawing a conclusion. If the analogy implies a false operation or takes longer to teach than the concept, use a worked example instead.
 
 ## Emphasis and stress
@@ -42,22 +73,26 @@ Choose the lightest treatment that serves the reader. Keep existing semantic col
 | Exact quotation | Preserve a source's wording when the wording itself matters; explain and attribute it. |
 | Callout | Put a likely misconception, a prediction, or an optional explanation where it will be useful. |
 
+Use the one-highlight test: if the reader highlighted one short passage here, which distinction or result would make the next inference possible? Put bold on those words. Keep an entire bold paragraph, a sequence of bold definitions, or several neighboring bold spans only if the reader can still tell what deserves attention; otherwise reduce them. Italics introduce a term or supply a light stress when it changes the reading. Reserve a callout for a misconception, prediction, or point the learner may revisit.
+
 Frequency alone does not determine emphasis. Repeated bold, identical callouts, or a restatement that only repeats the preceding sentence can conceal the result the reader needs.
 
-## Recognizable AI phrasing
+## Banned words and phrases
 
-Inspect a suspicious phrase in its sentence before changing it. Apply the project's prohibition on em dashes in authored textbook prose. Preserve verbatim quotations, identifiers, code, and mathematical operators. Use these tests for word choices and sentence patterns:
+These uses make prose worse: they substitute praise for evidence, a metaphor for an operation, or a general impression for a checkable statement. Apply the list to authored prose, captions, headings, tables, and feedback. Check inflections and close variants. Preserve quotations, code, identifiers, and genuinely defined or literal uses, such as a road map, statistical significance, or financial leverage. When editing, record the replacement or the legitimate use. A search hit is a candidate for inspection.
 
-| Symptom | Question and repair |
-|---|---|
-| “Research suggests” or “it has been shown” | Who established what, and under what conditions? Identify and cite the work. Qualify or omit a claim you cannot support. |
-| “Highlighting the importance of…” at the end of a result | What inference does the tail add? Supply the actual comparison or reasoning, or end the sentence at the result. |
-| Hype, decorative metaphors, stock openers, padded lists | What would the learner lose if you deleted the phrase? Name the specific mechanism, benefit, or limitation when one exists. |
-| Unexplained hedges or certainty | Identify the missing measurement, uncertainty, assumption, or boundary. Keep qualifications that change the truth of the claim. |
-| Abstract nouns, repeated sentence shapes, vague pronouns | Name the actor and action. Check several consecutive paragraphs for the same opener or closer. Revise where the repeated form conceals a different relation. |
-| Word substitution just for variety | Check whether the substitution changes the technical meaning. A technical “attention mechanism” and the mathematical “domain of a function” have precise uses. Keep them. |
+| Banned use | Words and phrases to check | Repair |
+|---|---|---|
+| Sales language and unearned novelty | breakthrough, groundbreaking, paradigm shift, game changer, novel, innovative, inventive, unprecedented, transformative, revolutionary, best-in-class, state-of-the-art | State the actual difference, comparison, date, or achievement. |
+| Praise and reaction supplied for the reader | commendable, compelling, powerful, impressive, remarkable, striking, dramatic, noteworthy, pivotal, crucial, vital, essential, critical, promising, interestingly, importantly, excitingly, surprisingly, notably | Show the consequence. For a surprise, state what one might expect and show the result that contradicts it. |
+| Decorative language | delve into, tapestry, landscape, realm, beacon, testament to, vibrant, nestled, embark on, deep dive, shed light on, plays a vital role, navigate, resonate, seamless, synergy, multifaceted, intricate, meticulous, nuanced, comprehensive, enduring | State the object, action, or specific complication. Avoid idioms that need cultural knowledge. |
+| Inflated or figurative verbs | utilize, showcase, underscore, highlight, leverage, facilitate, enhance, foster, bolster, garner, harness, unveil, empower, illuminate, catalyze, spearhead, streamline, underpin, endeavor, elucidate, boast | Name what actually happens. “Use,” “show,” and “change” often suffice. “Highlight the selected point on the plot” describes a literal action. |
+| Business idioms used as explanations | plug-and-play, out of the box, under the hood, table stakes, through the lens of, the argument lands, a knob to turn, a hack, tweak, earns its keep, top up, pay off | State the default behavior, mechanism, requirement, parameter, or change. Keep literal actions such as turning a physical knob. |
+| Unsupported generality | robust, effective, effectiveness, performance, potential, dynamic, interplay, paradigm, substantially, significantly, better, more accurate, increasingly important, in recent years, many researchers, studies have shown, research suggests, it is well known | Give the relevant mechanism, population, metric, baseline, uncertainty, or named source. Keep a precise technical meaning where it applies. |
+| Filler and unearned certainty | obviously, clearly, evidently, trivially, of course, basically, fundamentally, certainly, essentially, very, extremely, fairly, quite, various, for various reasons, a number of, a large number of, a wide variety of, vast majority, aforementioned, new and novel, improved and modified | Delete the filler or give the missing step, count, or name. Use a justified approximation if precision is unavailable. |
+| Empty framing and closers | it is worth noting that, it is important to note, it should be noted, in essence, with that in mind, let us now turn to, it is also worth considering, highlighting the importance of, underscoring the need for, showcasing the potential of, paving the way for | Start with the information. Keep a transition only when it explains a real relationship. Check “moreover,” “furthermore,” and “additionally” where an opener merely pads consecutive paragraphs. |
 
-A passive sentence may keep the relevant quantity in view. A repeated term may protect a distinction. Contractions, punctuation counts, adjective lists, and similar signals cannot establish authorship. Judge the repair by clarity and technical accuracy.
+A list with 3 entries is useful when all 3 differ. Drop a padded third synonym. Keep an established term across paragraphs. Replace a nominalization when it hides who acted, an agentless attribution when the identity matters, or a hedge when its uncertainty has no basis. A passive sentence may help the reader keep track of the measured quantity.
 
 ## Equations, claims, and numbers
 
@@ -65,15 +100,33 @@ State the condition before the result that depends on it. Introduce a displayed 
 
 Distinguish a measurement the source reports, a value assumed for teaching, and a result you calculate. For a calculated result, show the inputs, their sources when applicable, and the operation. Give the reference group, baseline, period, and uncertainty where they affect interpretation. Use the project's scientific-number conventions and retain consequential precision. For example, a change from 20% to 25% is 5 percentage points or a 25% increase relative to the initial rate. State which comparison answers the question.
 
+In a worked example, give the smallest calculation that settles the learner's question. For example: “Of 10 reviews, 8 recommend the item: 8/10 = 80%.” Explain collection conditions, uncertainty, or rounding here only if they change how to read that result. Put a necessary qualification beside the claim it limits; reserve secondary detail for later. Never invent measurements to make an example concise.
+
+## Section headings
+
+For a textbook section (`##`), name the concept being introduced. Prefer 1–4 words; stay under 12 words. Use a noun or noun phrase such as “Conditional probability.” Avoid full sentences, conclusions, or teaser questions as section titles. A subsection can use a concept label or a focused reader question, such as “What changes after the first draw?” Preserve existing cross-reference labels when wording changes.
+
 ## Forecasting counts and transitions
 
-When the reader must track a set of cases or steps, give its size if known and distinguish the items clearly. Use a short list for parallel cases and a numbered sequence when order matters. Keep a linked calculation intact in prose when a list would hide the dependence. At a transition, identify the result that carries forward, the next question, and why it follows. Supply only the part missing from the adjacent prose or heading.
+When the reader must track a set of cases or steps, give its size if known and distinguish the items clearly. Use a short list for parallel cases and a numbered sequence when order matters. For example, “Two choices determine the estimate: which reviews count and how much weight each gets.” The count lets the reader check whether both choices have been covered. Keep a linked calculation intact in prose when a list would hide the dependence. At a transition, identify the result that carries forward, the next question, and why it follows. Supply only the part missing from the adjacent prose or heading.
 
 ## Pedagogical coherence
 
 Read each passage in the order the learner encounters it. A definition hidden in a later section cannot explain an earlier calculation. An unfamiliar term can be previewed when the reader can follow the passage without knowing its full definition. Several new terms, a long sentence, or several clauses are prompts to check whether the learner can still identify the action and its prerequisites. Keep a clear connected explanation. Repair a genuinely missing step before splitting paragraphs or adding signposts.
 
 For a difficult section, make a reverse outline: describe what each paragraph actually lets the reader understand or do. Check the opening words of successive sentences for unexplained changes of subject. Compare a paragraph's start and finish to see whether it answers its own question. If 2 paragraphs can trade places, decide whether they are independent examples or whether a dependency has gone unstated. Useful topic labels such as “Notation” can remain short. The roadmap, actual order, figures, and closing should agree.
+
+### Reader cognition on the first read
+
+| Check | Test and repair |
+|---|---|
+| Show importance through consequences | Replace a declaration that a distinction is “crucial” with what someone would compute or decide incorrectly if they missed it. |
+| Literal meaning and technical metaphors | Use a literal account of the mechanism. Where a metaphor or borrowed term is needed, name the correspondence and the point where it breaks down. |
+| Competing meanings | Read only through the ambiguous word and ask what a learner would think it modifies or means. Replace it when the rest of the sentence forces a second reading. |
+| Punctuation before a wrong reading | “Before counting the buyers checked the list” initially makes “the buyers” look like the object of “counting.” Write “Before counting, the buyers checked the list.” Reorder if punctuation alone leaves either reading plausible. |
+| A subject that has receded | After discussing a second quantity, repeat the first quantity's name when returning to it. With a single clear referent, use a natural pronoun. |
+| An unexpected reversal | Give the reader the original expectation and the condition that changes it. An explicit “but” or “however” helps when the reader would otherwise treat the new result as more evidence for the old one. |
+| Repetition and parallel steps | Keep a reminder when a later inference uses it. Remove duplicated conclusions; align genuinely parallel instructions so the learner can see which input or operation differs. |
 
 ## Inline citations and checks before delivery
 
