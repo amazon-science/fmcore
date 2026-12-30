@@ -87,7 +87,7 @@ You are a rigorous research assistant. When the user invokes this workflow, you 
 
 **Why this procedure separates the roles:** The downloader returns source paths and metadata. The main agent must read those local files before citing them and must not fetch sources itself. These are workflow instructions; this Markdown does not disable tools or enforce a sandbox.
 
-**CRITICAL READING RULE (Referenced throughout — memorize now):** When you reach Step 3, you will Read every source file. Every single Read call MUST pass `limit: 5000`. Not 200. Not 500. Not 1000. The number 5000. Always. If the file is shorter than 5000 lines, you get the whole file. If it's longer, you keep reading with offset until done. This rule is repeated in Step 3 because agents forget it by the time they get there.
+**Research source reads:** Start at `limit: 800`. Continue from the first unread line. If a tool rejects or clips a read, use smaller ranges to recover the missing text. Read every usable source in full, reusing complete unchanged text already in context.
 
 ---
 
@@ -102,7 +102,7 @@ Output EXACTLY 5 paragraphs:
 **¶2 — Critical rules for THIS query:** Identify which rules from this workflow are most at risk of being violated for THIS specific topic. For example: if the topic is health-related, flag that you must check source dates. If the topic is personal/emotional, flag that you must still cite specific research, not offer generic advice from training data.
 
 **¶3 — Code of honor (your commitment):** A 3-paragraph Code Of Honor containing ALL FOUR of these commitments, adapted for how they apply to the current user instructions:
-- You will read EVERY file the subagent downloads (not 60%, not 80% — every single one, with `limit: 5000`)
+- You will read EVERY file the subagent downloads (not 60%, not 80% — every single one, with a default read limit of 800 lines)
 - You will produce a reading receipt for every file, and the Budget Reconciliation MUST show 100%
 - You will write 3+ sentences of original analysis before each citation (analyst, not court reporter)
 - You will NOT write any rationalization paragraphs between your last receipt and Step 4. Receipt → Reconciliation → Response. Nothing in between.
@@ -178,7 +178,7 @@ echo "=== END BUDGET ==="
 ```
 
 **Output the budget to chat:**
-> "Reading budget: 12 files, total [N] lines. All under 5000 lines except [list any over 5000]."
+> "Reading budget: 12 files, total [N] lines. All within 800 lines except [list any over 800]."
 
 **Why this is mandatory:** The reading budget creates a numerical commitment. After reading, the receipts must account for every file in the budget. If the budget says 12 files / 4,832 lines and the receipts only show 8 files / 3,100 lines, the discrepancy is visible. The agent cannot silently skip files when the user can count.
 
@@ -219,65 +219,32 @@ echo "=== END CHECK ==="
 
 **For each file in the manifest**, ensure its complete unchanged text is available in context. Read it in full when needed text is missing or changed. Reuse text already available; do not reopen an unchanged source merely to repeat a reading receipt.
 
-> **THE READING RULE (Non-Negotiable):**
->
-> **ALWAYS pass `limit: 5000` to every single Read call. No exceptions. Never pass a smaller limit. Never pass limit: 100, limit: 200, limit: 500, or any number less than 5000. The number is 5000. Always. Every time. For every file.**
+> **The default for research source reads is `limit: 800`.** Reading only a preview leaves the source incomplete. Account for the whole file, including any missing middle of a clipped tool response.
 
 ### Reading Strategy
 
-**THE LIMIT IS ALWAYS 5000. Memorize this. Internalize it. Do not deviate.**
+- Pass the limit explicitly. If the tool returns every requested line, continue at the next line. In a 1-based reader, a 1,705-line file takes ranges 1–800, 801–1,600, and 1,601–1,705 when all 3 reads fit.
+- For arXiv sources with multiple `.tex` files, read every section file (introduction, methods, experiments, related work, conclusion) except appendix files, following the same range procedure.
+- Do not stop at a short preview or assume a tool's default returns the whole file. If the complete unchanged text is already in context, use it.
 
-- **EVERY Read call MUST use `limit: 5000`.** This is not optional. This is not "use 5000 for large files." This is: every single time you call the Read tool, pass `limit: 5000`. Period.
-- For files under 5,000 lines (e.g., a 300-line file): `limit: 5000` will return the entire file. The limit is a ceiling, not a target. A 300-line file read with `limit: 5000` gives you all 300 lines. This is correct behavior.
-- For files over 5,000 lines: `limit: 5000` gives you the first 5,000 lines. Then use `offset: 5001` with `limit: 5000` to get lines 5001-10000, and so on until you have read the entire file.
-- **arXiv sources with multiple `.tex` files:** Read EVERY section file (intro, method, experiments, related work, conclusion) EXCEPT appendix files. Each Read call uses `limit: 5000`.
-- **NEVER use limit: 100, limit: 200, limit: 300, limit: 500, or any value below 5000.** These are the exact numbers that lazy agents use to skim files. They are BANNED. If you catch yourself typing any limit below 5000, stop and fix it.
-- **NEVER omit the limit parameter.** Always explicitly pass `limit: 5000`. Do not rely on defaults. Do not trust that "no limit means read everything." Be explicit. Write `limit: 5000` every time.
-
-**To be absolutely crystal clear, here is what every Read call must look like:**
-
-```
-Read(path=".cache/sources/example.com/article/content.md", limit=5000)
+```text
+Read(path=".cache/sources/example.com/article/content.md", limit=800)
+Read(path=".cache/sources/example.com/article/content.md", limit=800, offset=801)
+Read(path=".cache/sources/example.com/article/content.md", limit=800, offset=1601)
 ```
 
-**NOT this:**
+### Recovering text when a read is too large or clipped
+
+A limit of 800 lines can still produce too many characters for the active tool. If a read fails or returns an omission notice, keep track of which lines actually reached the main agent. Retry the missing range in smaller chunks before continuing. Account for every line before marking the file `[FULL: path]`.
+
+For example, with a tool limit of 100,000 characters and an average of 214 characters per line, `floor(95000 / 214) = 443` lines is a starting estimate. Long individual lines can exceed that estimate. Reduce the range again if needed. If even 1 line is clipped, retrieve the missing characters with a reader that supports it or report the gap as unread.
+
+```text
+Read(path=".cache/sources/big-file.md", limit=443)                 ← lines 1–443
+Read(path=".cache/sources/big-file.md", limit=443, offset=444)     ← lines 444–886
+Read(path=".cache/sources/big-file.md", limit=443, offset=887)     ← lines 887–1329
+Read(path=".cache/sources/big-file.md", limit=443, offset=1330)    ← lines 1330–1705
 ```
-Read(path=".cache/sources/example.com/article/content.md", limit=200)  ← BANNED
-Read(path=".cache/sources/example.com/article/content.md", limit=500)  ← BANNED
-Read(path=".cache/sources/example.com/article/content.md")             ← BANNED (implicit limit)
-```
-
-**If the file has more than 5000 lines, you MUST continue reading:**
-```
-Read(path=".cache/sources/long-file.md", limit=5000)                   ← lines 1-5000
-Read(path=".cache/sources/long-file.md", limit=5000, offset=5001)      ← lines 5001-10000
-Read(path=".cache/sources/long-file.md", limit=5000, offset=10001)      ← lines 10001-end
-```
-
-**REMINDER: The limit is 5000. Not 200. Not 500. Not 1000. 5000. Always.**
-
-### CHARACTER CEILING RECOVERY (when Read tool returns "exceeds maximum allowed characters")
-
-The Read tool has a hard ceiling of **100,000 characters** per call. For files where `total_chars > 100K`, it will reject the call even with `limit: 5000`. This happens for files with long lines (e.g., 1705 lines × 214 chars/line = 365K chars).
-
-**This is NOT an excuse to skip the file. Not even if the file requires 8 chunked reads. Not even if there are 5 such files. You do ALL the chunks for ALL the files. The number of chunks is irrelevant. If it takes 40 Read calls to read 5 large files, you make 40 Read calls.**
-
-**When you get this error, you MUST:**
-
-1. Calculate chars/line: `total_file_chars / total_lines` (from the `wc -c` and `wc -l` you already ran in the budget step).
-2. Calculate safe_limit: `floor(95000 / chars_per_line)`.
-3. Read the file in chunks of `safe_limit` lines, advancing with `offset` each time.
-4. Continue until every line is read. Only then produce the `[FULL: path]` receipt.
-
-**Example:** A file with 365K chars / 1705 lines → 214 chars/line → safe_limit = floor(95000/214) = 443.
-```
-Read(path=".cache/sources/big-file.md", limit=443)                     ← lines 1-443
-Read(path=".cache/sources/big-file.md", limit=443, offset=444)         ← lines 444-886
-Read(path=".cache/sources/big-file.md", limit=443, offset=887)         ← lines 887-1329
-Read(path=".cache/sources/big-file.md", limit=443, offset=1330)        ← lines 1330-1705
-```
-
-This is the **ONLY** exception to the `limit: 5000` rule. You may use a limit below 5000 when (and ONLY when) the Read tool returns the "exceeds maximum allowed characters" error. The limit must be the calculated `safe_limit` — not an arbitrarily small number.
 
 **BANNED rationalizations after hitting the character ceiling:**
 - "Would require N chunked reads" ← Do all N chunks. The number is irrelevant.
@@ -305,14 +272,12 @@ This is the **ONLY** exception to the `limit: 5000` rule. You may use a limit be
 
 **Rules:**
 - The KEY summary MUST be specific: what did this source teach you that is relevant to the user's question? "General information about attention" = BANNED. "Empirical evidence that switching from unfinished tasks reduces performance on next task by 20%" = GOOD.
-- You can only report the last line if the Read call returned the entire file — this is unforgeable proof
+- Report the last line only after accounting for every range. Seeing the end does not establish that the middle was delivered.
 - Including `[FULL: path]` in every receipt enables the self-audit to verify all sources were read
 - The URL must be real (from the subagent's manifest). Do NOT fabricate URLs.
 - Written date: when the source was originally published. Accessed date: today.
 
-**If you cannot produce the last line content for a file, you did not read it in full.** You either passed a limit below 5000 (which is BANNED) or you skipped the file entirely. Go back and Read it with `limit: 5000`.
-
-**FINAL REMINDER BEFORE YOU START READING: The limit is 5000. Every file. Every Read call. No exceptions. No excuses.**
+If any required portion is missing, recover that portion before issuing the receipt. An incomplete or unreadable source must be reported as such.
 
 ### The Unconditional Reading Mandate
 
@@ -320,7 +285,7 @@ This is the **ONLY** exception to the `limit: 5000` rule. You may use a limit be
 >
 > If the pre-scan budget says 18 files, you produce 18 reading receipts. If you produce 17, you are in violation. Go back and read the 18th.
 >
-> **File length is NOT an excuse.** A 1705-line file gets `limit: 5000` and you read the whole thing in one call. A 127-line file gets `limit: 5000` and you read the whole thing in one call. The instruction is IDENTICAL for every file regardless of length. Long files are NOT "methodological detail" you can skip. Read them.
+> **File length is NOT an excuse.** A 1,705-line file normally takes 3 reads at the 800-line default. A 127-line file can fit in 1 read. Read all required ranges in either case.
 >
 > **If the Read tool returns a hard error** (file not found, permission denied, tool crash): announce this IMMEDIATELY in chat with the exact error message. Do NOT silently skip. Do NOT rationalize. Show the error. Then proceed with remaining files.
 >
@@ -569,7 +534,7 @@ Before submitting, scan your response and verify:
 - [ ] Zero sources from the subagent's "Supplementary" list (not downloaded) are cited for factual claims
 
 **Reading enforcement checks:**
-- [ ] **Every Read call in this session used `limit: 5000`.** Scroll up and check. If a required source read was clipped or incomplete, recover the missing text before continuing. Do not reopen a complete unchanged source already in context.
+- [ ] **Source reads used 800 lines by default.** Where the tool rejected or clipped a range, the missing text was recovered or recorded as unread. Complete unchanged text already in context was reused.
 - [ ] **Reading budget matches receipts.** Count the files in your pre-scan budget. Count the reading receipts. They must match. If budget says 12 files and you have 10 receipts, you skipped 2 files. Go back and read them.
 - [ ] **Budget reconciliation shows COMPLETE at 100%.** If it shows anything less than 100%, STOP. You skipped files. Go back and read them. There is no valid excuse.
 
@@ -604,7 +569,7 @@ If any check fails, fix it before submitting. Read the source. Add the quote. Or
 | Write "search results suggest..." | This is an admission of citing unverified information | Read the source or drop the claim |
 | Cite a source you didn't Read | The point of this architecture is to guarantee reading | Read it first, or don't cite it |
 | Read the subagent's transcript file | The transcript contains search summaries, URLs, and intermediate content that would bypass the information barrier | Only use what the subagent returned in its manifest via the Task tool output |
-| **Use an undersized first Read call** | **Use the required first-read limit and recover clipped output. limit: 200, limit: 500 — all BANNED.** | **Always pass `limit: 5000`. Always. The first-read limit is 5000.** |
+| **Treat a preview as a full read** | A clipped or partial response leaves gaps. | Start with `limit: 800`, track what arrived, and recover each missing range. |
 | **Make claims about a source in the manifest that you did not Read** | **If a source appears in the manifest but NOT in your reading receipts, it does not exist. You cannot "know" what it says from training data just because you see its title in the manifest.** | **If you didn't Read it, you cannot cite it, paraphrase it, or make claims about what it says. It is invisible to you.** |
 | **Invoke "Context Exhaustion" or claim "context constraints"** | **You read every file. "Context constraints" is never a valid reason for skipping files.** | **Read every file. Produce a reading receipt for every file in the budget. Zero exceptions.** |
 
@@ -626,7 +591,7 @@ Sources failed: 3
 ...
 ```
 
-**Step 3:** Read each file with `limit: 5000` and output enriched receipts:
+**Step 3:** Read each file in full using `limit: 800` by default and output enriched receipts:
 ```
 ✓ [FULL: .cache/sources/examine.com/.../content.md] | 423 lines | [Examine — IF Guide](https://examine.com/...) (Written: 2024-10, Accessed: 2026-04-19) | KEY: IF produces 3-8% weight loss in 3-12 months, comparable to caloric restriction | last: "Updated October 2024"
 ✓ [FULL: ${RUN_DIR}/research/nejm-2024.md] | 287 lines | [NEJM IF Meta-Analysis](https://nejm.org/...) (Written: 2024-03, Accessed: 2026-04-19) | KEY: No statistically significant difference between IF and continuous caloric restriction in RCTs | last: "Supplementary appendix available"
