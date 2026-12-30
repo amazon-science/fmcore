@@ -663,7 +663,7 @@ function initChat() {
         for (const model of MODEL_ALIASES) {
             const option = document.createElement("option");
             option.value = model.id;
-            option.textContent = model.name;
+            option.textContent = model.name + " (latest)";
             group.appendChild(option);
         }
         modelSelect.appendChild(group);
