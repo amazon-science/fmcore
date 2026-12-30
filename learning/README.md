@@ -128,7 +128,7 @@ All skills use the single **`ai-learning-gems`** conda environment (no separate 
 | `revisit` | stdlib only; existing transcript readers belong to `chat-export` |
 | `trace-citing-papers` | stdlib only; `OPENALEX_API_KEY` for paged OpenAlex retrieval |
 | `handoff` | prompt-only (no scripts/deps) |
-| `chat-export` | Optional Notion MCP mode: `uv pip install "mcp>=2.3" keyring`; HTML converters use the existing dependencies. Claude Code JSONL support is a TODO. |
+| `chat-export` | Optional Notion MCP mode: `uv pip install "mcp>=2.3" keyring`; HTML converters use the existing dependencies. Native Claude Code JSONL export uses the standard library. |
 | `web-source-fetching` | `crawl4ai`, Playwright, `beautifulsoup4`, and `markdownify` from the base setup |
 | `quarto-website` | Quarto and the project environment; optional chat backend uses FastAPI and Uvicorn |
 

@@ -1,6 +1,6 @@
 ---
 name: chat-export
-description: Export learning conversations from Notion AI, Codex, Cursor, or Antigravity, and convert saved Notion, Claude.ai, or ChatGPT HTML chats to Markdown. Use for exporting, saving, backing up, or converting chat transcripts.
+description: Export learning conversations from Notion AI, Codex, Claude Code, Cursor, or Antigravity, and convert saved Notion, Claude.ai, or ChatGPT HTML chats to Markdown. Use for exporting, saving, backing up, or converting chat transcripts.
 ---
 
 # Chat export
@@ -33,14 +33,11 @@ New Markdown exports include a `.turns.json` companion with the full parsed conv
 | Saved Notion app HTML | `scripts/notion_scraper.py` |
 | Saved shared Notion HTML | `scripts/notion_shared_chat_scraper.py` |
 | Saved claude.ai HTML | `scripts/claude_chat_html_to_md.py` |
-| Claude Code JSONL session logs | TODO; no reader implemented |
+| Claude Code JSONL session logs | `scripts/export_claude_code_chat.py` |
 | Saved ChatGPT HTML | `scripts/chatgpt_chat_html_to_md.py` |
-
-The existing Claude converter handles saved **claude.ai web pages**. Claude Code stores coding-agent sessions as JSONL logs; this skill does not currently convert those logs.
 
 ## TODO
 
-- Add a Claude Code JSONL reader after its scope is approved, using the same 30-turn default and turn definition. Keep this separate from the existing claude.ai HTML conversion.
 - Record other proposed new capabilities here for review before implementing them.
 
 ## Codex
@@ -58,6 +55,18 @@ Default output is user and assistant messages with recorded compaction context. 
 For Codex, the exporter recognizes the user’s attachment list (including `# Files pasted by the user:`) and native file references. An attached `.txt` in the configured Codex `attachments/` directory is saved as part of that user message. Other attachment types stay as local path, filename, or recorded ID references. Plain paths mentioned in conversation do not trigger file reads. New structured exports retain the paste when the original file later moves or disappears. When reading older Codex archives, the reader can recover a pasted file from the recorded attachment list if the original still exists. A missing, unreadable, or unsupported-location paste is reported as a gap.
 
 It prints all selected turns together, with a final coverage footer. There is no mandatory fixed-page plan. If the harness reports clipping, recover only unread turn ranges from the same archive using `chat_turns.py --from-turn A --to-turn B`; do not re-export or repeat complete turns already read. A footer is insufficient if the tool reports that it removed text from the middle.
+
+## Claude Code
+
+```bash
+python .agents/skills/chat-export/scripts/export_claude_code_chat.py --turns 30
+```
+
+Use `--session-id UUID` to select a known session explicitly. By default the exporter uses `CLAUDE_CODE_SESSION_ID` and looks in `$CLAUDE_CONFIG_DIR/projects/` or `~/.claude/projects/`. If the ID is missing or several parent transcripts match it, identify the intended session or pass `--transcript /path/to/<session-id>.jsonl`. The reader checks embedded session IDs and excludes child-agent traffic.
+
+The export preserves recorded order, user and assistant text, attachment references, local command records, compaction boundaries and summaries. Tools and thinking blocks are excluded. Recovery covers the chosen parent file; separate session IDs and unrecorded history are not joined. `--turns 0` selects the full session. `--no-read` saves without printing the conversation. `--out FILE` chooses a new output path. The default is `.cache/chat-exports/claude-code/<session-id>/`. Read the `.turns.json` companion with `chat_turns.py` for a different range. Damaged rows are reported as partial (exit 2).
+
+Saved **claude.ai website chats** use the HTML converter in the section below.
 
 ## Cursor and Antigravity
 

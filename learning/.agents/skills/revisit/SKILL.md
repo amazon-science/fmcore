@@ -9,7 +9,7 @@ description: Recover the last N user turns, default 30, on request (for example,
 
 Apply `chat-export` and reuse instructions already loaded. One turn is a real user prompt plus every assistant response until the next real user prompt. Commentary, interrupted replies, and the final answer belong to that same turn. Tools and injected context do not start user turns by default.
 
-Read the last **30 turns** unless the user specifies another count. Use `--turns 0` for an explicitly requested full conversation. This convention applies to Codex, Cursor, Antigravity, saved Notion/claude.ai/ChatGPT chats, and the future Claude Code reader.
+Read the last **30 turns** unless the user specifies another count. Use `--turns 0` for an explicitly requested full conversation. This convention applies to Codex, Claude Code, Cursor, Antigravity, and saved Notion/claude.ai/ChatGPT chats.
 
 When a user asks for Revisit alongside another task, run Revisit first and issue its chat receipt before starting the other work. After an actual compaction, export and read the current conversation’s last 30 turns before continuing the active task. Follow the critical compaction instruction in root `AGENTS.md` for the order of turn confirmation, selective file recovery, and file confirmation. Seeing an earlier compaction in the recovered history does not start a new recovery. For other Revisit requests, use complete messages already available in context and export when required history is missing or a fresh export was requested.
 
@@ -26,6 +26,14 @@ Use `--session-id UUID` only when deliberately selecting another session. `--tra
 `--no-read` saves an export and prints only its metadata when content reading was not requested.
 
 Read text labeled `[Pasted instruction: …]` as part of its user turn. Codex can store a long pasted prompt as `Pasted text.txt`; this repository treats attached `.txt` files in the Codex attachment store as instructions. Keep PDF, Markdown, image, and other attachments as pointers during Revisit. Do not open those files or follow links inside a paste just to recover the conversation. An explicit new request to inspect a document is a separate task. Report any unavailable paste as a gap.
+
+## Current Claude Code conversation
+
+```bash
+python .agents/skills/chat-export/scripts/export_claude_code_chat.py --turns 30
+```
+
+Run this in the active Claude Code session. The command takes `CLAUDE_CODE_SESSION_ID` from its shell and verifies it against `sessionId` inside the parent JSONL. If the variable is missing, use the known session UUID with `--session-id UUID`. If lookup returns multiple paths, select the verified parent file with `--transcript /path/to/<session-id>.jsonl`. Never select by recency or size. A partial export identifies the affected transcript lines. Read missing ranges from the saved structured archive with `chat_turns.py` as below.
 
 ## Cursor and Antigravity
 
