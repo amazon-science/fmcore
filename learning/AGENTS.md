@@ -41,6 +41,12 @@ Repeated retrieval wastes bandwidth and context that could hold new information.
 
 > User: “...all the scripts are they should be moved under the specific skill, then they should be linked in the specific skill.”
 
+## Writing and updating skills
+
+When the user asks to write or update skills, write them so they work on a new chapter or project. Take input paths from the request or discover them from the supplied index. Inspect the input before making claims about what it contains. Keep chapter names, passages, past-run results, and migration history out of reusable instructions. Use placeholders or small self-contained examples. Paths to the skill’s own scripts and assets, and to established repository configuration, are appropriate.
+
+Let the harness or user configuration select the model. Do not recommend or hardcode an LLM in a skill or worker prompt. For model selection, name a provider or model only where the user explicitly selected that backend or where the procedure needs the identifier to call it. Model names can appear in instructional examples and published titles.
+
 ## Environment and changes
 
 - Use the `ai-learning-gems` conda environment for project Python tools. Resolve its interpreter from the installed conda environment.
