@@ -1,16 +1,17 @@
 # Repository architecture
 
-AI-Learning-Gems develops technical learning material with reusable agent skills and Quarto. This document describes the active files and the remaining policy decisions. Agents maintain it and explain changes in chat.
+AI-Learning-Gems publishes technical textbook chapters with Quarto. This guide describes where the chapter sources, agent instructions, and website build files live. See [README.md](README.md) for installation and preview commands.
 
-## Required harnesses
+## Agent harnesses
 
-Codex, Claude Code, Cursor/Grok Build, and Antigravity are required. Shared procedures live in `.agents/skills/<name>/SKILL.md`. Claude receives a committed relative link to each complete directory under `.claude/skills/`. The other required clients use their documented shared discovery. Grok Terminal UI can use its Claude-compatible scan or a user-configured shared path; verify the actual client separately.
+The project targets Codex, Claude Code, Cursor/Grok Build, and Antigravity. Edit shared procedures under `.agents/skills/<name>/`. Each directory has a `SKILL.md` with YAML `name` and `description` fields followed by the procedure. Claude Code discovers the same files through a committed relative symlink for each skill in `.claude/skills/`. When adding a skill, link its entire directory so its prompts, scripts, and assets resolve through either path. The Grok terminal can use its Claude-compatible discovery or a configured shared path.
 
-Root `AGENTS.md` carries short standing instructions and skill routing. Native permission settings, hooks, MCP registrations, and any genuinely required custom-agent definitions remain client-specific. Markdown instructions do not enforce a sandbox or disable tools.
+[AGENTS.md](AGENTS.md) holds standing project instructions and routes tasks to skills. Individual harnesses control discovery, permissions, delegation, hooks, and MCP connections. The repository supplies shared instructions. End-to-end discovery and execution require testing in the particular client.
 
 ## Active layout
 
 ```text
+README.md
 AGENTS.md
 ARCHITECTURE.md
 .agents/skills/
@@ -47,66 +48,90 @@ ARCHITECTURE.md
   write-better/
   write-textbook-chapter/
 .claude/skills/<name> -> ../../.agents/skills/<name>
-_quarto.yml
-_extensions/
+<Topic>/<Chapter>.qmd              # Chapter index
+<Topic>/<Chapter>/                 # Plan, sections, and figures
+index.qmd                          # Website homepage
+_quarto.yml                        # Site configuration and render hooks
+custom.scss                        # Website theme overrides
+_extensions/                       # Quarto extensions and browser assets
+.github/workflows/publish.yml       # GitHub Pages build and deployment
+requirements.txt                   # Local tools and shared render requirements
+requirements-ci.txt                # Shared render requirements
+.env.example                       # Configuration placeholders
+.env.template -> .env.example
 ```
 
-Each skill owns its supporting files. Helpers used by other procedures retain 1 owning skill. The 3 transcription worker prompts and the preserved PDF organization prompt belong to `transcribe`. Research-worker instructions and the download procedure belong to `deep-factual-search`. Textbook-specific worker instructions remain inside their owning skill body. There is no central `.agents/prompts/`, `.agents/rules/`, `.agents/references/`, or shared script hierarchy.
+Each skill owns its supporting files. For example, `deep-factual-search/prompts/` contains its worker instructions, `web-source-fetching/scripts/` contains the download helpers, and `fletcher-diagram/` contains the syntax guide under `references/` and the operator example under `examples/`. Skill tests live under `tests/` or alongside their scripts. Skills with Codex-specific invocation settings use `agents/openai.yaml`. A procedure that needs another skill names it in `SKILL.md`. For example, textbook writing draws on `write-better` for prose, `semantic-coloring` for emphasis, and `exercise-syntax` for interactive exercises. The main agent gives a native worker the owning skill’s prompt and the inputs for that run.
 
-The former Cursor commands and rules have been migrated. Rule bodies are now reusable skills or part of their owning procedure. Source management belongs to `web-source-fetching`; section-depth guidance belongs to `write-textbook-chapter`. The diagram styling/check guidance and transcript-format guidance are retained within their owning skills. The active setup has no duplicate Cursor command, rule, or skill copies.
+## Textbook chapters
 
-## Composition and policy
+Quarto renders `<Topic>/<Chapter>.qmd` as one chapter. Its `{{< include >}}` statements select the sections and their order. A typical chapter has this layout:
 
-Each research or textbook skill names its dependencies. Apply those skills before the relevant operation and reuse their instructions from context. Research supplies the plan and readable sources before writing; editing and exercises use the saved chapter files. The existing update procedure remains separate.
+```text
+<Topic>/
+├── <Chapter>.qmd
+└── <Chapter>/
+    ├── TEXTBOOK-PLAN.md
+    ├── _01-introduction.qmd
+    ├── _02-<section>.qmd
+    ├── _99-closing.qmd
+    └── images/
+```
 
-The current mainline procedures are the baseline. Non-additive local alternatives remain preserved on the preserved local branch and the backup branch. Outstanding decisions include the local writing procedure, local semantic-coloring changes, general writing-guide differences, and the alternative file-write limits. Do not silently substitute those local policies. The user's settled context-reuse, reading, output, and storage instructions override older examples in migrated text.
+| Skill | Input and output |
+|---|---|
+| `research-textbook-chapter` | Takes the learning question, saves sources under `.cache/sources/`, and writes `TEXTBOOK-PLAN.md` with the source locations and section plan. |
+| `write-textbook-chapter` | Reads the plan and original sources, then writes the chapter index and its section files. |
+| `edit-textbook-chapter` | Reviews a written chapter, checks flagged passages against sources, and applies corrections to the chapter files. |
+| `exercises-for-textbook-chapter` | Adds verifiable interactive exercises to the edited sections using `exercise-syntax`. |
+| `update-textbook-chapter` | Revises an existing chapter for new material and updates its plan and affected sections. |
 
-A globally registered named worker is unnecessary for these procedures. Use an available native generic worker with the complete skill-owned prompt and task context. Preserve required document isolation. A shared named worker under `.agents/agents/` is only justified after multiple skills are shown to need exactly the same role.
+To run research, writing, editing, and exercises in sequence, give the main agent those skill names in order. Pass the plan path to the writer and the chapter index path to the later stages. The main agent coordinates the sequence through these files. The root `DESIGN-PROPOSAL-*.md` files describe proposed workflows. The published repository has no executable chapter workflow runner.
 
-### Deep factual search
+## Deep factual search
 
-The main agent follows `.agents/skills/deep-factual-search/SKILL.md`. Every research worker follows `prompts/research-subagent.md` inside that skill. The worker prompt contains the retrieval procedure and the Markdown source-list template. A single worker and several workers do the same job. Claude discovers the skill through its committed directory link.
+The main agent follows `.agents/skills/deep-factual-search/SKILL.md`. Every research worker follows `prompts/research-subagent.md` inside that skill. The worker prompt contains the retrieval procedure and the Markdown source-list template. Each worker has the same responsibility in a focused or multi-angle search.
 
 The main agent chooses 1 worker for a focused question. For multiple angles, it first lists the user’s distinct questions in chat (normally 3–10 angles), completes 3 different discovery searches for each angle, then dispatches 1 worker per angle. Workers fetch and read sources and record paths, precise line references, passage descriptions, and gaps. The main agent reads every worker list and every distinct usable source in full, verifies the evidence, and writes the final answer in chat.
 
 Shared evidence lives in `.cache/sources/`. Each worker has its own scratch directory under `.deep-factual-search/<run-id>/research/` and source list under `.deep-factual-search/<run-id>/reports/`. A final Markdown answer is also saved when the user requests it.
 
-The main agent keeps the original workers’ conversation handles, angles, and source-list paths in `workers.md` inside the run directory. On a follow-up, it checks the highlighted original evidence first. If a gap remains, it resumes the relevant original workers. Each sends a detailed reply of at least 3 pages directly to the main agent, leaving its initial report unchanged. The main agent verifies the evidence and synthesizes the user-facing answer. Resumption depends on the harness and session retention. If no relevant original worker can resume, the main agent researches the gap and opens its answer with the exact disclosure in the skill. `workers.md` is run data, not a custom-agent definition.
+The main agent keeps the original workers’ conversation handles, angles, and source-list paths in `workers.md` inside the run directory. On a follow-up, it checks the highlighted original evidence first. If a gap remains, it resumes the relevant original workers. Each sends a detailed reply of at least 3 pages directly to the main agent, leaving its initial report unchanged. The main agent verifies the evidence and synthesizes the user-facing answer. Resumption depends on the harness and session retention. If no relevant original worker can resume, the main agent researches the gap and opens its answer with the exact disclosure in the skill.
 
 ## Export and context recovery
 
-`chat-export` owns Notion export, saved Notion/ChatGPT/claude.ai HTML conversion, and native Codex/Claude Code/Cursor/Antigravity transcript readers. One turn is a real user prompt plus all assistant responses until the next user prompt. Revisit defaults to 30 turns on every surface. Native commands export and read the selected turns together. Full HTML/Notion exports can remain intact while `chat_turns.py` reads their last N turns. Revisit can run on request or automatically as the main agent’s first action after an actual compaction. Revisit reports the actual recovered turn count in chat, or explicitly reports failure. Root `AGENTS.md` contains the verbatim 5-step continuation instruction, including separate receipts for turn and file recovery. Use Handoff when preparing an editable compaction summary; the root instructions also include a short fallback checklist.
+`chat-export` owns the native Codex, Claude Code, Cursor, and Antigravity readers, Notion export, and conversion of saved Notion, ChatGPT, and claude.ai HTML. One turn is a user prompt and all assistant responses before the next user prompt. The default Revisit scope is 30 turns. Native Markdown exports have a `.turns.json` companion that preserves message boundaries for later reads. The shared reader can also select turns from saved chat HTML and Notion `events.jsonl`.
 
-Codex follows recorded continuation and ancestor links with exact record/byte cutoffs, excludes abandoned tails, and removes proven copies while retaining real repeated prompts. New Markdown exports have a `.turns.json` companion containing the full parsed conversation. Codex exports snapshot instruction attachments (`.txt` in its attachment store) in the owning user message. Other attached documents remain references during Revisit. Reuse that archive for later turn-range reads instead of exporting again. Fixed byte-page reading is no longer the Revisit workflow; actual tool clipping still requires recovery of unread text.
-
-Claude Code reads the identified parent JSONL under `projects/`, checks its embedded session ID, and saves the recorded conversation in the same turn archive format. Saved claude.ai web pages use the separate HTML converter. Existing readers retain explicit selection and report missing or uncertain source history.
+- **Codex** follows recorded continuations with their exact cutoffs. Pasted `.txt` instructions in the Codex attachment store are included with their user turn. Other attachments remain file references.
+- **Claude Code** verifies the session ID inside the selected parent JSONL transcript. The claude.ai website uses the separate HTML converter.
+- **After compaction**, the main agent runs `revisit` first and confirms the turns it personally read. It uses the original messages and any deliberate Handoff to identify and read the current key files, then reports their paths and line ranges. The compaction summary can suggest where to look. Its claims require verification. The exact order and receipts live in [AGENTS.md](AGENTS.md#critical-first-action-after-context-compaction). When the harness provides an editable compaction summary, `handoff` supplies the short handoff procedure.
 
 ## Transcription
 
-Native Mistral OCR is selected only by `TRANSCRIBE_MODEL=mistral-ocr` and uses `MISTRAL_API_KEY`. Other values retain the configured vision route. Both modes preserve document privacy, processing batches, verification/fixing workers, and final merging. The main agent never inspects document content. This boundary requires delegation for public learning material too; the main agent coordinates the work instead of taking over the workers' document tasks.
+`TRANSCRIBE_MODEL=mistral-ocr` selects native Mistral OCR with `MISTRAL_API_KEY`. Other model values select the configured vision endpoint. Both routes process the document in batches, delegate verification and corrections to workers, and merge the results. The main agent coordinates using metadata. Workers inspect the document content, including when the input is public learning material.
 
-The default output is a merged `.qmd`. Existing chapter/index organization is preserved as `transcribe/prompts/pdf-to-qmd.md` for an explicitly requested private-worker pass over verified outputs. Conversion uses only the configured Transcribe pipeline; no main-agent page-processing fallback remains. Verification and fixing workers return metadata only, with detailed document corrections kept in private logs. A programmatic chapter/index output mode remains a TODO. `.env.example` contains placeholders; `.env.template` is its relative compatibility link.
+The default output is a merged `.qmd`. For an explicitly requested chapter index, a worker follows `transcribe/prompts/pdf-to-qmd.md` on the verified output. Verification and fixing workers keep excerpts and exact corrections in their private logs and return status metadata to the main agent. `.env.example` documents the configuration and `.env.template` links to it.
 
 ## Diagram policy
 
-New textbook diagrams use Typst/Fletcher. Agents can select `fletcher-diagram` automatically to create or revise 1 diagram per invocation. The skill uses the Typst CLI and Fletcher 0.6.0. It delivers editable `.typ` and SVG by default, with PDF and PNG available on request. Its syntax guide and grouped operator example come from the preserved local branch. Data plots can use Python, and chapters can include figures from cited sources.
+New textbook diagrams use Typst/Fletcher. Agents can select `fletcher-diagram` automatically to create or revise 1 diagram per invocation. The skill uses the Typst CLI and Fletcher 0.6.0. It delivers editable `.typ` and SVG by default, with PDF and PNG available on request. The skill includes its syntax guide, editable operator example, and rendered previews. Data plots can use Python, and chapters can include figures from cited sources.
 
-## Storage and website
+## Local storage
 
-Sources live in `.cache/sources/`. A local ignored `sources` symlink preserves existing chapter paths. Research-run files live in root `.deep-factual-search/<run-id>/`. Browser profiles live in `.cache/web-source-fetching/browser-profiles/`. Chat exports use `.cache/chat-exports/`. Temporary subprocess files use `.cache/tmp/`, with `TMPDIR` set there. Readers resolve historical paths from the old missing `.cache/chat-export/` location without changing stored conversation text.
+| Path from the repository root | What it contains |
+|---|---|
+| `.cache/sources/` | Downloaded sources shared across chapters and research runs. Older chapter links may use an optional local `sources` symlink to this directory. |
+| `.deep-factual-search/<run-id>/` | A timestamped research run with worker source lists, scratch files, and the `workers.md` index for follow-ups. |
+| `.cache/chat-exports/` | Local conversation exports and their structured archives. |
+| `.cache/web-source-fetching/browser-profiles/` | Browser profiles used for authenticated source retrieval. |
+| `.cache/tmp/` | Temporary files for project commands. Set subprocess `TMPDIR` here. |
 
-Website rendering, preview, listing generation, cleanup, asset copying, and the optional local chat backend belong to `quarto-website`. `_quarto.yml` uses skill-owned helper paths. `_extensions/` remains in Quarto's native location. The local chat backend binds to loopback.
+Git ignores these local directories. A fresh clone contains the skills and authored chapters. Shared downloads and conversation archives are specific to the checkout.
 
-## Preserved and excluded material
+## Website build and publication
 
-`ml-paper-writing` and its Claude link are local-only through Git exclusions. They remain available and are not part of new mainline commits. `call-summary` is excluded. `trace-citing-papers` imports the approved existing OpenAlex implementation without extending it.
+1. The homepage in `index.qmd` reads `chapters.yml`. Before rendering, `.agents/skills/quarto-website/scripts/generate-listings.py` finds chapter indexes with a title and a matching directory containing section files and generates that listing. It uses the render exclusions in `_quarto.yml`.
+2. Quarto renders the site into `_book/` using `_quarto.yml`, `custom.scss`, and `_extensions/`. The post-render hooks under `.agents/skills/quarto-website/scripts/` clean generated chapter assets and supply the chat, highlighter, and Panel assets. `chapters.yml` and `_book/` are generated and Git-ignored.
+3. A push to `mainline` or a manual run starts `.github/workflows/publish.yml`. It installs `requirements-ci.txt`, installs D2 and Quarto, renders the site, and deploys `_book/` to GitHub Pages. Local setup uses `requirements.txt`, which includes the shared render dependencies and adds the authoring tools.
 
-The sync generator, shell wrapper, verification workflow, and old plugin manifests are retired. Their original source remains on the preservation branches. Existing Kiro/OpenCode stashes remain intact. Local content and unrelated README/chapter edits remain outside migration commits.
-
-## TODOs and validation limits
-
-A parent textbook skill, separate verification skill, executable runner, native workflow adapters, and durable retry/resume system remain proposals. Do not implement them as part of a structural migration.
-
-Validation checks names, metadata, relative links, dependencies, moved helpers, and existing regression tests. Installed-client discovery and a full textbook run on every required harness are separate checks; do not describe structural validation as an end-to-end harness test.
-
-New commits use `Abhishek Divekar <adivekar@utexas.edu>`. Force-push requires the user's explicit instruction for that push. Public privacy cleanup remains unverified until the cleaned history is deliberately published and retained remote copies are checked.
+Use the `quarto-website` skill for local rendering and preview. Its optional loopback chat backend runs separately from the static GitHub Pages site. `_quarto.yml` permits a render to continue after a code-cell error, so check the render diagnostics as well as the exit status.
