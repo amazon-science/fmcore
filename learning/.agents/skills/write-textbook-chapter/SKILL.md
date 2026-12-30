@@ -188,11 +188,7 @@ Statistics/
 
 ### Index File Template
 
-The index file contains the YAML header and include statements. Most settings are inherited from `_quarto.yml`. New Fletcher SVG/PNG figures need no D2 filter. Retain the existing diagram filter in any index that still renders D2; do not remove legacy filters as part of the new default.
-
-**For existing D2 indices:** The filter path is RELATIVE from the `.qmd` file to the `_extensions` folder at the project root. Adjust the number of `../` based on folder depth:
-- Files 1 level deep (e.g., `Statistics/Topic.qmd`): `../_extensions/...`
-- Files 2 levels deep (e.g., `Statistics/Subfolder/Topic.qmd`): `../../_extensions/...`
+The index file contains the YAML header and include statements. Most settings are inherited from `_quarto.yml`. Embed rendered Fletcher figures as images.
 
 Here is an example for when the [TOPIC] is "Bayesian Credible Intervals" located in the `Statistics/` folder:
 
@@ -799,10 +795,10 @@ Every example must pass the **"15-year-old to 35-year-old test":**
 - [ ] Block LaTeX uses `$$` on separate lines
 - [ ] No escaped carets or underscores in LaTeX
 - [ ] Plots use hvplot with bokeh backend (two-cell pattern: `#| output: false` + `show(hv.render(...))`)
-- [ ] New diagrams use Typst/Fletcher; existing D2 diagrams remain unchanged
+- [ ] New diagrams use Typst/Fletcher
 
 **Quarto Quality:**
-- [ ] Index file has a YAML title; existing D2 indices retain their relative diagram.lua filter path
+- [ ] Index file has a YAML title
 - [ ] Index file has `{{< include >}}` statements for all sections
 - [ ] Section files prefixed with `_` and numbered
 - [ ] All sections have `{#sec-*}` labels

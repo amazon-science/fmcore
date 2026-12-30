@@ -41,7 +41,7 @@ The user will provide **the path to the chapter's index `.qmd` file** (e.g., `Tr
 |---|---|---|---|
 | 1 | `.agents/skills/write-better/SKILL.md` | **THE MOST CRITICAL FILE.** Tone, sentence rhythm, emphasis hierarchy (bold, italics, authority quotes, structural emphasis), given-new contract, pronoun clarity ("this + noun"), nominalization detection, noun stack unpacking, connective hierarchy, mathematical vs narrative modes, AI tell avoidance (banned words, em dash prohibition), inline citation format, synonym cycling rules | Every paragraph you edit |
 | 2 | `.agents/skills/quarto-conventions/SKILL.md` | Heading levels (one `##` per file), LaTeX formatting, cross-references, image path resolution (relative to index file), callout syntax | Structural checks, math editing |
-| 3 | `.agents/skills/visualization-standards/SKILL.md` | Image captions, Fletcher diagrams, legacy D2 preservation, hvplot patterns | Editing captions, checking image paths |
+| 3 | `.agents/skills/visualization-standards/SKILL.md` | Image captions, Fletcher diagrams, hvplot patterns | Editing captions, checking image paths |
 | 4 | `.agents/skills/exercise-syntax/SKILL.md` | Exercise div syntax, Pandoc AST pitfalls | MUST read to avoid accidentally breaking exercise blocks during prose edits |
 | 5 | `.agents/skills/semantic-coloring/SKILL.md` | WCAG-compliant color palette, concept color-coding rules, LaTeX `\textcolor` syntax, where-block coloring, coloring pass workflow, constraints (max 3-5 colors, consistency, Von Restorff) | The coloring pass (Step 2.6) |
 
@@ -64,7 +64,7 @@ You are editing **prose quality only**. Think of yourself as a copy editor, not 
 
 **DO NOT CHANGE these:**
 - LaTeX equations (inline `$...$` or block `$$...$$`) — leave every symbol untouched
-- Existing diagram source blocks, including D2 and Fletcher
+- Diagram source blocks
 - Python/hvPlot code blocks
 - Image embed syntax (`![caption](path){#fig-label}`) — you may edit caption wording for clarity, but do not change the path or label. **Verify** that image paths are relative to the **index file** (e.g., `[Topic Name]/images/file.png`), NOT relative to the section file (e.g., bare `images/file.png`). Quarto resolves all paths from the index file location. If you find bare `images/` paths, prefix them with the chapter folder name.
 - Cross-references (`@sec-*`, `@fig-*`, `@eq-*`)
@@ -634,7 +634,7 @@ Read these files from disk in full. Do NOT rely on system prompt injection or pr
 
 - **`.agents/skills/write-better/SKILL.md`** — THE MOST CRITICAL FILE.
 - **`.agents/skills/quarto-conventions/SKILL.md`** — Heading levels, LaTeX, cross-references, image paths, callout syntax
-- **`.agents/skills/visualization-standards/SKILL.md`** — Image captions, Fletcher diagrams, legacy D2 preservation, hvplot patterns
+- **`.agents/skills/visualization-standards/SKILL.md`** — Image captions, Fletcher diagrams, hvplot patterns
 - **`.agents/skills/exercise-syntax/SKILL.md`** — Exercise div syntax, Pandoc AST pitfalls
 
 **1b. Read the index file, catalog sections, and read ALL section files:**
@@ -723,7 +723,7 @@ Only the main agent (in Step 3) may add rows to the notation table. The main age
 4. The path(s) to the specific section file(s) it is responsible for
 5. The chapter folder name (for image path verification)
 6. A summary of the 20 editing rules (not the full workflow file; just the issue checklist ordered by severity, including Rule 20 pedagogy checks)
-7. A "DO NOT CHANGE" list (LaTeX equations, existing D2 and Fletcher diagrams, code blocks, exercise syntax, cross-references, section headings, source headers, factual claims)
+7. A "DO NOT CHANGE" list (LaTeX equations, figures, code blocks, exercise syntax, cross-references, section headings, source headers, factual claims)
 
 **2b. Each subagent's internal workflow:**
 
@@ -888,7 +888,7 @@ Flag 2: Premature abstraction in _01-introduction.qmd line 30
 1. **The per-flag source manifest** (built by the main agent in 2.6a above), listing each flag with its description, file, line, and the specific source paths to read
 2. **The paths to ALL section files** (for cross-section context, e.g., knowing that KeepTopK is defined in `_02`)
 3. **The writing-style rules** (`.agents/skills/write-better/SKILL.md`)
-4. **Explicit permission to change content:** "You MAY rewrite flagged paragraphs, restructure them, move claims between paragraphs within the same file, rewrite analogies, and add limitation flags to imprecise analogies. You MUST NOT change unflagged paragraphs. You MUST NOT change LaTeX equations, existing D2 and Fletcher diagrams, code blocks, exercise blocks, cross-references, or section headings."
+4. **Explicit permission to change content:** "You MAY rewrite flagged paragraphs, restructure them, move claims between paragraphs within the same file, rewrite analogies, and add limitation flags to imprecise analogies. You MUST NOT change unflagged paragraphs. You MUST NOT change LaTeX equations, figures, code blocks, exercise blocks, cross-references, or section headings."
 
 **The fixer does NOT receive the full TEXTBOOK-PLAN.md or the full Source Processing Log.** The main agent has already done the work of identifying which sources matter for each flag. The fixer reads only those sources.
 

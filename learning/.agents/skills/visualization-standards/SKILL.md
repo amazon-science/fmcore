@@ -17,7 +17,7 @@ Shared visualization rules for all textbook chapter workflows (research, write, 
 **Follow this order when choosing how to illustrate a concept:**
 
 1. **Source images from downloaded papers** — Check the TEXTBOOK-PLAN.md Source Image Catalog FIRST. These are canonical, authoritative figures that readers expect to see. Copy them to `{Chapter}/images/` and embed.
-2. **Typst/Fletcher diagrams** — for new concept maps, flowcharts, and structural diagrams. Apply `fletcher-diagram`. Preserve existing D2 diagrams.
+2. **Typst/Fletcher diagrams** — for new concept maps, flowcharts, and structural diagrams. Apply `fletcher-diagram`.
 3. **Python/hvplot (bokeh backend)** — for data visualizations, distributions, function plots, and ANY visual that must be numerically accurate.
 4. **Web downloads** — for images not in .cache/sources/ (search and download during writing).
 5. **generate_image** — ONLY for decorative/conceptual illustrations where numerical accuracy is irrelevant (e.g., a stylized icon, a non-data artistic illustration). See the warning below.
@@ -92,137 +92,7 @@ Apply [fletcher-diagram](../fletcher-diagram/SKILL.md) for new concept maps, flo
 
 Use named nodes, deliberate arrow routes, readable labels, and consistent semantic colors. Follow the maintained Fletcher examples and version. The OpenAI architecture style is optional when explicitly requested.
 
-Existing D2 diagrams remain unchanged during unrelated chapter edits. Keep their extension and filters wherever an existing chapter needs them.
-
-## Existing D2 diagrams: legacy maintenance reference
-
-The remaining D2 template and styling information applies only to maintaining existing D2 material. It is not the default for new diagrams.
-
-### Legacy D2 rendering requirements
-
-**Requirements:**
-- Quarto extension: `pandoc-ext/diagram` installed at project root (`_extensions/pandoc-ext/diagram/`)
-- D2 CLI installed
-- **CRITICAL:** The main `.qmd` file MUST include the diagram filter with a RELATIVE PATH to the Lua file:
-  ```yaml
-  ---
-  title: "Your Chapter"
-  filters:
-    - ../_extensions/pandoc-ext/diagram/diagram.lua
-  ---
-  ```
-
-### The "Modern SaaS" Theme (Default)
-
-**6 Semantic Color Classes** for complex concept maps:
-
-| Class | Purpose | Stroke Color | Fill Color | Notes |
-|---|---|---|---|---|
-| `input` | Data, observations, givens | `#6366F1` (Indigo) | `#EEF2FF` | |
-| `process` | Transformations, computations | `#10B981` (Emerald) | `#ECFDF5` | |
-| `decision` | Branches, choices, alternatives | `#F59E0B` (Amber) | `#FFFBEB` | |
-| `output` | Final results, conclusions | `#1D4ED8` (Blue) | `#3B82F6` (filled) | |
-| `highlight` | Key concepts, "aha moments" | `#F43F5E` (Rose) | `#FFF1F2` | |
-| `container` | Grouping related nodes | `#D1D5DB` (Gray) | `#F9FAFB` | **Bold header, font-size 16** |
-
-### Existing D2 template (legacy maintenance only)
-
-````
-```{.d2}
-# =========================================================================
-# 1. LAYOUT CONFIGURATION
-# =========================================================================
-direction: down
-vars: {
-  d2-config: {
-    layout-engine: elk
-  }
-}
-
-# =========================================================================
-# 2. DESIGN SYSTEM (6 Semantic Classes)
-# =========================================================================
-classes: {
-  base: {
-    style: {
-      fill: "white"
-      stroke: "#E5E7EB"
-      stroke-width: 2
-      shadow: true
-      border-radius: 8
-      font-size: 14
-    }
-  }
-  input: {
-    style: {
-      stroke: "#6366F1"
-      fill: "#EEF2FF"
-      font-color: "#3730A3"
-    }
-  }
-  process: {
-    style: {
-      stroke: "#10B981"
-      fill: "#ECFDF5"
-      font-color: "#065F46"
-    }
-  }
-  decision: {
-    style: {
-      stroke: "#F59E0B"
-      fill: "#FFFBEB"
-      font-color: "#92400E"
-    }
-  }
-  output: {
-    style: {
-      fill: "#3B82F6"
-      stroke: "#1D4ED8"
-      font-color: "white"
-    }
-  }
-  highlight: {
-    style: {
-      stroke: "#F43F5E"
-      fill: "#FFF1F2"
-      font-color: "#BE123C"
-      stroke-width: 3
-    }
-  }
-  container: {
-    style: {
-      fill: "#F9FAFB"
-      stroke: "#D1D5DB"
-      font-color: "#1F2937"
-      font-size: 16
-      bold: true
-    }
-  }
-}
-
-# =========================================================================
-# 3. CONTENT (auto-sized nodes with padding)
-# =========================================================================
-ExampleNode: {
-  class: [base; input]
-  label: "        Example Label        "
-}
-```
-````
-
-**Key Styling Rules:**
-
-1. **Use 6 semantic classes:** Assign each node a class based on its role (`input`, `process`, `decision`, `output`, `highlight`, `container`).
-2. **Use `direction: down`** for concept maps (top-to-bottom flow).
-3. **Let D2 auto-size nodes** — add non-breaking spaces as padding for short labels.
-4. **Use shadows & rounded corners:** `shadow: true` and `border-radius: 8`.
-5. **Render Math with LaTeX:** Use `label: |latex ... |` or `label: ||latex ... ||` (double pipes if content contains `|`). Add `shape: rectangle` explicitly for LaTeX nodes.
-6. **Use containers for grouping:** `label.near: top-left` to prevent arrow overlap.
-
-### Fallbacks
-
-- For new Fletcher diagrams, diagnose compilation problems and preserve the editable source. Report a missing dependency or unresolved render instead of changing tools silently.
-- For existing D2 diagrams, repair their existing render setup without converting them unless the user requests conversion.
+If a Fletcher diagram fails to compile, diagnose the error and report any unresolved dependency or rendering problem.
 
 ---
 

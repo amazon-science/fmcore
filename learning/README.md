@@ -9,7 +9,7 @@ Agents maintain repository structure and migration details in
 
 Reusable procedures live under `.agents/skills/`. The required harnesses are Codex, Claude Code, Cursor/Grok Build, and Antigravity. Chapter procedures, reusable guidance, and helper scripts are maintained as shared skills.
 
-**Recommended model:** Claude Opus 4.5. New diagrams use Fletcher; existing D2 diagrams remain unchanged.
+Use Fletcher for new textbook diagrams.
 
 ## Project Structure
 
@@ -124,7 +124,7 @@ All skills use the single **`ai-learning-gems`** conda environment (no separate 
 | Skill | Extra Dependencies (beyond base setup above) |
 |---|---|
 | `transcribe` | `slowburn` (in `requirements.txt`), `playwright` (via `crawl4ai-setup`), `typst`, `poppler`, `imagemagick`, `TRANSCRIBE_*` in `.env` |
-| `fletcher-diagram` | `typst` (`>= 0.15.0`) + `TYPST_PACKAGE_CACHE_PATH` (Pandoc for `.docx` export) |
+| `fletcher-diagram` | `typst` (`>= 0.15.0`) + `TYPST_PACKAGE_CACHE_PATH` |
 | `openai-architecture-diagram` | `typst` (`>= 0.15.0`), `imagemagick` (`magick`), `poppler` (`pdfinfo`) |
 | `revisit` | stdlib only; existing transcript readers belong to `chat-export` |
 | `trace-citing-papers` | stdlib only; `OPENALEX_API_KEY` for paged OpenAlex retrieval |
@@ -160,8 +160,6 @@ Profiles are saved to `.cache/web-source-fetching/browser-profiles/` (gitignored
 Re-run if sessions expire or you get empty output.
 
 ### Quarto Extension (D2 Diagrams)
-
-The extension remains for existing D2 chapters. New Fletcher figures are compiled with Typst and embedded as SVG or PNG.
 
 The `pandoc-ext/diagram` extension is already committed in `_extensions/`. To reinstall:
 

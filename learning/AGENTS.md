@@ -67,13 +67,7 @@ Repeated retrieval wastes bandwidth and context that could hold new information.
 ## New textbook diagrams
 
 - Use Typst/Fletcher for newly created textbook diagrams, including concept maps and flowcharts. Apply the maintained `fletcher-diagram` guide; use `openai-architecture-diagram` only when that particular style is requested.
-- Keep existing D2 diagrams, source files, and the D2 rendering extension. Do not convert old diagrams as part of unrelated edits. Python data plots and copied source figures retain their existing roles.
-- Older D2 creation examples in retained procedures are legacy guidance. They do not override the Fletcher default for new work. A missing compiler or failed render is a problem to diagnose, not permission to silently switch diagram tools.
-
-> User: “...we should stop using D2 diagrams and we should use Fletcher diagrams instead.”
-
-> User: “I don't want to go back and change anything but like this going forward this is what I want to use”
-
+- Use Python for data plots. If a Fletcher render fails, diagnose it and report any unresolved compiler or package error.
 
 ## Commits during a turn
 

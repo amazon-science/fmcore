@@ -43,11 +43,7 @@ Statistics/
 
 ## Index File Template
 
-The index file contains the YAML header and include statements. Most settings are inherited from `_quarto.yml`. New Fletcher SVG/PNG figures need no D2 filter. Retain the existing diagram filter in any index that still renders D2; do not remove legacy filters as part of the new default.
-
-**For existing D2 indices:** The filter path is RELATIVE from the `.qmd` file to the `_extensions` folder at the project root. Adjust the number of `../` based on folder depth:
-- Files 1 level deep (e.g., `Statistics/Topic.qmd`): `../_extensions/...`
-- Files 2 levels deep (e.g., `Statistics/Subfolder/Topic.qmd`): `../../_extensions/...`
+The index file contains the YAML header and include statements. Most settings are inherited from `_quarto.yml`. Embed rendered Fletcher figures as images.
 
 Example:
 

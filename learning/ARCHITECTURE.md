@@ -79,7 +79,7 @@ The default output is a merged `.qmd`. Existing chapter/index organization is pr
 
 ## Diagram policy
 
-New textbook diagrams use Typst/Fletcher. Agents can select `fletcher-diagram` automatically to create or revise 1 diagram per invocation. The skill uses the Typst CLI and Fletcher 0.6.0. It delivers editable `.typ` and SVG by default, with PDF and PNG available on request. Its syntax guide and grouped operator example come from the preserved local branch. Existing D2 diagrams, source blocks, and render filters remain unchanged during unrelated edits. The old D2 template is retained only as a maintenance reference. Python data plots and copied source figures keep their existing roles. This default is settled by the user's explicit instruction; it is not an outstanding renderer decision.
+New textbook diagrams use Typst/Fletcher. Agents can select `fletcher-diagram` automatically to create or revise 1 diagram per invocation. The skill uses the Typst CLI and Fletcher 0.6.0. It delivers editable `.typ` and SVG by default, with PDF and PNG available on request. Its syntax guide and grouped operator example come from the preserved local branch. Data plots can use Python, and chapters can include figures from cited sources.
 
 ## Storage and website
 
