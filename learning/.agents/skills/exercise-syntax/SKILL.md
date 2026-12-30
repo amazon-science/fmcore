@@ -128,7 +128,7 @@ Arrange these steps in the correct order:
 :::
 ```
 
-The `correct` attribute is a comma-separated sequence of letters specifying the correct order. The items in the bullet list should be **scrambled** (not in the correct order).
+The `correct` attribute is a comma-separated list of every displayed item, each included exactly once in the correct order. Scramble the bullet list and put only the steps that belong in the sequence. The control has no way for a reader to discard an extra item.
 
 Required nested div: `.order-feedback` (exactly one).
 

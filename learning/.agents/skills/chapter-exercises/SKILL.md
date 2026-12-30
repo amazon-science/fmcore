@@ -228,7 +228,7 @@ Before reading the next result: [prediction question referencing what was just e
 
 1. **4-6 steps maximum.** More than 6 exceeds working memory capacity (~4 items) and becomes frustrating.
 2. **Each step must be a meaningful chunk.** Not single words; each step should be a phrase or sentence representing a distinct stage.
-3. **Include 1 distractor step** (optional). One plausible-but-incorrect step forces deeper evaluation.
+3. **Include only steps that belong in the correct order.** The rendered exercise requires the reader to order every item. Use an MCQ when the learner should identify which step does not belong.
 4. **Feedback shows the correct order with explanation** of why this ordering is logically necessary.
 
 ### Quarto Syntax
