@@ -11,6 +11,20 @@ Reusable procedures live under `.agents/skills/`. The required harnesses are Cod
 
 Use Fletcher for new textbook diagrams.
 
+## Writing a textbook chapter
+
+Choose a stage by its skill name in the [project skills directory](.agents/skills/). In Codex, enter `$` followed by the installed name. In Claude Code, use `/` followed by the name. The chapter refactor renames the stages as shown below. Use the shorter names once those directories appear in your checkout.
+
+| Stage | Skill in `c474c33` | Refactored name | What you provide and receive |
+|---|---|---|---|
+| Research | `research-textbook-chapter` | `chapter-research` | Give the learning question, what the reader already knows, and the desired depth. Research produces `<Topic>/<Chapter>/TEXTBOOK-PLAN.md` with the teaching order, readings, and figures. |
+| Write | `write-textbook-chapter` | `chapter-write` | Give the plan path. The writer checks the original sources and creates `<Topic>/<Chapter>.qmd`, the index that includes the numbered section files. |
+| Edit | `edit-textbook-chapter` | `chapter-edit` | Give the chapter index path. The editor checks the included sections for clarity, terminology, notation, and semantic coloring. |
+| Exercises | `exercises-for-textbook-chapter` | `chapter-exercises` | Give the edited index path. This stage adds interactive questions and feedback to the sections. |
+| Update | `update-textbook-chapter` | `chapter-update` | Use this later with an existing index and new sources. It revises the plan and the sections affected by the new evidence. |
+
+In the refactored workflow, explicitly select each stage you want to run. `chapter-research` uses `deep-factual-search` to gather and verify evidence. `chapter-write` can return to the same research workers when a passage leaves a question open. You can also use `deep-factual-search` directly for a factual answer in chat.
+
 ## Project Structure
 
 ```
