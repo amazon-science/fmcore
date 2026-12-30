@@ -59,6 +59,12 @@ Repeated retrieval wastes bandwidth and context that could hold new information.
 > User: “But if it's already in the context window, then it should reason from the freaking context window.”
 
 
+## Copying long passages
+
+Retyping a **long** passage yourself when the source file is available is **wrong and damaging**. Even when you have just read it, hallucination can change a number, omit a qualifier, or introduce words the author never wrote.
+
+Copy the original text with a CLI command first. Use `cp` for a whole file, `sed -n '20,55p' source.md` to extract an exact line range for insertion, or `git show <ref>:<path>` for a committed version. Insert the command’s output directly, without transcribing it from the terminal. Make only the edits the task calls for, then compare the result with the source. For a verbatim copy, verify that the bytes match.
+
 ## Skills and delegation
 
 - Use task-specific skills for reusable procedures and detailed guidance. Skill descriptions contain their trigger phrases and intended scope.
