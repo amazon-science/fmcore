@@ -4,12 +4,12 @@ A "textbook chapter" is a .qmd file at depth 2 (Topic/Chapter.qmd) that:
   1. Has a `title:` field in its YAML front matter
   2. Has a companion folder (Topic/Chapter/) containing _0*.qmd section files
 
-This script writes _chapters.yml which index.qmd uses as its listing contents.
+This script writes chapters.yml which index.qmd uses as its listing contents.
 """
 
+from fnmatch import fnmatchcase
 import glob
 import os
-import re
 import yaml
 
 
@@ -33,8 +33,15 @@ def extract_title(qmd_path: str) -> str:
 
 def find_textbook_chapters():
     """Find all valid textbook chapters and return them grouped by topic."""
+    with open("_quarto.yml", encoding="utf-8") as project_file:
+        render = yaml.safe_load(project_file)["project"].get("render", [])
+    if isinstance(render, str):
+        render = [render]
+    excluded = [pattern[1:] for pattern in render if pattern.startswith("!")]
     topics = {}
     for qmd in sorted(glob.glob("*/*.qmd")):
+        if any(fnmatchcase(qmd, pattern) for pattern in excluded):
+            continue
         basename = os.path.basename(qmd)
         if basename.startswith("_") or basename == "index.qmd":
             continue
