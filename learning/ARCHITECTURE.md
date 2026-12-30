@@ -18,7 +18,6 @@ ARCHITECTURE.md
   deep-factual-search/
     SKILL.md
     prompts/research-subagent.md
-    prompts/download-sources.md
   edit-textbook-chapter/
   exercise-syntax/
   exercises-for-textbook-chapter/
@@ -66,11 +65,11 @@ A globally registered named worker is unnecessary for these procedures. Use an a
 
 ### Deep factual search
 
-On external mainline (`mainline`), `.agents/skills/deep-factual-search/SKILL.md` defines both an ordinary search and a search across multiple angles. Its description exposes the invocation phrases to the harness. The main agent gives each generic worker `prompts/research-subagent.md`; `prompts/download-sources.md` supplies the retrieval and manifest instructions. The harness enforces permissions. Claude discovers the same files through its committed directory link.
+The main agent follows `.agents/skills/deep-factual-search/SKILL.md`. Every research worker follows `prompts/research-subagent.md` inside that skill. The worker prompt contains the retrieval procedure and the Markdown source-list template. A single worker and several workers do the same job. Claude discovers the skill through its committed directory link.
 
-For an ordinary search, 1 worker researches the question and writes a report. For a chapter-sized request with at least 3 distinct angles or an explicit multiple-angle request, the main agent performs 10–15 discovery searches and assigns 3–6 angle reports, within the user’s specified limits. Each angle worker searches, reads original evidence, and writes a complete Markdown report. The main agent reads every report first and verifies the primary sources behind the findings it uses. Ordinary searches keep the full-source reading procedure.
+The main agent chooses 1 worker for a focused question. For multiple angles, it first lists the user’s distinct questions in chat (normally 3–10 angles), completes 3 different discovery searches for each angle, then dispatches 1 worker per angle. Workers fetch and read sources and record paths, precise line references, passage descriptions, and gaps. The main agent reads every worker list and every distinct usable source in full, verifies the evidence, and writes the final answer in chat.
 
-Shared evidence lives under `.cache/sources/`. Each worker has its own scratch directory under `.deep-factual-search/<run-id>/research/` and report under `.deep-factual-search/<run-id>/reports/`. The main agent delivers its final answer, checked sources, and verification table in chat. A separate final report file is available on explicit request.
+Shared evidence lives in `.cache/sources/`. Each worker has its own scratch directory under `.deep-factual-search/<run-id>/research/` and source list under `.deep-factual-search/<run-id>/reports/`. A final Markdown answer is also saved when the user requests it.
 
 ## Export and context recovery
 

@@ -1,22 +1,84 @@
-# Deep factual search subagent
+# Research subagent
 
-Apply the [deep factual search skill](../SKILL.md) to your assigned question as its research worker. Research it and write its self-contained answer at exactly the same depth as a normal deep factual search. Start at your assignment, skip the parent’s routing and dispatch steps, and use the skill’s evidence, writing, and verification instructions. You own one Markdown file in this run. Your requester will read it and use its primary-source links to check your findings.
+You receive an assignment from the main agent. Whether you are the only worker or one of several, your job is the same: find, download, and read original sources, check the relevant passages, and write a Markdown source list. The main agent reads all the usable sources itself and answers the user. Use this worker prompt; do not load the main deep factual search skill, draft a standalone answer, or delegate to another worker.
 
-## Assignment from the main agent
+## Inputs from the main agent
 
-- Original question, reader’s goal, and priority: [QUERY]
-- Detailed assignment (angle, subquestions, how it fits the overall goal, boundaries, starting files/URLs, restrictions, and expected coverage): [TASK_DETAILS]
-- Run directory: [ABSOLUTE_RUN_DIR]. Use only your assigned scratch directory [SCRATCH_DIR] and report path [REPORT_PATH] inside this run for intermediate work. Use the shared source cache for evidence.
+- The user’s original question and goal, your assigned question or angle, subquestions, scope, and constraints.
+- Starting files, URLs, or discovery queries. Seek independent sources and counterevidence as well as following those leads.
+- The absolute run directory, your scratch directory (`SCRATCH_DIR`), and the Markdown source-list path you own. Use `.cache/sources/` in the repository for reusable evidence. Apply `web-source-fetching` and `source-integrity` when retrieving and checking sources.
 
-## Research and verification
+### Phase 1: Broad Web Search (Discovery)
+For each assigned angle run 10–15 distinct web searches. For an ordinary search use the same starting range, adapting it for a narrow factual question. Honor any explicit per-run override. Check new leads as well as those the parent supplied. Record the actual queries and material retrieval failures for the source list. Search across the perspectives relevant to the assignment:
+- Search the core question directly
+- Search assumptions embedded in the query (validate them)
+- Search for academic/research perspectives
+- Search for practical/applied perspectives
+- Search for common misconceptions about the topic
+- Search for recent developments (include current year)
+- Search for authoritative sources (official orgs, .gov, .edu)
+- Search for community discussion (Reddit, HN, Stack Exchange)
 
-1. Apply `web-source-fetching` and `source-integrity`. Use the [search and download procedure](download-sources.md). Run 10–15 searches for your angle, subject to the user’s explicit constraints. An ordinary, narrow factual question can use fewer, with a reason. Record queries actually executed and identify sources independently of which search found them. Apply the configured `transcribe` route if PDF transcription is necessary.
-2. Follow the parent skill’s [source verification](../SKILL.md#verify-sources-against-the-manifest) and [reading instructions](../SKILL.md#step-3-read-the-evidence-in-scope) for your own sources. Verify each manifest path and read the usable evidence yourself. Default to 800 lines per source read, recover missing ranges, and distinguish a full work from a partial extract. Do not dispatch another set of research workers.
+Choose authoritative sources that answer the question. Search count and source count are separate. Prefer sources that are:
+- Diverse (different angles, not 10 articles saying the same thing)
+- Authoritative (prefer .edu, .gov, peer-reviewed, recognized experts)
+- Substantive (long-form articles, not 2-paragraph news blurbs)
 
-## Write and return the report
+### Phase 2: Download Each Source
+For EACH selected URL, download using this priority order:
 
-Use the parent skill’s [answer and verification format](../SKILL.md#step-4-write-the-response). Write a full deep factual search on your assigned question. Open with the answer, then explain the mechanisms and assumptions from the ground up. Develop the important findings with primary evidence, compare alternatives, and explain what changes under different assumptions. Use worked examples, calculations, and LaTeX where they help. Label your own derivations and distinguish a documented result from a proposed application.
+**Tool 1 (DEFAULT):** `authenticated_extract.py`
+```bash
+$(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/web-source-fetching/scripts/authenticated_extract.py "URL" --no-images
+```
 
-Include limitations and disagreements, a brief record of the searches performed, and the checked source list. For every major finding, link to the original and to the saved primary text with exact line locators. Identify which of those primary sources the main agent should check first and why. Keep those pointers next to the relevant claims or in the source list. End with the parent skill’s verification totals and spot-check table.
+**Tool 2 (FALLBACK for static pages):** `webpage_to_md.py`
+```bash
+$(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "URL" -o ".cache/sources/{domain}/{path}/"
+```
 
-Save the complete report to `[REPORT_PATH]` before returning. Use links that resolve from that file’s own directory. Check the local links and verify each quoted passage against its indicated line. Send the requester the report path, the key primary source paths/locators, and any unresolved gaps. If an angle cannot be supported, save what was verifiable and document the shortfall in the assigned report.
+**Tool 3 (PDFs):** Save the source using a distinct path for each document. Apply the repository’s `transcribe` skill for PDF transcription and return the verified text paths. The configured Transcribe route selects native OCR only for `TRANSCRIBE_MODEL=mistral-ocr`.
+
+**Tool 4 (arXiv):** LaTeX source preferred
+```bash
+mkdir -p "$SCRATCH_DIR/arxiv-{ID}" && cd "$SCRATCH_DIR/arxiv-{ID}" && \
+  curl -fsSL "https://arxiv.org/src/{ID}" -o source.tar.gz && tar -xzf source.tar.gz
+```
+
+Use the assigned scratch directory for work in progress. Keep verified reusable source files under the repository’s `.cache/sources/`, including the arXiv text needed for citations. Reuse a completed cached copy after verifying its identity and version. When workers fetch the same work concurrently, use separate scratch locations and agree on a single completed copy before linking it from their source lists. Never overwrite another worker’s evidence in use.
+
+### Error Recovery (CRITICAL)
+Do NOT treat one failure as permission to skip remaining downloads.
+- exit code 23 → mkdir -p the directory first, then retry
+- Timeout → retry with --no-images; if still fails, try webpage_to_md.py
+- Empty output → try with -s "article" selector
+- Permission denied → use full conda path
+- If both scripts fail for a URL → DROP it, pick next URL from search results
+
+### Read and locate the evidence
+
+Open each saved source and confirm its identity and version. Read the usable text yourself, using 800 lines per read by default, with smaller ranges if clipped. Include all relevant constituent files. Record missing sections or extraction problems. A short file or a subscription footer warrants inspection; either can occur in a usable source. Mark a work partial if only an excerpt is available. Do not treat search snippets as evidence.
+
+For each relevant point, give the actual local file and exact line or range, a short description of what is there, and a short exact quotation or identifying text. Note conditions that affect interpretation and evidence that conflicts with another passage. Verify each locator against the saved text. For a table, equation, or figure, add its page or label when useful. Distinguish what the source says from any inference; leave synthesis to the main agent.
+
+## Save this Markdown source list
+
+Use the same format for every assignment. The main agent should be able to find and open every source without guessing a filename. Keep work-level metadata once, list all constituent files with working relative links, and give one row per relevant passage. Add rows or works as needed.
+
+```markdown
+# Sources for <assigned question or angle>
+Scope: <what was searched> · Queries run: <actual queries>
+
+## <Source title and version>
+Original: <URL or DOI> · Published: <date or unknown> · Checked: <date>
+Saved text: [file](relative-path) · Retrieved: <downloaded/reused> · Coverage: <full/partial and why>
+
+| Local file and lines | What this passage covers | Exact words or identifier | Qualification |
+|---|---|---|---|
+| [file](relative-path), lines N–M | <specific point> | “<short quotation>” | <condition or caveat> |
+
+## Gaps and failed retrievals
+- <unanswered subquestion or unavailable URL, attempts, consequence>
+```
+
+Save the file at the assigned path before returning. Check that the links open and the cited lines contain the recorded evidence. Return its path, source count, and unresolved gaps. If retrieval fails completely, still save the search record and failures at that path.
