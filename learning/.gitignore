@@ -1,68 +1,47 @@
-# Quarto cache and temporary files
-/.quarto/
-**/.quarto/
+# Research data and local source compatibility link (repository root)
+/.cache/
+/.deep-factual-search/
+/.deep-factual-search-marker
+/sources
 
-# Rendered output (regenerated on build)
-_book/
-_site/
+# Existing local archives and scratch work
+/reports/
+/emails/
+/providers/
+/tmp/
 
-# Local HTML preview files (should not be committed)
-**/*_files/
-**/*.html
-!_extensions/**/*.html
+# Quarto, Jupyter and Panel output
+/_book/
+/_site/
+/chapters.yml
+.quarto/
+_freeze/
+.jupyter_cache/
+.ipynb_checkpoints/
+*.quarto_ipynb
+**/*_files/figure-html/
+**/*_files/libs/
+**/static/extensions/panel/
+_pipeline_log.txt
 
-# IDE / Editor
-.obsidian/
-.vscode/
-.idea/
-
-# Environment variables
+# Environment secrets and old browser sessions
 .env
+.env.*
+!.env.example
+!.env.template
+/scripts/.browser-profiles/
+/.kiro/audit-log/
 
-# OS files
-.DS_Store
-Thumbs.db
-
-# Python
+# Installed dependencies and interpreter caches
+.venv/
 __pycache__/
 *.pyc
-.ipynb_checkpoints/
-*/.jupyter_cache/
-.jupyter_cache/
-_freeze/
-chapters.yml
+*.pyo
+node_modules/
 
-# Downloaded sources (large, user-specific)
-sources/*
-!sources/.gitkeep
-
-# Browser profiles for authenticated extraction (contain session cookies)
-scripts/.browser-profiles/
-
-# NOTE: _extensions/ is intentionally NOT ignored.
-# It contains Quarto extensions needed for rendering.
-Probability/probabilitycourse.com/*
-**/*.quarto_ipynb
-
-# Panel build artifact (copied into _book/ by fix-panel-esm.sh at render time)
-**/static/extensions/panel/
-
-# Per-chapter pipeline artifacts (regeneratable; manifests are committed)
-**/_pipeline_log.txt
-.kiro/audit-log/
-**/node_modules/*
-.opencode/node_modules/*
-
-# Deep-factual-search workflow scratch dir (per-run timestamp markers and
-# temporary downloads of PDFs, arXiv tarballs, etc.). Created by the workflow
-# at runtime; never committed.
-.deep-factual-search/
-
-# Iterative rule-hardening scratch
-tmp/
-
-reports/
-emails/
-providers/
-/.cache/
-/sources
+# Local editor and OS files
+/.obsidian/
+/.vscode/
+/.idea/
+.DS_Store
+Thumbs.db
