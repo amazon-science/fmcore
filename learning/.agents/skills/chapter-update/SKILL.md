@@ -34,11 +34,11 @@ The user will provide:
 
 ---
 
-=== MANDATORY RULES RE-READ (Do This FIRST) ===
+=== REQUIRED GUIDANCE ===
 
-**CRITICAL: You MUST read the following rules files from disk before starting any work.** Do NOT assume you already know their contents from system prompt injection or prior context. Rules may have been updated since the chat started. Read each file in full using your file-reading tool.
+Apply the relevant rule text already in context. Load a guide on first use and retrieve missing or changed passages as required by `AGENTS.md`.
 
-**Read ALL of these files now, before proceeding to Phase 1:**
+Use the following guidance for the indicated phases:
 
 | # | File to Read | What It Contains | When It Matters |
 |---|---|---|---|
@@ -52,15 +52,15 @@ The user will provide:
 | 8 | `.agents/skills/exercise-syntax/SKILL.md` | Exercise div syntax | Phase 5 (to avoid breaking existing exercises during edits) |
 | 9 | `.agents/skills/python-environment/SKILL.md` | Conda environment activation | Any terminal commands |
 
-**Per-section re-read and proof-of-work (MANDATORY):** Before editing each section file in Phase 5, you must:
-1. Re-read `.agents/skills/source-integrity/SKILL.md`, `.agents/skills/writing-rules/SKILL.md`, and `.agents/skills/exercise-syntax/SKILL.md` from disk.
+**Per-section application and proof-of-work (MANDATORY):** Before editing each section file in Phase 5, you must:
+1. Apply `source-integrity`, `writing-rules`, and `exercise-syntax` to the proposed change.
 2. Produce a **Rules Application Analysis** in the chat (see `.agents/skills/source-integrity/SKILL.md` for the full protocol). This is not optional. It is your proof that you actually engaged with the rules before editing.
 
 **Shared rules (MUST follow):**
 - **Writing style:** Follow `.agents/skills/writing-rules/SKILL.md`
 - **Visualizations:** Follow `.agents/skills/visualization-rules/SKILL.md`
 - **Quarto format:** Follow `.agents/skills/quarto-conventions/SKILL.md`
-- **Source handling:** Follow `.agents/skills/web-source-fetching/SKILL.md` and `.agents/skills/web-source-fetching/SKILL.md`
+- **Source handling:** Follow `.agents/skills/web-source-fetching/SKILL.md`
 
 ---
 
@@ -114,12 +114,12 @@ Total Word Count: ~[estimate]
 
 1. **Check for existing sources** — for each URL, check if it already exists in `AI-Learning-Gems/.cache/sources/` (see `.agents/skills/web-source-fetching/SKILL.md`). If it exists, skip downloading.
 
-2. **Download new sources** — follow the rules in `.agents/skills/web-source-fetching/SKILL.md` and `.agents/skills/web-source-fetching/SKILL.md` for site-specific strategies.
+2. **Download new sources** — follow the rules in `.agents/skills/web-source-fetching/SKILL.md` for site-specific strategies.
 
 3. **Verify readability of EVERY new source (MANDATORY).** For each source folder:
    - List all files in the folder.
    - Check: does it contain at least one `.md`, `.tex`, or `.txt` file with >500 characters?
-   - If NO: **STOP. Read `.agents/skills/web-source-fetching/SKILL.md` and `.agents/skills/web-source-fetching/SKILL.md` IN FULL** before running any extraction. Follow their decision tree. Do NOT guess the command.
+   - If NO: Apply `web-source-fetching` before running any extraction. Follow its decision tree. Do NOT guess the command.
    - Verify the extraction produced readable content (>500 chars of real text).
    - See `.agents/skills/source-integrity/SKILL.md` (Source Readability Verification) for the full protocol.
 
@@ -339,11 +339,11 @@ Write `UPDATE-PLAN.md` to the chapter folder (alongside `TEXTBOOK-PLAN.md`):
 
 ### For Each Section Being Updated
 
-1. **Re-read rules AND produce proof-of-work (MANDATORY before each section edit):**
-   Before editing, re-read these files from disk using the Read tool:
-   - `.agents/skills/source-integrity/SKILL.md` — Re-read in full. Focus on: Zero World Knowledge, Hard Ban categories, the litmus test.
-   - `.agents/skills/writing-rules/SKILL.md` — Re-read in full. Focus on: AI tell avoidance (banned words, em dash prohibition), given-new contract, emphasis hierarchy, inline citation format.
-   - `.agents/skills/exercise-syntax/SKILL.md` — Re-read to avoid accidentally breaking existing exercise blocks during edits.
+1. **Apply the rules before each section edit:**
+   Use the current rule text and check the proposed edit:
+   - `.agents/skills/source-integrity/SKILL.md` — Focus on: Zero World Knowledge, Hard Ban categories, the litmus test.
+   - `.agents/skills/writing-rules/SKILL.md` — Focus on: AI tell avoidance (banned words, em dash prohibition), given-new contract, emphasis hierarchy, inline citation format.
+   - `.agents/skills/exercise-syntax/SKILL.md` — Check that the edit preserves existing exercise markup and answers.
 
    **Then produce a Rules Application Analysis in the chat.** This is your proof of work. It must contain:
 
@@ -355,7 +355,7 @@ Write `UPDATE-PLAN.md` to the chapter folder (alongside `TEXTBOOK-PLAN.md`):
 
    **(d) Preservation check (update-specific):** "The existing content I am editing around is: [describe]. I will NOT change [what stays]. The edit is surgical: [describe exact StrReplace plan]."
 
-2. **Read the section** (or re-read if you read it in Phase 1)
+2. **Use the current section text**, recovering any missing or changed passages
 3. **Update the section's source header** — add new sources to the collapsible callout table at the top
 4. **Apply changes** using `StrReplace` — one change at a time, preserving surrounding context
 5. **Track word count change** — note how many words were added
@@ -378,8 +378,8 @@ After all edits to a section:
 
 **Goal:** Ensure the updated chapter reads as a unified whole, not as original-content-plus-patches, and that all rules are maintained.
 
-**Re-read rules (MANDATORY before this pass):**
-Read these files from disk one final time:
+**Final rule checks:**
+Use the applicable instructions already in context:
 - `.agents/skills/writing-rules/SKILL.md`
 - `.agents/skills/quarto-conventions/SKILL.md`
 - `.agents/skills/exercise-syntax/SKILL.md`

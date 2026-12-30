@@ -154,8 +154,8 @@ $$ {#eq-label}
 
 1. Show the equation
 2. Explain what each symbol means in plain language
-3. Provide a concrete numerical example
-4. Show a visualization of what the equation represents
+3. Use a worked step from the chapter’s running example when it helps the learner use the equation.
+4. Add a figure when a visual comparison, shape, or relationship answers a reader question that the worked step leaves open.
 
 ---
 

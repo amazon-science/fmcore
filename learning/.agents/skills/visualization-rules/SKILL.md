@@ -25,7 +25,7 @@ Ask the worker to describe what the reader can infer from the figure and return 
 2. **Typst/Fletcher diagrams** — for new concept maps, flowcharts, and structural diagrams. Apply `fletcher-diagram`.
 3. **Python/hvplot (bokeh backend)** — for data visualizations, distributions, function plots, and ANY visual that must be numerically accurate.
 4. **Web downloads** — for images not in .cache/sources/ (search and download during writing).
-5. **generate_image** — ONLY for decorative/conceptual illustrations where numerical accuracy is irrelevant (e.g., a stylized icon, a non-data artistic illustration). See the warning below.
+5. **Generated conceptual illustration** — use only when interpreting it helps answer the learner’s question and the illustration requires no quantitative or technical fidelity. Omit purely decorative art.
 
 > **NEVER use `generate_image` for plots, charts, graphs, reliability diagrams, bar charts, heatmaps, confusion matrices, or ANY visual that needs to display accurate data.**
 >
@@ -36,7 +36,7 @@ Ask the worker to describe what the reader can infer from the figure and return 
 > - **Python code** — generate the plot programmatically with `hvplot` (bokeh backend) or `matplotlib` directly, using real data or carefully constructed synthetic data
 > - **Web download** — find the original published figure online and download it
 >
-> The ONLY acceptable use of `generate_image` is for purely conceptual/artistic illustrations where no data accuracy is needed (e.g., a stylized banner image, an abstract concept illustration).
+> The ONLY acceptable use of `generate_image` is for conceptual illustrations with a specific teaching purpose and no numerical data.
 
 ### Choosing the Right Visualization Approach
 
@@ -48,7 +48,7 @@ Ask the worker to describe what the reader can infer from the figure and return 
 | **Simple concept maps** (flowcharts, relationships) | Generate with Typst/Fletcher |
 | **Mathematical diagrams** (geometric, annotated) | Use Typst/Fletcher for new diagrams |
 | **Complex images NOT in sources** (rare) | **Download from web** |
-| **Decorative/conceptual art** (no data accuracy needed) | `generate_image` (ONLY case where this is acceptable) |
+| **Conceptual illustration with a teaching purpose** (no numerical data) | `generate_image` (ONLY case where this is acceptable) |
 
 ---
 
@@ -58,8 +58,8 @@ Ask the worker to describe what the reader can infer from the figure and return 
 2. **CRITICAL: Always convert from PDF, never just copy the PNG.** arXiv source PNGs are frequently low-resolution thumbnails (e.g., 586x288px) or blank white placeholders. Even when a PNG exists and looks non-empty, it is almost always a low-DPI version of the PDF. The PDF is the authoritative source.
    ```bash
    mkdir -p "{Chapter}/images"
-   pdf_source="AI-Learning-Gems/.cache/sources/arxiv-XXXX/figures/figure.pdf"
-   png_source="AI-Learning-Gems/.cache/sources/arxiv-XXXX/figures/figure.png"
+   pdf_source=".cache/sources/arxiv-XXXX/figures/figure.pdf"
+   png_source=".cache/sources/arxiv-XXXX/figures/figure.png"
    dest="{Chapter}/images/descriptive-name.png"
    if [ -f "$pdf_source" ]; then
      magick -density 400 "$pdf_source" -flatten -trim +repage "$dest"

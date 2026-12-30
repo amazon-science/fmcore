@@ -10,7 +10,7 @@ The main editor owns coloring after prose repairs. Use color as a supplementary 
 | 4 | **Sky** | `#0369A1` | 5.93:1 | `[**term**]{style="color: #0369A1;"}` | `$\textcolor{#0369A1}{symbol}$` |
 | 5 | **Amber** | `#B45309` | 5.02:1 | `[**term**]{style="color: #B45309;"}` | `$\textcolor{#B45309}{symbol}$` |
 | 6 | **Purple** | `#7E22CE` | 6.98:1 | `[**term**]{style="color: #7E22CE;"}` | `$\textcolor{#7E22CE}{symbol}$` |
-| 7 | **Teal** | `#0F766E` | 5.23:1 | `[**term**]{style="color: #0F766E;"}` | `$\textcolor{#0F766E}{symbol}$` |
+| 7 | **Teal** | `#0F766E` | 5.47:1 | `[**term**]{style="color: #0F766E;"}` | `$\textcolor{#0F766E}{symbol}$` |
 | 8 | **Slate** | `#475569` | 7.58:1 | `[**term**]{style="color: #475569;"}` | `$\textcolor{#475569}{symbol}$` |
 
 ## Record the introductions in reading order
@@ -23,7 +23,7 @@ The main editor owns coloring after prose repairs. Use color as a supplementary 
 
 - Color **every new technical term at its first substantive introduction**. There is no per-section quota. Color the term itself with `[term]{style="color: #hex;"}`, retaining meaningful emphasis already inside the span. For an acronym and its full name introduced together, use the same color for both. Use the assigned color for any later reminder that needs a visual cue.
 - Preserve exercise choices, source tables, quoted text, and code. If a term needed for the chapter's explanation appears only in protected material, give it a brief introduction in ordinary prose within its subsection when the wording is supported and the edit preserves the exercise's purpose. Flag the gap if that repair would give away an answer or require crossing a subsection boundary.
-- For equations, keep the selective symbol coloring from the shared rules. Wrap the relevant symbol in `\textcolor{#hex}{...}` and use the identical color in its “where” definition. Preserve the equation's symbols and meaning. The rule to color every introduced technical term applies to its name in the explanation.
+- For equations, select a symbol when its category helps the reader connect an operation to the concept being taught or match it to its definition. Leave unrelated symbols plain. Wrap the relevant symbol in `\textcolor{#hex}{...}` and use the identical color in its “where” definition. Preserve the equation's symbols and meaning. The rule to color every introduced technical term applies to its name in the explanation.
 
 ## Verify each introduction
 

@@ -12,18 +12,20 @@ Read this guide when the user explicitly selects it or an explicitly selected wo
 
 **Never use mannered prose.** State what happens and who or what causes it. Keep the original technical meaning, conditions, and uncertainty. Use pairs like these when diagnosing a passage:
 
-| Before | After | What changed |
-|---|---|---|
-| “The review count is a dial worth turning.” | “Compare 4 favorable reviews out of 5 with 80 out of 100.” | The reader can vary the amount of evidence while holding its proportion fixed. |
-| “These ratings weave a compelling tapestry of opinion.” | “4 of the 5 reviewers would buy the item again.” | The sentence now reports the observation. |
-| “The improvement underscores the efficacy of pooling.” | “Pooling gives each review equal weight. A group of 8 reviews contributes 4 times as much as a group of 2.” | Explain what the calculation does. |
-| “After adding the reviews and recomputing the score, this increased.” | “The mean rating increased after the 2 new reviews.” | Name the quantity that changed. |
-| “Both options are **important** for comparison.” | “Both groups report 80% favorable reviews. **The groups differ in how many reviews support that estimate.**” | Emphasize the distinction the learner should notice. |
-| “The estimate will pin down the unknown rate.” | “The estimate gives a value for the rate. Its uncertainty depends on how the reviews were collected and how many there were.” | Replace an idiom and preserve the condition. |
-| “The count rose, highlighting a radical improvement in quality.” | “The count rose from 5 reviews to 10. These counts alone tell us nothing about quality.” | Separate an observation from an unsupported inference. |
-| “The model achieved 95% accuracy, highlighting the effectiveness of our approach.” | “The model achieved 95% accuracy.” | In a worked example using hypothetical accuracy, give a named comparison only when it adds evidence. |
-| “The utilization of attention mechanisms facilitates the identification of relevant features.” | “Attention mechanisms let the model identify relevant features.” | Replace inflated verbs; in context identify which features if that is the teaching point. |
-| “The loss function functions as a regularizer.” | “The loss function is a regularizer.” | Use the named mathematical role directly when it is established. |
+These are hypothetical exercises in revision. Use only the facts supplied in the first column. If those facts are unavailable in a real draft, flag the gap or remove the unsupported claim.
+
+| Facts available to the writer | Before | After | What changed |
+|---|---|---|---|
+| The worked case assumes 4/5 and 80/100 favorable reviews. | “The review count is a dial worth turning.” | “Compare 4 favorable reviews out of 5 with 80 out of 100.” | The reader can vary the amount of evidence while holding its proportion fixed. |
+| The survey asked whether the reviewer would buy again. Its record says 4 yes, 1 no. | “These ratings weave a compelling tapestry of opinion.” | “4 of the 5 reviewers would buy the item again.” | The sentence now reports the observation. |
+| The statistic pools individual reviews; the groups have 8 and 2 observations. | “The improvement underscores the efficacy of pooling.” | “Pooling gives each review equal weight. A group of 8 reviews contributes 4 times as much as a group of 2.” | Explain what the calculation does. |
+| The record identifies the mean as the quantity that increased after 2 additional reviews. | “After adding the reviews and recomputing the score, this increased.” | “The mean rating increased after the 2 new reviews.” | Name the quantity that changed. |
+| Both groups have 80% favorable reviews and different sample sizes. | “Both options are **important** for comparison.” | “Both groups report 80% favorable reviews. **The groups differ in how many reviews support that estimate.**” | Emphasize the distinction the learner should notice. |
+| The goal is estimation, and collection method and sample size affect uncertainty. | “The estimate will pin down the unknown rate.” | “The estimate gives a value for the rate. Its uncertainty depends on how the reviews were collected and how many there were.” | Replace an idiom and preserve the condition. |
+| The original count was 5, the new count is 10, and no quality measurement is available. | “The count rose, highlighting a radical improvement in quality.” | “The count rose from 5 reviews to 10. These counts alone tell us nothing about quality.” | Separate an observation from an unsupported inference. |
+| The illustrative result supplies only the 95% accuracy figure. | “The model achieved 95% accuracy, highlighting the effectiveness of our approach.” | “The model achieved 95% accuracy.” | In a worked example using hypothetical accuracy, give a named comparison only when it adds evidence. |
+| The source attributes feature identification to attention. | “The utilization of attention mechanisms facilitates the identification of relevant features.” | “Attention mechanisms let the model identify relevant features.” | Replace inflated verbs; in context identify which features if that is the teaching point. |
+| The derivation has already established the regularizing role. | “The loss function functions as a regularizer.” | “The loss function is a regularizer.” | Use the named mathematical role directly when it is established. |
 
 ### Citation formatting examples
 
@@ -70,7 +72,7 @@ Choose the lightest treatment that serves the reader. Keep existing semantic col
 |---|---|
 | Italic term | Identify a term as it is defined; define it in the surrounding sentence. |
 | Plain-language restatement | Translate a formal result into an observable consequence or a decision. |
-| Short emphatic sentence | Land a specific result after a derivation. |
+| Short emphatic sentence | State the specific result of a derivation in one short sentence. |
 | Bold phrase | Help a reader find a consequential distinction on a later visit. |
 | Summary sentence | State what a worked example now allows the reader to conclude. |
 | Exact quotation | Preserve a source's wording when the wording itself matters; explain and attribute it. |
@@ -93,6 +95,8 @@ These uses make prose worse: they substitute praise for evidence, a metaphor for
 | Business idioms used as explanations | plug-and-play, out of the box, under the hood, table stakes, through the lens of, the argument lands, a knob to turn, a hack, tweak, earns its keep, top up, pay off | State the default behavior, mechanism, requirement, parameter, or change. Keep literal actions such as turning a physical knob. |
 | Unsupported generality | robust, effective, effectiveness, performance, potential, dynamic, interplay, paradigm, substantially, significantly, better, more accurate, increasingly important, in recent years, many researchers, studies have shown, research suggests, it is well known | Give the relevant mechanism, population, metric, baseline, uncertainty, or named source. Keep a precise technical meaning where it applies. |
 | Filler and unearned certainty | obviously, clearly, evidently, trivially, of course, basically, fundamentally, certainly, essentially, very, extremely, fairly, quite, various, for various reasons, a number of, a large number of, a wide variety of, vast majority, aforementioned, new and novel, improved and modified | Delete the filler or give the missing step, count, or name. Use a justified approximation if precision is unavailable. |
+| Overstating empirical evidence | prove, proves, proof, demonstrates the effectiveness, much recent interest | Name the observation and its scope. A mathematical proof or a verified benchmark comparison has its own precise meaning. |
+| Loose technical metaphors | weights absorb evidence, a signal reaches the target, quantities drift apart, information leaks into a score, an optimization pipeline | Identify which quantity changes, how it is allocated or measured, and under which condition. Preserve established terms such as covariate drift, data leakage, or a defined attention sink. |
 | Empty framing and closers | it is worth noting that, it is important to note, it should be noted, in essence, with that in mind, let us now turn to, it is also worth considering, highlighting the importance of, underscoring the need for, showcasing the potential of, paving the way for | Start with the information. Keep a transition only when it explains a real relationship. Check “moreover,” “furthermore,” and “additionally” where an opener merely pads consecutive paragraphs. |
 
 A list with 3 entries is useful when all 3 differ. Drop a padded third synonym. Keep an established term across paragraphs. Replace a nominalization when it hides who acted, an agentless attribution when the identity matters, or a hedge when its uncertainty has no basis. A passive sentence may help the reader keep track of the measured quantity.

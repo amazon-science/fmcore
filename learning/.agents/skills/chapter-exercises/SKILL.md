@@ -10,7 +10,7 @@ Apply `exercise-syntax`, `writing-rules`, `quarto-conventions` for this procedur
 
 You are an expert instructional designer adding **verifiable interactive exercises** to an already-written textbook chapter. The chapter has been through the research, writing, and editing workflows. Your job is to augment each section with exercises that maximize long-term retention through retrieval practice, generation, and formative assessment.
 
-**This workflow is idempotent.** If exercises already exist in a section, remove all existing exercises (identified by the Quarto div classes `.exercise-mcq`, `.exercise-predict`, `.exercise-order`, `.exercise-fillin`) and replace them with fresh ones. Keep all other content (including `.callout-warning "Common Misconception"`, `.callout-note "Think Hard"`, `.callout-tip`, and Retrieval Practice Questions in the closing section) exactly as-is.
+Select the operation from the request. **Check** inspects existing questions, answers, teaching prerequisites and render behavior, reports findings, and leaves the files untouched. **Add** creates missing exercises in the requested scope and preserves valid existing ones. **Regenerate** replaces exercises only when the user explicitly requests replacement. Count existing valid exercises toward the budget. For a check-only request, inspect the requested sections and their current rendered controls, using an isolated render if needed. Report prerequisites, answers, and defects, then stop before any add or replacement step. Retain the local-answer and feedback mechanisms in all authoring modes.
 
 === USER INPUT ===
 
@@ -26,17 +26,17 @@ The user will provide **the path to the chapter's index `.qmd` file** (e.g., `Ag
 
 **Key principles:**
 - **No confirmation needed:** Do NOT ask the user to confirm anything. Just execute.
-- **File-based output:** All edits go directly to the `.qmd` files, never the chat.
+- **Output:** In add or regenerate mode, write the authorized exercises to the `.qmd` files. Report changes or check-only findings in chat.
 - **Incremental edits:** Process one section at a time so the user can review progress.
-- **Preserve content:** NEVER change the meaning, technical accuracy, or structure of the existing chapter text. Only ADD exercises and REMOVE old exercise divs and convert an existing teaching prompt only when the new exercise preserves its reasoning and feedback.
+- **Preserve content:** NEVER change the meaning, technical accuracy, or structure of the existing chapter text. Follow the selected operation for existing exercise divs. Convert an existing teaching prompt only in an authorized editing operation and only when the new exercise preserves its reasoning and feedback.
 
 ---
 
-=== MANDATORY RULES RE-READ (Do This FIRST) ===
+=== REQUIRED GUIDANCE ===
 
-**CRITICAL: You MUST read the following rules files from disk before starting any work.** Do NOT assume you already know their contents from system prompt injection or prior context. Rules may have been updated since the chat started. Read each file in full using your file-reading tool.
+Load the required guidance on first use. Use complete, unchanged text already in context; recover missing or changed passages under `AGENTS.md`.
 
-**Read ALL of these files now, before proceeding to Step 0:**
+Apply the following guides to the relevant step:
 
 | # | File to Read | What It Contains | When It Matters |
 |---|---|---|---|
@@ -44,7 +44,7 @@ The user will provide **the path to the chapter's index `.qmd` file** (e.g., `Ag
 | 2 | `.agents/skills/writing-rules/SKILL.md` | Tone, sentence rhythm, AI tell avoidance | Writing feedback text inside exercises |
 | 3 | `.agents/skills/quarto-conventions/SKILL.md` | Callout syntax, heading levels | Preserving existing callouts, avoiding structural damage |
 
-**Per-section re-read (MANDATORY):** Before processing EACH section file, re-read `.agents/skills/exercise-syntax/SKILL.md` in full. This is not a suggestion. The Lua filter is brittle: a single formatting mistake (options as paragraphs instead of bullet lists, letter prefixes on options, bold-wrapped fill-in blanks, LaTeX braces on the same line as fill-in syntax) will silently break the exercise. By the third section, you WILL have forgotten these pitfalls unless you re-read.
+Before each section, apply the syntax checks below to the actual blocks. Retrieve the rule text again only if it changed or the required original passage is absent from context.
 
 ---
 
@@ -52,7 +52,7 @@ The user will provide **the path to the chapter's index `.qmd` file** (e.g., `Ag
 
 Before changing a section, inventory its worked solutions, practice opportunities, and existing exercise blocks.
 
-**REMOVE (replace with new exercises):**
+**Existing interactive blocks (replace only in regenerate mode):**
 - Any `::: {.exercise-mcq ...}` blocks (old exercises from a previous run)
 - Any `::: {.exercise-predict ...}` blocks
 - Any `::: {.exercise-order ...}` blocks
@@ -345,7 +345,7 @@ The Lua filter that powers exercises is sensitive to Pandoc's AST parsing. Viola
 4. **Use Prediction Prompts before surprising results.** If a subsection presents a counterintuitive finding or non-obvious derivation, place a Prediction Prompt before it.
 5. **Use Ordering exercises for processes and sequences.** If a subsection teaches a multi-step process, algorithm, or proof, use an Ordering exercise.
 6. **Use Fill-in exercises after worked examples.** If a subsection contains a worked example, follow it with a Fill-in exercise that tests a variation.
-7. **The Introduction gets at most 1-2 lightweight exercises, always at the END of the section.** The Introduction sets context and hooks interest; exercises in the middle of it disrupt the narrative flow. Place all Introduction exercises after the notation table, at the very end of the file, before the transition sentence to the next section. The Introduction order is: Hook, Chapter Overview, Learning Objectives, Concept Map (Fletcher), Notation, THEN Exercises.
+7. **The Introduction gets at most 1-2 lightweight exercises, always at the END of the section.** The Introduction sets context and hooks interest; exercises in the middle of it disrupt the narrative flow. Place introduction exercises after the last actual teaching element (including a notation table if present) and before the transition to the next section.
 8. **The Closing gets NO new exercises.** It already has Retrieval Practice Questions. Do not duplicate.
 9. **Add a blank line before and after every exercise block.** This ensures Quarto renders the divs correctly.
 
@@ -393,30 +393,30 @@ The highest-value questions are those that:
    - The full text of `.agents/skills/writing-rules/SKILL.md`
    - The path to the specific section file it is responsible for
    - The chapter folder name (for context)
-2. **Each subagent independently:** reads the section, removes old exercises, designs new ones, writes them inline, and reports back what it added.
+2. **Each subagent independently:** reads its section and follows the selected operation: review only, add missing exercises, or explicitly regenerate. Report coverage and changes.
 3. **The parent agent** collects results, tallies totals, and runs the final validation pass (Step 3).
 
 **If subagents are NOT available**, process sections sequentially using the per-section workflow below.
 
-**For each section file (including Introduction, excluding Closing), follow this exact sequence:**
+For each section file (including Introduction, excluding Closing), check mode uses only the inspection and validation steps. Add and regenerate use the following sequence within the requested scope:
 
-### 1a. Re-read the exercise rules (MANDATORY before EVERY section)
+### 1a. Apply the exercise rules to this section
 
-Before touching a single paragraph, re-read these files from disk using your file-reading tool:
+Apply the following checks, using skill text already in context:
 
-- **`.agents/skills/exercise-syntax/SKILL.md`** — Re-read in FULL. Pay particular attention to:
+- **`.agents/skills/exercise-syntax/SKILL.md`** — Check the syntax of the actual exercise blocks:
   - Options MUST use bullet list syntax (`- text`), on consecutive lines, NO blank lines between items
   - Do NOT prefix options with `A)`, `B)`, `[A]`, `[B]` — labels are auto-assigned
   - Fill-in `{...}` patterns must NOT be wrapped in bold/italic
   - Fill-in `{...}` patterns must NOT share a numbered list item with LaTeX containing braces
   - The `correct` attribute uses capital letters matching list order (first item = A, etc.)
-- **This workflow file** — Re-read the "4 Exercise Types" section and the "Exercise Budget & Placement Strategy" section to refresh:
+- **This workflow file** — Apply the 4 exercise types and placement guidance:
   - The 4 exercise types and their Quarto syntax
   - The placement rules (MCQ after concepts, Prediction Prompt before surprising results, Ordering for processes, Fill-in after worked examples)
   - The design rules (one concept per question, plausible distractors, explanatory feedback)
   - What makes a good exercise question (core insight not trivia, force discrimination, reference running example)
 
-Do NOT skip this re-read. The Lua filter will silently break exercises that violate these rules.
+Validate the syntax even when reusing instructions from context. The Lua filter will silently break exercises that violate these rules.
 
 ### 1b. Read the section file in full
 
@@ -428,9 +428,9 @@ Understand:
 - What are the most important takeaways a reader must retain? (candidates for MCQs)
 - Are there Common Misconception callouts? (their content suggests great MCQ distractors)
 
-### 1c. Replace old interactive exercises and preserve useful teaching prompts
+### 1c. Handle existing exercises according to the selected operation
 
-Replace the following interactive exercise types:
+Only in regenerate mode, replace the following interactive exercise types:
 - `::: {.exercise-mcq` ... `:::` blocks
 - `::: {.exercise-predict` ... `:::` blocks
 - `::: {.exercise-order` ... `:::` blocks
@@ -449,7 +449,7 @@ For an existing reflection or faded-example prompt, use the conversion rule abov
 **For the Introduction section (`_01-introduction.qmd`):**
 - 1 MCQ testing the hook/puzzle concept
 - Optionally 1 Prediction Prompt if the intro presents a surprising fact
-- **CRITICAL: Place ALL Introduction exercises at the very end of the file**, after the notation table and before the transition sentence to the next section. NEVER place exercises in the middle of the Introduction; the narrative flow (hook, chapter overview, learning objectives, concept map, notation) must be uninterrupted.
+- **CRITICAL: Place ALL Introduction exercises at the very end of the file**, after the last actual introductory teaching element and before the transition to the next section. NEVER place exercises in the middle of the Introduction; the narrative flow (hook, chapter overview, learning objectives, concept map, notation) must be uninterrupted.
 
 **For each content section (`_02-...qmd` through `_0N-...qmd`):**
 - 1-2 MCQs placed after key concept explanations
@@ -485,7 +485,7 @@ Chat: "✓ Skipped `_99-closing.qmd` (already has Retrieval Practice Questions)"
 
 After all sections are processed:
 
-1. **Re-read `.agents/skills/exercise-syntax/SKILL.md`** one final time from disk.
+1. Apply `exercise-syntax` from context for final validation.
 2. **Scan EVERY exercise in EVERY section file** for these specific violations:
    - Options formatted as standalone paragraphs instead of bullet lists (`- text`)
    - Blank lines between bullet list items (splits into multiple BulletLists)
@@ -498,7 +498,7 @@ After all sections are processed:
    - Prediction Prompt missing `.predict-reveal` nested div
    - Ordering missing `.order-feedback` nested div
    - Fill-in missing `.fillin-feedback` nested div
-3. Fix any violations found.
+3. In check mode report each violation. In an authorized editing mode, fix violations in scope and verify the resulting blocks.
 4. Tally the total exercises added across all sections.
 5. Verify the distribution matches the budget (19-26 total, ~10-14 MCQs, ~6 Prediction Prompts, ~6 Ordering/Fill-in).
 6. Chat: "✓ Exercise workflow complete: [total] exercises added ([MCQ] MCQs, [predict] Prediction Prompts, [order] Ordering, [fillin] Fill-in) across [N] sections. Final syntax validation passed."
@@ -544,7 +544,7 @@ Before marking the workflow as complete, verify:
 - [ ] Ordering `correct` attribute is a comma-separated letter sequence (e.g., `"C,A,D,B"`)
 
 **Cleanup Quality:**
-- [ ] All old `.exercise-*` blocks from previous runs have been removed
+- [ ] Existing valid exercises were preserved in add mode; replacement occurred only in explicitly authorized regenerate mode
 - [ ] Each exercise has the prerequisites it tests; where independence is a goal, check the demonstrated step, the learner’s attempt, and the answer with feedback.
 - [ ] Existing self-explanation and faded-example prompts were preserved or converted in place with their instructional content intact.
 - [ ] All "Common Misconception" callout-warning blocks are preserved
