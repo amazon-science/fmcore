@@ -553,7 +553,7 @@ Check every paragraph: does it mix math-mode and narrative-mode prose? A sentenc
 
 ### 20b. Cognitive Novelty Budget (FIX)
 
-For each paragraph, count concepts that are genuinely new to the reader at that point. If more than 2 new concepts appear in one paragraph, split it and add grounding (a plain-language restatement or a concrete example) between the new concepts.
+Inspect a paragraph introducing 3 or more concepts unfamiliar to this learner. Identify the first step that needs a definition, an example, or a pause. Supply that step and split where the reader changes tasks. When related terms are taught clearly in a single connected calculation, record why the paragraph already works.
 
 ### 20c. Analogy Accuracy (FLAG)
 
@@ -636,7 +636,7 @@ These issues block comprehension. A reader who hits a register collision, an und
 4. **Unlinked citations:** Grep for patterns like `(Name et al., 20` or `(Venue 20` that do NOT contain `](http`. List every match.
 5. **Forward dependencies / top-down readability** (Rule 20e): Symbols, terms, or concepts used before being introduced within the same section. Scan each section top-to-bottom: does any paragraph use a term/symbol that is only defined in a later paragraph? Especially common in the Chapter Overview, where notation-table symbols appear before the notation table. This is a comprehension-blocker: the reader literally cannot understand the paragraph because it references something they have not seen yet.
 6. **Register coherence** (Rule 20a): Paragraphs that mix math-mode and narrative-mode prose. Identify by looking for paragraphs containing both an analogy/metaphor AND a mathematical claim (about gradients, convergence, etc.). Register collisions force the reader to switch cognitive modes mid-paragraph, which research shows degrades comprehension of both the analogy and the math.
-7. **Cognitive novelty overload** (Rule 20b): Paragraphs introducing 3+ genuinely new concepts. Working memory research (Cowan 2001) shows 3-4 items for complex material; exceeding this means the reader loses earlier concepts as new ones arrive. Split and add grounding between new concepts.
+7. **Cognitive novelty overload** (Rule 20b): Inspect 3 or more new concepts for a missing prerequisite or competing questions; fix the actual comprehension problem and test the sequence.
 8. **Analogy accuracy** (Rule 20c, FLAG): For each analogy, trace it forward: does any later content in the chapter contradict the mental model the analogy creates? An inaccurate analogy is worse than no analogy because the reader must *un-learn* the false model before learning the correct one (Representational Change Theory). Report as a PEDAGOGY FLAG; do not rewrite (the pedagogy fixer subagent handles rewrites with source material).
 9. **Premature abstraction** (Rule 20d, FLAG): If a paragraph makes a claim about a mechanism (e.g., "the gradient is zero") that has not yet been shown to the reader (the equation, function, or algorithm has not appeared in any prior paragraph), report it as a PEDAGOGY FLAG. This creates a forward dependency across sections that the subagent cannot fix alone.
 
@@ -966,7 +966,7 @@ Before marking the editing pass as complete, verify:
 
 **Pedagogical Coherence (Rule 20 + Step 2.6):**
 - [ ] No paragraph mixes math-mode and narrative-mode prose (register coherence)
-- [ ] No paragraph introduces 3+ genuinely new concepts (cognitive novelty budget)
+- [ ] Paragraphs introducing 3+ unfamiliar concepts have a clear prerequisite order and a worked step the reader can follow (Rule 20b)
 - [ ] All analogies accurately represent the mechanism they illustrate, or flag their limitations explicitly
 - [ ] No paragraph asserts properties of a mechanism the reader has not yet been shown (no premature abstraction)
 - [ ] All PEDAGOGY FLAGs from section subagents were addressed by the pedagogy fixer (or reported as unresolvable)
