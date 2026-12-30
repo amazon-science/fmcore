@@ -113,7 +113,6 @@ cp .env.example .env
 ```
 
 - `MISTRAL_API_KEY`: `.agents/skills/transcribe/scripts/mistral_ocr.py`, `.agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py`
-- `OPENAI_API_KEY`: Chat with Book feature
 - `OPENROUTER_API_KEY`: `.agents/skills/quarto-website/scripts/chat_server.py`
 - `TRANSCRIBE_MODEL=mistral-ocr` selects native OCR with `MISTRAL_API_KEY`. Other model values use `TRANSCRIBE_BASE_URL` and `TRANSCRIBE_API_KEY`. Both modes use `TRANSCRIBE_VERIFICATION_MODEL` and `TRANSCRIBE_FIXING_MODEL` for worker selection. Verify with `transcribe_notes.py --check-config`; never read `.env` directly.
 
