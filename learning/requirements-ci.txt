@@ -1,6 +1,5 @@
-# Requirements for CI rendering (GitHub Actions).
-# Only packages imported by .qmd code cells.
-# The full requirements.txt is for local development workflows.
+# Shared Python dependencies for Quarto rendering, Jupyter and pre-render hooks.
+# GitHub Pages installs this file; local requirements.txt includes it.
 
 # Scientific computing
 numpy==2.2.6

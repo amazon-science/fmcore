@@ -6,11 +6,19 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
-CONDA_BASE="$(conda info --base 2>/dev/null || echo "$HOME/miniconda3")"
-PANEL_ESM="$CONDA_BASE/envs/ai-learning-gems/lib/python3.13/site-packages/panel/dist/bundled/reactiveesm/es-module-shims@^1.10.0/dist/es-module-shims.min.js"
-
-if [ ! -f "$PANEL_ESM" ]; then
-    echo "Panel es-module-shims not found at $PANEL_ESM, skipping"
+# Use the Python running Quarto, including setup-python on the Pages runner.
+PANEL_DIST="$("${QUARTO_PYTHON:-python3}" -c '
+from importlib.util import find_spec
+from pathlib import Path
+spec = find_spec("panel")
+print(Path(spec.origin).parent / "dist" if spec else "")')"
+shopt -s nullglob
+shims=()
+if [[ -n "$PANEL_DIST" ]]; then
+    shims=("$PANEL_DIST"/bundled/reactiveesm/es-module-shims@*/dist/es-module-shims.min.js)
+fi
+if [[ ${#shims[@]} -eq 0 ]]; then
+    echo "Panel es-module-shims not installed in the render environment, skipping"
     exit 0
 fi
 
@@ -18,16 +26,18 @@ COPIED=0
 while IFS= read -r -d '' html; do
   grep -q 'es-module-shims' "$html" || continue
     HTML_DIR="$(dirname "$html")"
-    TARGET="$HTML_DIR/static/extensions/panel/bundled/reactiveesm/es-module-shims@^1.10.0/dist"
-    if [ ! -f "$TARGET/es-module-shims.min.js" ]; then
-        mkdir -p "$TARGET"
-        cp "$PANEL_ESM" "$TARGET/"
-        COPIED=$((COPIED + 1))
-    fi
+    for shim in "${shims[@]}"; do
+        target="$HTML_DIR/static/extensions/panel/${shim#"$PANEL_DIST/"}"
+        if [[ ! -f "$target" ]]; then
+            mkdir -p "$(dirname "$target")"
+            cp "$shim" "$target"
+            COPIED=$((COPIED + 1))
+        fi
+    done
 done < <(find "$REPO_ROOT/_book" -name '*.html' -type f -print0)
 
 if [ "$COPIED" -gt 0 ]; then
-    echo "Copied es-module-shims.min.js to $COPIED chapter(s)"
+    echo "Copied $COPIED Panel asset(s)"
 else
     echo "es-module-shims.min.js already present in all chapters (or no chapters use Panel)"
 fi
