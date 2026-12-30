@@ -10,7 +10,9 @@ For an MCQ or prediction remove `correct=`, answer labels and feedback/reveal bl
 
 Assume the reader has never seen this chapter, its sources, or your conversation. Choose one observable task: compute one quantity, explain one dependency, interpret one feature of a figure, or apply one taught method to a variation. Split independent tasks into separate checkpoints. Choose a question whose answer would affect a real drafting decision. Only list prerequisites the actual learner is assumed to know. If a chapter-specific definition is needed, send the preceding learner-visible passage that introduced it.
 
-Send the worker the instructions under **Reader assignment** and a filled-in brief in this form. Locators below are labels for text supplied directly in the message. They are not invitations to open a file.
+For a checkpoint meant to test independent reasoning, check that the visible packet teaches the needed steps and leaves the new decision or calculation for the reader. If an earlier paragraph already answers the same question, vary a supplied input or the learner's decision. Keep the prerequisite passage. If the checkpoint is an existing learner-facing exercise, record a premature reveal as a finding instead of changing the packet.
+
+Send the worker the instructions under **Reader assignment** and a filled-in brief in this form. Include the labeled learner material in the brief or give the exact path to a saved packet containing only that material. Supply any named learner-visible figures at a readable size. The P and F labels refer to the supplied packet.
 
 ```text
 Checkpoint: <section / reader task ID>
