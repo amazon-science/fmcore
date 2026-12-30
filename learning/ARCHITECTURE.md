@@ -79,7 +79,7 @@ The default output is a merged `.qmd`. Existing chapter/index organization is pr
 
 ## Diagram policy
 
-New textbook diagrams use Typst/Fletcher. Existing D2 diagrams, source blocks, and render filters remain unchanged during unrelated edits. The old D2 template is retained only as a maintenance reference. Python data plots and copied source figures keep their existing roles. This default is settled by the user's explicit instruction; it is not an outstanding renderer decision.
+New textbook diagrams use Typst/Fletcher. Agents can select `fletcher-diagram` automatically to create or revise 1 diagram per invocation. The skill uses the Typst CLI and Fletcher 0.6.0. It delivers editable `.typ` and SVG by default, with PDF and PNG available on request. Its syntax guide and grouped operator example come from the preserved local branch. Existing D2 diagrams, source blocks, and render filters remain unchanged during unrelated edits. The old D2 template is retained only as a maintenance reference. Python data plots and copied source figures keep their existing roles. This default is settled by the user's explicit instruction; it is not an outstanding renderer decision.
 
 ## Storage and website
 
@@ -95,7 +95,7 @@ The sync generator, shell wrapper, verification workflow, and old plugin manifes
 
 ## TODOs and validation limits
 
-A parent textbook skill, separate verification skill, executable runner, native workflow adapters, and durable retry/resume system remain proposals. Do not implement them as part of a structural migration. The preserved Fletcher operator example was compiled and visually checked against 0.6.0. Its Python multi-format wrapper remains optional and unimported because the CLI already renders the required formats and the wrapper changes dependency and output defaults.
+A parent textbook skill, separate verification skill, executable runner, native workflow adapters, and durable retry/resume system remain proposals. Do not implement them as part of a structural migration.
 
 Validation checks names, metadata, relative links, dependencies, moved helpers, and existing regression tests. Installed-client discovery and a full textbook run on every required harness are separate checks; do not describe structural validation as an end-to-end harness test.
 

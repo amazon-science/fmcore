@@ -56,7 +56,7 @@ Repeated retrieval wastes bandwidth and context that could hold new information.
 ## Applying shared skills
 
 - Apply `python-environment` before project Python or package commands, and `incremental-file-writes` when changing files. Apply `write-better` when writing or editing textbook prose. Reuse already loaded instructions.
-- Invoke `revisit`, `handoff`, `fletcher-diagram`, and `openai-architecture-diagram` only when the user requests them. Their native invocation fields and Codex metadata preserve this behavior. The user's standing choice authorizes applying the Fletcher guide when a textbook task needs a new diagram; the standalone command remains manual.
+- Invoke `revisit`, `handoff`, and `openai-architecture-diagram` only when the user requests them. Agents can select `fletcher-diagram` whenever a task calls for creating or revising a diagram.
 - Research and textbook skills name their dependencies. Apply those skills before the relevant stage; each dependency has 1 maintained body under `.agents/skills/`.
 - Tool names in migrated procedures describe capabilities. Use the active harness's equivalent file, shell, search, edit, and generic-subagent tools. A named role in a prompt does not require a globally registered custom agent. If required delegation or document isolation is unavailable, explain the limitation before dependent work.
 - Root instructions and the user's later decisions override older procedure examples about rereading, reading limits, opening format, temporary paths, and report files. Do not reopen unchanged text already available in context.
