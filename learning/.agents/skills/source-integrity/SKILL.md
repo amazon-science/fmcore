@@ -118,11 +118,11 @@ These failures occurred in real chapter-writing sessions:
 
 ## Proof-of-Work Protocol
 
-For `chapter-write`, use its Step 0 evidence check and the section’s source callout. Record the passages and claims they support; report material gaps in chat. For `chapter-research` and deep factual search, use the shared search procedure’s reading receipts and self-audit. The detailed chat analyses and tables below apply to the editing and updating stages.
+For `chapter-write`, use its Step 0 evidence check and the section’s source callout. Record the passages and claims they support; report material gaps in chat. For `chapter-research` and deep factual search, use the shared search procedure’s reading receipts and self-audit. For `chapter-edit`, its read-only audit, finding decisions, original-source checks and verified repairs supply the evidence record. The detailed chat analyses and tables below apply to `chapter-update`.
 
 ### Before Each Section: Rules Application Analysis
 
-**Before editing or updating a section**, the agent MUST produce a "Rules Application Analysis" in the chat. This analysis:
+**Before `chapter-update` revises a section**, the agent MUST produce a "Rules Application Analysis" in the chat. This analysis:
 
 1. **Applies the instructions already in context, retrieving missing or changed text as needed:** `.agents/skills/source-integrity/SKILL.md`, `.agents/skills/writing-rules/SKILL.md`, and `.agents/skills/visualization-rules/SKILL.md`. If editing (update workflow), also apply `.agents/skills/exercise-syntax/SKILL.md`.
 2. **Maps at least 3 specific rules from `.agents/skills/writing-rules/SKILL.md`** to concrete decisions for THIS section. Not generic restatements. Specific: "This section explains the ABT framework. The given-new contract means I should introduce the familiar concept (narrative structure) before the new term (ABT). The emphasis hierarchy means I should bold the single most important takeaway, which is [X]."
@@ -133,7 +133,7 @@ For `chapter-write`, use its Step 0 evidence check and the section’s source ca
 
 ### After Each Section: Source Audit Table
 
-**After editing or updating a section**, the agent MUST produce a source audit table in the chat.
+**After `chapter-update` revises a section**, the agent MUST produce a source audit table in the chat.
 
 | Source | File:Lines Read | Read Method | What Was Used | Verified? |
 |---|---|---|---|---|

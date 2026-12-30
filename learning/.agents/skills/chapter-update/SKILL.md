@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 ## Required skills
 
-Apply `web-source-fetching`, `source-integrity`, `writing-rules`, `quarto-conventions`, `visualization-rules`, `semantic-coloring`, `exercise-syntax` for this procedure. Reuse their instructions when already loaded.
+Apply `web-source-fetching`, `source-integrity`, `writing-rules`, `quarto-conventions`, `visualization-rules`, `exercise-syntax` for this procedure. Reuse their instructions when already loaded. For newly taught or moved terms, use the editor’s [semantic coloring procedure](../chapter-edit/coloring.md) on the affected passages after the prose is stable.
 
 You are an expert technical editor performing a **content update** on an existing textbook chapter. Your goal is to incorporate new sources and information into the chapter while preserving its scope, learning objectives, narrative flow, and existing quality.
 
