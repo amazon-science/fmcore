@@ -96,7 +96,7 @@ The section auditor receives a specific passage and check and returns evidence a
 
 ## Deep factual search
 
-The main agent follows `.agents/skills/deep-factual-search/SKILL.md`. Every research worker follows `prompts/research-subagent.md` inside that skill. The worker prompt contains the retrieval procedure and the Markdown source-list template. Each worker has the same responsibility in a focused or multi-angle search.
+The main agent follows `.agents/skills/deep-factual-search/SKILL.md`. Every research worker follows `prompts/research-subagent.md` inside that skill. The worker prompt contains the retrieval procedure and the Markdown source-list template. Each worker has the same responsibility in a focused or multi-angle search. The main agent saves each initial and follow-up brief in the ignored run’s `dispatch/` directory and records the active brief with its worker handle in `workers.md` so delivery can be recovered.
 
 The main agent chooses 1 worker for a focused question. For multiple angles, it first lists the user’s distinct questions in chat (normally 3–10 angles), completes 3 different discovery searches for each angle, then dispatches 1 worker per angle. Workers fetch and read sources and record paths, precise line references, passage descriptions, and gaps. The main agent reads every worker list and every distinct usable source in full, verifies the evidence, and writes the final answer in chat.
 
