@@ -107,6 +107,10 @@ If a Fletcher diagram fails to compile, diagnose the error and report any unreso
 
 ---
 
+## Standalone Matplotlib plots
+
+Create writable `.cache/matplotlib/` and `.cache/tmp/` directories in the working checkout. Set `MPLCONFIGDIR` and `TMPDIR` to their absolute paths for each plot and verification command, before importing Matplotlib. If Matplotlib reports a fallback cache, fix the directory settings and rerun the affected check.
+
 ## Plots (hvplot with Bokeh Backend)
 
 > **CRITICAL: hvplot + bokeh + Quarto requires a TWO-CELL pattern.**
