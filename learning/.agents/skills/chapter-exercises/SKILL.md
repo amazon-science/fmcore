@@ -274,7 +274,7 @@ Arrange these steps of [process/proof/algorithm] in the correct order:
 
 ### Design Rules
 
-1. **1-2 blanks per exercise, no more.** Each blank tests one logical step.
+1. **Use exactly 1 blank per exercise.** The rendered control grades one dropdown. Use a separate exercise for another missing step.
 2. **3-4 options per blank.** Include the correct step and plausible alternatives reflecting common errors.
 3. **Place AFTER a complete worked example.** The reader has just seen the concept applied fully; now they must complete a variation.
 4. **The blanked step should be the conceptually important step** (where the key insight is applied), not a routine algebraic manipulation.
@@ -539,7 +539,7 @@ Before marking the workflow as complete, verify:
 - [ ] Options use Quarto bullet list syntax (`- text`), NOT HTML, NOT standalone paragraphs, NOT lettered paragraphs
 - [ ] Options are on consecutive lines with NO blank lines between them
 - [ ] Options do NOT have letter prefixes (`A)`, `B)`, `A.`, `B.`) — labels are auto-assigned
-- [ ] Fill-in blanks use `{LETTER|A: text|B: text|C: text}` syntax with NO bold/italic wrapping
+- [ ] Each fill-in exercise has exactly 1 blank using `{LETTER|A: text|B: text|C: text}` without bold or italics
 - [ ] Fill-in blanks do NOT share a numbered list item with LaTeX that contains braces (e.g., `$x^{10}$`)
 - [ ] Ordering `correct` attribute is a comma-separated letter sequence (e.g., `"C,A,D,B"`)
 

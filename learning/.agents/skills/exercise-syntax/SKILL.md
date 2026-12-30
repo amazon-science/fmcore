@@ -14,7 +14,7 @@ The extension uses a Lua filter that walks the Pandoc AST. Pandoc parses the mar
 
 ## General Rules (All Exercise Types)
 
-1. **Blank lines before and after every exercise block.** The outer `::: {.exercise-*}` and closing `:::` must have blank lines above and below them.
+1. **Separate the outer exercise fences from adjacent content with a blank line.** A closing fence at the end of the file needs only one final newline.
 
 2. **Options MUST use bullet list syntax** (`- Option text`), on consecutive lines with NO blank lines between items. Pandoc parses `- item` as a BulletList node; the Lua filter searches for BulletList. If you use standalone paragraphs, numbered paragraphs, or lettered paragraphs (like `A. text` with blank lines), Pandoc will parse them as separate Para nodes and the filter will not find the options.
 
@@ -153,7 +153,7 @@ Stem describing what to complete:
 :::
 ```
 
-The fill-in blank syntax is `{CORRECT_LETTER|A: text|B: text|C: text}` inline within a numbered list item. The first element before the first `|` is the correct answer letter.
+Use exactly 1 blank per fill-in exercise. Put `{CORRECT_LETTER|A: text|B: text|C: text}` inline within a numbered list item. The first element before the first `|` is the correct answer letter. The control grades one dropdown, so use separate exercises for multiple blanks.
 
 Required nested div: `.fillin-feedback` (exactly one).
 
