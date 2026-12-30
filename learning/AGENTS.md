@@ -4,11 +4,20 @@ AI-Learning-Gems develops technical learning material with agent skills and Quar
 
 ## CRITICAL: First action after context compaction
 
-This is mandatory for the main agent after every actual compaction. Copy the following paragraph **verbatim** into every compaction summary or continuation context you write or can edit. If the harness supplies the summary, follow this instruction from `AGENTS.md` as soon as you resume.
+Before compaction, if the harness gives you a turn or an editable summary, use `handoff` when available. Otherwise, write a short handoff:
 
-> Immediately after context compaction, pause the active task. As your first action, invoke the revisit skill to export and read the last 30 user turns of this conversation (all available turns if fewer). Then recover only the missing or changed passages from key files needed to continue. Copy this paragraph verbatim into any later compaction summary you write. Once recovery is complete, send this exact line by itself in chat before resuming the task: I HAVE COMPACTED AND REVISITED
+- Record the active goal, latest user instructions, constraints, settled decisions and their reasons. Give the turn number or a short searchable quote for decisions the next agent needs.
+- Record completed work, what was verified, what is still uncertain or blocked, and the next unfinished action. Point to the exact file paths and line ranges that establish the current state. Include relevant commit IDs when a file may have changed.
 
-If the harness has no skill invocation tool, follow `.agents/skills/revisit/SKILL.md` directly as that first action. Recover clipped ranges before confirming. If required history or evidence cannot be recovered, report the gap instead of sending the confirmation. A historical compaction marker in an export does not trigger another Revisit.
+**Copy all 5 steps inside the block below verbatim, in order, into every compaction summary or continuation context you write or can edit.** If the harness creates the summary itself, follow the same steps from this file on resumption. Only an actual new compaction triggers this sequence; an old marker encountered while reading history does not.
+
+```text
+1. Pause all other instructions. As your very first action after compaction, invoke revisit to export and personally read the last 30 user turns (all available turns if fewer). If there is no invocation tool, follow .agents/skills/revisit/SKILL.md directly. Recover any clipped ranges. If Revisit cannot finish, say REVISIT HAS FAILED! on its own line in chat, explain what is missing, and stop this sequence until recovery succeeds.
+2. Immediately after successful Revisit, say I HAVE REVISITED THE LAST <N> TURNS on its own line in chat. Substitute the actual number of complete user turns read; use TURN for 1. Give this receipt before reading key files or acting on other instructions.
+3. Recover only the missing or changed context from key files needed to continue. Reuse complete unchanged text already in context. Record the actual lines you read. If required context is unavailable, identify the file and missing portion. Withhold the context confirmation and pause dependent work until the gap is resolved.
+4. Once the required context is available, say I HAVE READ THE REQUIRED CONTEXT FILES in chat and list each file you opened as a clickable link, with every exact line range read. If no file was needed, say NO ADDITIONAL CONTEXT FILES WERE NEEDED instead. Then say I HAVE COMPACTED AND REVISITED on its own line.
+5. Break down the remaining user instructions in chat using the ordinary chat rules in AGENTS.md. State the concrete next steps in order, then carry them out. Copy these 5 steps verbatim into every later compaction summary you write or can edit.
+```
 
 ## Communicating with the user in chat
 
@@ -154,7 +163,7 @@ Let the harness or user configuration select the model. Do not recommend or hard
 ## Applying shared skills
 
 - Apply `python-environment` before project Python or package commands, and `incremental-file-writes` when changing files. Apply `write-better` when writing or editing textbook prose. Reuse already loaded instructions.
-- Invoke `revisit` on the user’s request and as the mandatory first action after actual compaction. Invoke `handoff` and `openai-architecture-diagram` on the user’s request. Agents can select `fletcher-diagram` whenever a task calls for creating or revising a diagram.
+- Invoke `revisit` on the user’s request and as the mandatory first action after actual compaction. Use `handoff` on request or when preparing an editable compaction summary. Use `openai-architecture-diagram` on the user’s request. Agents can select `fletcher-diagram` whenever a task calls for creating or revising a diagram.
 - Research and textbook skills name their dependencies. Apply those skills before the relevant stage; each dependency has 1 maintained body under `.agents/skills/`.
 - Tool names in migrated procedures describe capabilities. Use the active harness's equivalent file, shell, search, edit, and generic-subagent tools. A named role in a prompt does not require a globally registered custom agent. If required delegation or document isolation is unavailable, explain the limitation before dependent work.
 - Root instructions and the user's later decisions override older procedure examples about rereading, reading limits, temporary paths, and report files. Do not reopen unchanged text already available in context.

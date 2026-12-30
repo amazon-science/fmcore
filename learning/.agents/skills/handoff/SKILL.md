@@ -1,10 +1,13 @@
 ---
 name: handoff
-description: Author a comprehensive, self-contained handoff document that lets a fresh agent (or subagent) fully reconstruct the current agent's context, reasoning, and decision history. Use when the user asks to "hand off", "create a handoff", "write handoff instructions", pass work to a new agent/subagent, summarize a session for a successor, or continue long work in a new chat. Produces a detailed (~6-page) handoff that points the successor at every file it must read IN FULL and at the exact parts of the prior conversation it must understand.
-disable-model-invocation: true
+description: Author a comprehensive, self-contained handoff document that lets a fresh agent (or subagent) fully reconstruct the current agent's context, reasoning, and decision history. Use when preparing an editable compaction summary, or when the user asks to "hand off", "create a handoff", "write handoff instructions", pass work to a new agent/subagent, summarize a session for a successor, or continue long work in a new chat. For compaction, use the short AGENTS.md format. A separately requested handoff points the successor at every file it must read IN FULL and at the exact parts of the prior conversation it must understand.
 ---
 
 # Agent Handoff
+
+## When preparing a compaction summary
+
+If the harness lets you prepare or edit the continuation context, write the short handoff described in the critical compaction section of root `AGENTS.md` into that context. Include the actual paths, line ranges, and next unfinished action. Copy its entire numbered recovery block verbatim. For a separately requested handoff, follow the full structure below.
 
 ## Purpose
 
@@ -165,4 +168,4 @@ Before delivering, confirm:
 
 Use the successor's native file-reading tool when available. When it has no Read tool, provide sequential shell reads that cover every required byte without clipped output. Use the project’s 800-line default for full reads.
 
-Do not require rereading unchanged text already available in the successor's context. Recover only the passages needed after compaction. When a full file is required, account for every line. If preparing a handoff for compaction, copy the recovery paragraph from root `AGENTS.md` verbatim into the handoff.
+Do not require rereading unchanged text already available in the successor's context. Recover only the passages needed after compaction. When a full file is required, account for every line. If preparing a handoff for compaction, copy the full numbered recovery block from root `AGENTS.md` verbatim into the continuation context.

@@ -4,4 +4,4 @@ interface:
   default_prompt: Use $handoff to write a complete handoff with files to read, settled
     decisions, and next steps.
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true
