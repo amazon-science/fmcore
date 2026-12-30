@@ -347,7 +347,7 @@ The Lua filter that powers exercises is sensitive to Pandoc's AST parsing. Viola
 6. **Use Fill-in exercises after worked examples.** If a subsection contains a worked example, follow it with a Fill-in exercise that tests a variation.
 7. **The Introduction gets at most 1-2 lightweight exercises, always at the END of the section.** The Introduction sets context and hooks interest; exercises in the middle of it disrupt the narrative flow. Place introduction exercises after the last actual teaching element (including a notation table if present) and before the transition to the next section.
 8. **The Closing gets NO new exercises.** It already has Retrieval Practice Questions. Do not duplicate.
-9. **Add a blank line before and after every exercise block.** This ensures Quarto renders the divs correctly.
+9. **Separate exercise blocks from adjacent content with a blank line.** If an exercise ends the file, finish its closing fence with one newline.
 
 ## What Makes a GOOD Exercise Question
 
@@ -462,7 +462,7 @@ For an existing reflection or faded-example prompt, use the conversion rule abov
 Insert exercises at the appropriate positions within the section's existing content. Use `StrReplace` to insert exercises AFTER specific paragraphs or before specific results.
 
 **Placement heuristic:**
-- Find the paragraph that explains the key concept → insert MCQ after it (with a blank line before and after the exercise block)
+- Find the paragraph that explains the key concept → insert MCQ after it (with a blank line between the exercise block and adjacent content)
 - Find the paragraph before a surprising result → insert Prediction Prompt before the result paragraph
 - Find the end of a process/algorithm description → insert Ordering exercise after it
 - Find the end of a worked example → insert Fill-in exercise after it
@@ -492,7 +492,7 @@ After all sections are processed:
    - Letter prefixes on options (`A)`, `B)`, `[A]`, `[B]`)
    - Fill-in `{...}` wrapped in bold or italic
    - Fill-in `{...}` on the same numbered line as LaTeX with braces (`$x^{10}$`, `$\hat{\lambda}$`)
-   - Missing blank lines before/after exercise `:::` blocks
+   - Missing blank lines between exercise `:::` blocks and adjacent content
    - Missing or malformed `correct` attribute
    - MCQ missing `.feedback-correct` or `.feedback-incorrect` nested divs
    - Prediction Prompt missing `.predict-reveal` nested div
@@ -534,7 +534,7 @@ Before marking the workflow as complete, verify:
 
 **Formatting Quality:**
 - [ ] All exercises use the correct Quarto div syntax (`::: {.exercise-TYPE ...}` ... `:::`)
-- [ ] All exercises have a blank line before and after the outer `:::` delimiters
+- [ ] Outer exercise `:::` delimiters are separated from adjacent content by a blank line, and the file ends with one newline
 - [ ] The `correct` attribute uses capital letters matching list order (A, B, C, D)
 - [ ] Options use Quarto bullet list syntax (`- text`), NOT HTML, NOT standalone paragraphs, NOT lettered paragraphs
 - [ ] Options are on consecutive lines with NO blank lines between them
