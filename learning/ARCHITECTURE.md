@@ -67,7 +67,7 @@ A globally registered named worker is unnecessary for these procedures. Use an a
 
 On external mainline (`mainline`), edit `.agents/skills/deep-factual-search/SKILL.md` for the main agent’s procedure and `prompts/research-subagent.md` inside that skill for the download worker. The harness can select the skill from its description, or the user can invoke it explicitly. The main agent delegates retrieval and reads the local sources. The active harness enforces its own permissions. Claude discovers the same files through the committed skill directory link.
 
-Keep reusable downloads in `.cache/sources/` and each search’s scratch files in `.deep-factual-search/<run-id>/research/`. The generator and per-harness worker definitions belong to the earlier local setup. Evidence-checking and answer-format choices are still under review.
+Keep reusable downloads in `.cache/sources/` and each search’s scratch files in `.deep-factual-search/<run-id>/research/`. The generator and per-harness worker definitions belong to the earlier local setup. The main agent verifies each distinct source against the worker’s returned paths, reads usable sources in full, and puts its checked source list and verification seeds after the substantive answer. User-requested Markdown reports belong in the run directory unless the user specifies another location.
 
 ## Export and context recovery
 

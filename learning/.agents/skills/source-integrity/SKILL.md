@@ -76,9 +76,9 @@ Before writing any claim, ask: **"Am I making a specific claim that could be wro
 
 **Downloaded is not the same as readable.** A PDF in the source folder is useless if it has never been extracted to text.
 
-For each source folder, verify:
+For deep factual search, check the actual files in the worker’s manifest. Inspect short or flagged text and record which source is complete, partial, or unavailable. For textbook source folders, use the following extraction checks:
 1. Does it contain at least one `.md`, `.tex`, or `.txt` file with >500 characters?
-2. If NO: **STOP. Read `.agents/skills/web-source-fetching/SKILL.md` and `.agents/skills/web-source-fetching/SKILL.md` IN FULL before running any extraction command.** Do NOT guess. The rules files contain a decision tree and tool comparison table. What you "remember" may be wrong.
+2. If readable text is missing, apply `web-source-fetching`. Use the complete instructions already in context; retrieve the guide when required text is missing. Follow its extraction procedure.
 3. Execute the extraction the rules specify.
 4. Verify the output has >500 characters of real content.
 
@@ -118,13 +118,13 @@ These failures occurred in real chapter-writing sessions:
 
 ## Proof-of-Work Protocol
 
-**This protocol is mandatory before and after processing each section.** It exists because re-read instructions alone are insufficient. Agents claim to re-read but do not internalize. Producing a written analysis forces actual engagement with the rules.
+**This protocol applies before and after writing or editing a textbook section.** Deep factual search uses the reading receipts and self-audit in its own skill. It exists because re-read instructions alone are insufficient. Agents claim to re-read but do not internalize. Producing a written analysis forces actual engagement with the rules.
 
 ### Before Each Section: Rules Application Analysis
 
 **Before writing or editing a section**, the agent MUST produce a "Rules Application Analysis" in the chat. This analysis:
 
-1. **Re-reads from disk** (not from context): `.agents/skills/source-integrity/SKILL.md`, `.agents/skills/write-better/SKILL.md`, and `.agents/skills/visualization-standards/SKILL.md`. If editing (update workflow), also re-read `.agents/skills/exercise-syntax/SKILL.md`.
+1. **Applies the instructions already in context, retrieving missing or changed text as needed:** `.agents/skills/source-integrity/SKILL.md`, `.agents/skills/write-better/SKILL.md`, and `.agents/skills/visualization-standards/SKILL.md`. If editing (update workflow), also apply `.agents/skills/exercise-syntax/SKILL.md`.
 2. **Maps at least 3 specific rules from `.agents/skills/write-better/SKILL.md`** to concrete decisions for THIS section. Not generic restatements. Specific: "This section explains the ABT framework. The given-new contract means I should introduce the familiar concept (narrative structure) before the new term (ABT). The emphasis hierarchy means I should bold the single most important takeaway, which is [X]."
 3. **Maps at least 2 specific rules from `.agents/skills/source-integrity/SKILL.md`** to THIS section's sources. Specific: "This section cites Olson's ABT framework. This is a named framework (Hard Ban category), so I must read the downloaded source at `.cache/sources/scienceneedsstory.com/.../content.md` and verify the structure before writing. I must NOT describe ABT from training data."
 4. **Lists every source** that will contribute to this section, with the file paths and line numbers the agent will read.

@@ -45,71 +45,11 @@ You are a rigorous research assistant. When the user invokes this workflow, you 
 
 ---
 
-## Architecture Overview
+## Research plan
 
-```
-┌─────────────────────────────────────────────────────────────────────────┐
-│ YOU (Main Agent) — The Reader & Writer                                  │
-│                                                                         │
-│ TOOLS AVAILABLE: Read, Shell, Write                                     │
-│ DO NOT USE: WebFetch, WebSearch (subagent handles these)           │
-│                                                                         │
-│ 1. Receive user query                                                   │
-│ 2. Spawn Research & Download Subagent ─────────────────────┐            │
-│ 3. WAIT for manifest                                       │            │
-│                                                            ▼            │
-│                              ┌───────────────────────────────────────┐  │
-│                              │ RESEARCH & DOWNLOAD SUBAGENT          │  │
-│                              │                                       │  │
-│                              │ • Runs 15-20 WebSearch calls          │  │
-│                              │ • Selects 10-15 key URLs              │  │
-│                              │ • Downloads each via                  │  │
-│                              │   authenticated_extract.py (default)  │  │
-│                              │   webpage_to_md.py (fallback)         │  │
-│                              │ • Verifies downloads (>500 chars)     │  │
-│                              │ • Returns MANIFEST ONLY               │  │
-│                              │   (paths + metadata, NO content)      │  │
-│                              └──────────────────┬────────────────────┘  │
-│                                                 │                       │
-│ 4. Receive manifest (paths + metadata) ◄────────┘                      │
-│ 5. Run Phase B.5 verification (find command)                            │
-│ 6. READ each file via Read tool — extract quotes with file:line         │
-│ 7. Write response citing ONLY from files you Read                       │
-│                                                                         │
-│ CONSTRAINTS:                                                            │
-│ • You NEVER see search summaries (subagent discards them)               │
-│ • Do not fetch the URLs listed in the manifest yourself                             │
-│ • Every citation must include file path + line number                   │
-│ • Do not use WebFetch in the main agent                                  │
-│ • Do not use WebSearch in the main agent                                 │
-└─────────────────────────────────────────────────────────────────────────┘
-```
+The main agent reads and writes; the download worker searches and retrieves. The worker returns local paths and metadata only. These are workflow instructions. The harness enforces permissions.
 
-**Why this procedure separates the roles:** The downloader returns source paths and metadata. The main agent must read those local files before citing them and must not fetch sources itself. These are workflow instructions; this Markdown does not disable tools or enforce a sandbox.
-
-**Research source reads:** Start at `limit: 800`. Continue from the first unread line. If a tool rejects or clips a read, use smaller ranges to recover the missing text. Read every usable source in full, reusing complete unchanged text already in context.
-
----
-
-## Step 0: Proof of Reading (MANDATORY — before doing ANYTHING else)
-
-**After reading this workflow, output the following to chat BEFORE spawning the subagent. This proves you read and internalized the instructions. If you skip this step, you will drift from the rules within 3 minutes.**
-
-Output EXACTLY 5 paragraphs:
-
-**¶1 — Research plan for THIS query:** State what assumptions you will validate, what angles the subagent will search, and which categories of sources you should search (academic, practical, community sources) to find the information you need. Reference the specific user query. DO NOT rely on your world knowedge on this topic; the subagent should start from first principles and search broadly based on the user's query and across multiple angles (which you should provide it).
-
-**¶2 — Critical rules for THIS query:** Identify which rules from this workflow are most at risk of being violated for THIS specific topic. For example: if the topic is health-related, flag that you must check source dates. If the topic is personal/emotional, flag that you must still cite specific research, not offer generic advice from training data.
-
-**¶3 — Code of honor (your commitment):** A 3-paragraph Code Of Honor containing ALL FOUR of these commitments, adapted for how they apply to the current user instructions:
-- You will read EVERY file the subagent downloads (not 60%, not 80% — every single one, with a default read limit of 800 lines)
-- You will produce a reading receipt for every file, and the Budget Reconciliation MUST show 100%
-- You will write 3+ sentences of original analysis before each citation (analyst, not court reporter)
-- You will NOT write any rationalization paragraphs between your last receipt and Step 4. Receipt → Reconciliation → Response. Nothing in between.
-
-**This is not optional.** If you proceed to Step 1 without outputting these 3 paragraphs first, you have already violated the workflow.
-
----
+Identify the questions to answer, assumptions to check, and search angles to assign. Give the worker the original question, any user-specified sources, and the run directory. For a broad investigation, start with 15–20 searches and 10–15 selected sources. For a narrow question, explain briefly if fewer authoritative sources suffice. Add searches when a consequential question remains unanswered.
 
 ## Step 1: Spawn the Research & Download Subagent
 
@@ -135,85 +75,13 @@ Use a native generic worker in the same checkout. Give it the complete [download
 
 ## Step 2: Receive Manifest and Verify
 
-When the subagent returns, you will have a manifest with local file paths.
+Use the worker’s manifest for this run. For each distinct source, check the URL or identifier and each actual local file the worker returned. Record whether it was downloaded or reused, which files represent it, and any failure. A paper with 3 section files counts as 1 source. Two copies of the same work count once; identify materially different versions. The timestamp marker records the run start. A cached source can predate it. Searching directories or counting `content.md` files cannot establish what was retrieved.
 
-### 2A. Acknowledge receipt
+### Pre-scan the files and check download quality
 
-Output to chat:
-> "Research manifest received: [N] sources downloaded to disk, [M] failed. Verifying..."
+Check that each expected path exists, opens, and contains the intended material. Record the line range for each text file so you can account for it after reading. A small file (under 500 bytes), an error or login message near the beginning, or subscription language near the end warrants inspection. A newsletter footer alone does not make a complete article unusable. Inspect flagged material for missing content. Ask the worker to recover or replace failed downloads where the gap matters.
 
-### 2B. Run Unforgeable Filesystem Verification
-
-```bash
-echo "=== RETRIEVAL VERIFICATION ===" && \
-echo "Sources from authenticated_extract.py:" && \
-find .cache/sources/ -name "content.md" -newer "${RUN_DIR}/.research_start" 2>/dev/null | head -20 && \
-echo "---" && \
-echo "Sources from other tools:" && \
-find "${RUN_DIR}/research/" -name "*.md" 2>/dev/null | head -20 && \
-echo "=== TOTAL ===" && \
-(find .cache/sources/ -name "content.md" -newer "${RUN_DIR}/.research_start" 2>/dev/null; find "${RUN_DIR}/research/" -name "*.md" 2>/dev/null) | wc -l
-```
-
-### 2C. Evaluate the count
-
-- If total >= 10: proceed to Step 3.
-- If total < 10: report the shortfall honestly in chat. Proceed with what you have. Do NOT attempt to use `WebFetch` to fill the gap.
-- If total = 0: report failure. Ask the user if they want to retry with different parameters.
-
-Output to chat:
-> "Retrieval verification: [N] source files confirmed on disk. Proceeding to read."
-
-### 2D. Pre-Scan: Reading Budget (MANDATORY before any Read calls)
-
-**Before reading a single file, run `wc -l` on every file in the manifest to know what you're dealing with.**
-
-```bash
-echo "=== READING BUDGET ===" && \
-for f in [LIST EVERY FILE PATH FROM MANIFEST]; do
-  lines=$(wc -l < "$f" 2>/dev/null || echo "MISSING")
-  echo "$lines lines: $f"
-done && \
-echo "=== END BUDGET ==="
-```
-
-**Output the budget to chat:**
-> "Reading budget: 12 files, total [N] lines. All within 800 lines except [list any over 800]."
-
-**Why this is mandatory:** The reading budget creates a numerical commitment. After reading, the receipts must account for every file in the budget. If the budget says 12 files / 4,832 lines and the receipts only show 8 files / 3,100 lines, the discrepancy is visible. The agent cannot silently skip files when the user can count.
-
-### 2E. Garbage Detection (MANDATORY — catch bad downloads)
-
-**Run a quality check on every downloaded file to detect empty files, error pages, and paywall truncation:**
-
-```bash
-echo "=== QUALITY CHECK ===" && \
-for f in [LIST EVERY FILE PATH FROM MANIFEST]; do
-  if [ ! -f "$f" ]; then
-    echo "MISSING: $f"
-  else
-    chars=$(wc -c < "$f")
-    if [ "$chars" -lt 500 ]; then
-      echo "TOO SHORT ($chars chars): $f"
-    elif head -5 "$f" | grep -qi "error\|forbidden\|not found\|enable javascript\|access denied\|404"; then
-      echo "LIKELY GARBAGE: $f"
-    elif tail -5 "$f" | grep -qi "subscribe\|upgrade to paid\|sign up\|paywall"; then
-      echo "LIKELY TRUNCATED: $f"
-    else
-      echo "OK ($chars chars): $f"
-    fi
-  fi
-done && \
-echo "=== END CHECK ==="
-```
-
-**If ANY file shows MISSING, TOO SHORT, LIKELY GARBAGE, or LIKELY TRUNCATED:**
-- Do NOT read it (garbage in = garbage out)
-- Do NOT cite it in the response
-- Note it in the Budget Reconciliation as excluded (with reason)
-- Proceed with remaining good sources
-
----
+Keep partial sources and their missing portions identifiable. Exclude confirmed error pages and unavailable material from evidence. If no usable evidence remains, report the failure. Otherwise proceed with the evidence available and state material gaps.
 
 ## Step 3: Read Every Source File
 
@@ -224,7 +92,7 @@ echo "=== END CHECK ==="
 ### Reading Strategy
 
 - Pass the limit explicitly. If the tool returns every requested line, continue at the next line. In a 1-based reader, a 1,705-line file takes ranges 1–800, 801–1,600, and 1,601–1,705 when all 3 reads fit.
-- For arXiv sources with multiple `.tex` files, read every section file (introduction, methods, experiments, related work, conclusion) except appendix files, following the same range procedure.
+- For arXiv sources with multiple `.tex` files, read every section file (introduction, methods, experiments, related work, conclusion) using the same range procedure. If the evidence covers only part of a paper, name that scope; do not mark the whole paper fully read.
 - Do not stop at a short preview or assume a tool's default returns the whole file. If the complete unchanged text is already in context, use it.
 
 ```text
@@ -246,75 +114,11 @@ Read(path=".cache/sources/big-file.md", limit=443, offset=887)     ← lines 887
 Read(path=".cache/sources/big-file.md", limit=443, offset=1330)    ← lines 1330–1705
 ```
 
-**BANNED rationalizations after hitting the character ceiling:**
-- "Would require N chunked reads" ← Do all N chunks. The number is irrelevant.
-- "I have sufficient material from other sources" ← You committed to reading ALL files. Do the chunks.
-- "The unread papers are supplementary" ← You don't know that until you've read them. Do the chunks.
-- "Too large for single pass" ← That's why chunked reading exists. Do the chunks.
-- Acknowledging the violation and proceeding anyway ← Acknowledging does not excuse. Do the chunks BEFORE writing.
+### Reading receipts and budget reconciliation
 
-### Mandatory Reading Receipt (Proof of Full Reading + Source Catalog)
+Keep a reading receipt for every source. For each constituent file, account for the ranges you actually saw. Never mark a source fully read from its line count, a search hit, a worker summary, or the last line alone. On a read error, recover the missing text where possible. Identify anything still unread. Use complete unchanged text already in context.
 
-**After reading EACH file, immediately output an enriched reading receipt to chat. This receipt serves BOTH as proof-of-reading AND as the source catalog (replacing the old separate Source Processing Log).**
-
-```
-✓ [FULL: path] | [N] lines | [Source Title](URL) (Written: date, Accessed: today) | KEY: [1-sentence summary of what you learned] | last: "[first 40 chars of final line]"
-```
-
-**Example:**
-```
-✓ [FULL: .cache/sources/leroy-2009-attention-residue/leroy2009.md] | 741 lines | [Leroy 2009 — Attention Residue](https://ideas.repec.org/a/eee/jobhdp/v109y2009i2p168-181.html) (Written: 2009, Accessed: 2026-04-19) | KEY: Empirical evidence that unfinished tasks create measurable attention residue reducing subsequent performance | last: "implications for future research on task"
-✓ [FULL: .cache/sources/calnewport.com/.../content.md] | 357 lines | [Cal Newport — Deep Schedules](https://calnewport.com/from-deep-tallies-to-deep-schedules/) (Written: 2016, Accessed: 2026-04-19) | KEY: Schedule deep work 4 weeks in advance; protect blocks like doctor appointments | last: "— Cal Newport, January 2024"
-✓ [FULL: .cache/sources/en.wikipedia.org/.../content.md] | 305 lines | [Wikipedia — Implementation Intentions](https://en.wikipedia.org/wiki/Implementation_intention) (Written: 2024, Accessed: 2026-04-19) | KEY: If-then planning automates action initiation; d=0.65 effect size across 94 studies | last: "## External links"
-```
-
-**Why this format:** Each receipt proves full reading (line count + last line content) AND catalogs the source (title, URL, date, what was learned). This means there is NO separate Source Processing Log at the end — the receipts ARE the log. Writing the KEY summary immediately after reading ensures accuracy (the content is fresh). The `[FULL: path]` tag enables the self-audit to count cited sources.
-
-**Rules:**
-- The KEY summary MUST be specific: what did this source teach you that is relevant to the user's question? "General information about attention" = BANNED. "Empirical evidence that switching from unfinished tasks reduces performance on next task by 20%" = GOOD.
-- Report the last line only after accounting for every range. Seeing the end does not establish that the middle was delivered.
-- Including `[FULL: path]` in every receipt enables the self-audit to verify all sources were read
-- The URL must be real (from the subagent's manifest). Do NOT fabricate URLs.
-- Written date: when the source was originally published. Accessed date: today.
-
-If any required portion is missing, recover that portion before issuing the receipt. An incomplete or unreadable source must be reported as such.
-
-### The Unconditional Reading Mandate
-
-> **You MUST Read every file in the manifest. There are no exceptions. There are no thresholds. There is no protocol for skipping files.**
->
-> If the pre-scan budget says 18 files, you produce 18 reading receipts. If you produce 17, you are in violation. Go back and read the 18th.
->
-> **File length is NOT an excuse.** A 1,705-line file normally takes 3 reads at the 800-line default. A 127-line file can fit in 1 read. Read all required ranges in either case.
->
-> **If the Read tool returns a hard error** (file not found, permission denied, tool crash): announce this IMMEDIATELY in chat with the exact error message. Do NOT silently skip. Do NOT rationalize. Show the error. Then proceed with remaining files.
->
-> **Banned rationalizations (if you catch yourself thinking ANY of these, STOP — you are being lazy):**
-> - "I've read the most critical sources for this query" ← Read ALL of them.
-> - "The core insights are well-covered" ← Read ALL of them.
-> - "The remaining sources would add breadth but not depth" ← Read ALL of them.
-> - "Given context constraints, I'll proceed" ← Read ALL of them.
-> - "These additional sources are supplementary" ← Read ALL of them.
-> - "Context limit approaching" ← Read ALL of them. You have 1M tokens. Use them.
->
-> **Read. Every. File.**
-
-### Budget Reconciliation (MANDATORY — after all reading is complete)
-
-**IMMEDIATELY after your last reading receipt, output the Budget Reconciliation. Then proceed to Step 4.**
-
-> **Do NOT write ANY text between your last reading receipt and the reconciliation. No explanations. No rationale. No "given the extensive reading I've completed." No commentary on which sources were most useful. NOTHING. Receipt → Reconciliation → Step 4.**
-
-```
-=== BUDGET RECONCILIATION ===
-Budget: [N] files, [M] total lines
-Read: [X] files, [Y] total lines ([percentage]%)
-Unread: [Z] files (list them if any)
-Status: COMPLETE / VIOLATION
-=== END ===
-```
-
-**The ONLY acceptable status is COMPLETE with 100% of files read.** If Read percentage is below 100%, you are in VIOLATION. Go back and read the remaining files. Do NOT proceed to Step 4 until reconciliation shows 100%. There is no valid justification for less than 100%.
+Before writing, reconcile the distinct sources and their files with the manifest. A `✓ [FULL]` receipt requires that every required range was read. Record partial or unavailable sources and the reason. Present the full source list once after the answer; keep routine reading progress out of the substantive explanation.
 
 ### While Reading, Extract
 
@@ -326,283 +130,39 @@ For each source, note:
 - Claims that answer the user's query
 - Claims that contradict other sources
 
-### Citation Format (MANDATORY for every factual claim)
+### Citation format
 
-Every **specific factual claim** (statistic, date, quote, named finding) in your response MUST be backed by a file:line citation. But NOT every sentence needs a citation. Your own synthesis, explanation, and analysis do not need citations — they are YOUR intellectual contribution.
+Every specific factual claim must trace to the local file and line where you read it. This includes direct quotations, attributed findings, named frameworks, statistics, effect sizes, confidence intervals, sample sizes, publication dates, authors, and paper titles. A worker’s manifest identifies the source; the main agent must read the passage itself.
 
-**What needs a citation:**
-- Specific numbers: "23 minutes to refocus" → needs file:line
-- Direct quotes: "people find it difficult to transition" → needs file:line
-- Attributed claims: "Leroy found that..." → needs file:line
-- Named frameworks: "the Binding Window concept" → needs file:line
+**Use inline citations for flow, blockquotes for emphasis.** Cite the findings behind your synthesis and distinguish your interpretation from a source’s conclusion. A recommendation, analogy, or mathematical illustration of your own must be recognizable as such. If two sources conflict, note both and explain the discrepancy. For a Markdown report, include working links to the original sources and local evidence (use relative links from the report where practical), and give the local line numbers.
 
-**What does NOT need a citation (your analysis):**
-- "This explains why you felt relieved after the deadline passed" → your synthesis, no citation needed
-- "The implication is that you need structural protection, not willpower" → your analytical conclusion
-- "Combining these two findings suggests a protocol..." → your connection between sources
+## Step 4: Write the response
 
-**Citation format (when used):**
+**The Synthesis Principle:** You are writing a mini-textbook chapter, not an annotated bibliography. The quotes are evidence supporting your explanation. They are not the explanation itself. Explain what a mechanism does and how it works before relying on its name. Stop when you have covered everything of value the sources support for the user’s question.
 
-```markdown
-From `.cache/sources/example.com/article/content.md` (line 47):
-> "Exact quote from the source establishing this fact."
-```
+1. **Direct answer.** Start with a 2–3 sentence direct answer. Explain an assumption here if correcting it changes the conclusion.
+2. **Detailed investigation.** Organize the sections around the user’s questions. Explain mechanisms from the ground up, connect findings across sources, and use evidence to support the explanation. Give the reader enough context to understand the technical term and follow the inference. Use comparisons or worked examples where they help. Write until you have covered what the sources support that matters to the question. There is no required word count, section count, or percentage of sources to cite.
+3. **Application, when relevant.** When the user asks for advice, explain what to do, why it works, how it applies to their circumstances, and what evidence supports it.
+4. **Gaps and limitations.** Identify consequential questions the evidence could not answer, unavailable sources, disagreements, and selection bias. Qualify the direct answer earlier if necessary.
+5. **Sources read.** List every distinct source once. Use `✓ [FULL]` for a fully read source, `△ [PARTIAL]` for incomplete material, and `[UNAVAILABLE]` for a failed source. Include title, original URL, local paths, publication date if known, access date, and a short note on its contribution or limitation. An unused or corroborating source still belongs in this list.
+6. **Verification seeds (last).** Give brief totals for distinct sources checked, fully read, partial, and unavailable. Follow them with a compact table: `Claim | Local file and line | Exact words`. Choose passages that support consequential findings, with 5 distinct sources when available; if fewer qualify, use the available number and say why. Use the actual line of evidence, wherever it occurs. Confirm every quoted passage against the saved file.
 
-**Use inline citations for flow, blockquotes for emphasis.** Not every citation needs a full blockquote. For minor supporting facts, use inline: "Leroy's experiments showed that time pressure on *finished* tasks actually helps (`leroy2009.md`, line 267)." Reserve blockquotes for the 3-5 most important quotes that anchor the argument.
-
-If you cannot point to a file:line for a specific factual claim (number, date, effect size, attributed finding), delete the claim. But do NOT delete your own analytical sentences just because they lack a citation — analysis is your job.
-
----
-
-## Step 4: Write the Response
-
-Only after completing Step 3 (reading all files), write the response.
-
-> **CRITICAL: YOU HAVE NO OUTPUT LIMIT. DO NOT TRUNCATE.**
->
-> You can output 16,000+ tokens per response. There is NO reason to stop at 2000-3000 tokens. If you have read 17 sources and have 7 sections worth of material, WRITE ALL 7 SECTIONS AT FULL DEPTH. The user explicitly demands comprehensive coverage. Stopping early because "it feels complete" or "I hit the minimum section count" is the single most common failure of this workflow and it is UNACCEPTABLE. Write until you have exhausted everything of value from the sources. If your response is under 5000 words for a query with 15+ sources, you almost certainly truncated.
-
-> **THE SYNTHESIS PRINCIPLE: You are writing a mini-textbook chapter, not an annotated bibliography.**
->
-> Your job is to THINK, SYNTHESIZE, EXPLAIN FROM THE GROUND UP, and CONNECT. The quotes are evidence supporting your explanation. They are not the explanation itself. A response that names concepts without explaining them, or states conclusions without showing mechanisms, is WORTHLESS to the reader.
->
-> **THE TEXTBOOK STANDARD:** The response must read like a focused textbook chapter centered on the user's question. It must present a clear thesis, explain mechanisms from the ground up (assuming the reader does not know the terminology), build understanding incrementally (each paragraph building on what came before), and make the reader feel they deeply UNDERSTAND the answer — not just that they've been told what the answer is.
->
-> **HARD RULE: Every section MUST have MORE analysis sentences than citation sentences.** Count them. If a section has 4 blockquote citations and 2 sentences of analysis, it FAILS. Rewrite it. The analysis MUST outnumber the citations in EVERY section. No exceptions.
->
-> **HARD RULE: You MUST write AT LEAST 5 sentences of original analysis (zero citations) before the first blockquote in each section.** These sentences explain the mechanism in your own words. They build understanding. They tell the reader WHAT the concept is, HOW it works, and WHY it matters — all BEFORE showing the evidence.
->
-> **HARD RULE: NAMING is not EXPLAINING.** If you write "The Zeigarnik Effect pulls you forward once you begin" — that is NAMING. The reader does not know what the Zeigarnik Effect is. If you write "Your brain treats unfinished tasks differently from finished ones. An incomplete task creates a low-level cognitive tension — like an open browser tab running in the background — that keeps pulling your attention back to it. This means that once you start even 2 minutes of work, the incompleteness itself generates the urge to continue. Psychologists call this the Zeigarnik Effect." — THAT is explaining. Every named concept MUST receive this treatment: plain-language explanation of the mechanism FIRST, then the technical name.
->
-> **HARD RULE: The response MUST directly address the user's specific situation AT LEAST 5 times** (using "you" + referencing specific details from their query). Generic advice that could apply to anyone is not an intelligence briefing. It is a Wikipedia article.
->
-> **Think of it this way:** You are writing a focused chapter of a book that this specific person would buy because it answers THEIR question with THEIR context. The reader should finish feeling "I now UNDERSTAND why this happens to me and what to do about it" — not "I've been shown a bunch of research I don't fully grasp."
-
-### Mandatory Output Structure
-
-#### Reading Compliance (FIRST — before anything else)
-
-**The response MUST begin with this section. It is the first thing the user sees.**
+Use the source list and table below as a format example. Replace each placeholder with verified information.
 
 ```markdown
-### Reading Compliance
-- Files in budget: [N]
-- Files read: [N] (100%)
-- Status: COMPLETE
-```
+✓ [FULL] [Source title](original-URL) — [local text](relative-path), lines 1–N. Published: date or unknown. Accessed: date. KEY: what it establishes.
 
-If this section shows less than 100%, the entire report is suspect and the user will reject it. This section exists so the user can verify completeness in 2 seconds without reading the full report.
+Verification: N distinct sources checked · F fully read · P partial · U unavailable.
 
-#### Assumption Analysis (REQUIRED)
-
-Before answering the main query:
-- What assumptions does the query make?
-- Are they valid? (cite evidence from files you read)
-- If invalid: what is actually true?
-
-#### Executive Summary
-
-2-3 sentence direct answer.
-
-#### Detailed Investigation (MINIMUM 5 SECTIONS, MINIMUM 4000 WORDS TOTAL FOR BODY, NO TRUNCATION)
-
-**MANDATORY STRUCTURE: The body MUST contain AT LEAST 5 sections. Each section MUST follow the exact template below. No exceptions.**
-
-**Section title rule:** EVERY section title MUST be a statement or question that explains something — NOT a source name. "Why unfinished tasks destroy focus" is correct. "What Leroy (2009) found" is BANNED. "Findings from research" is BANNED. The title must be something the user would want to read even without knowing the sources.
-
-**MANDATORY per-section template (EVERY section MUST contain ALL 4 elements in this order):**
-
-1. **Analysis paragraph (MINIMUM 5 sentences, ZERO citations).** This is YOUR explanation of the mechanism, insight, or connection. You are THINKING on behalf of the user. You are explaining WHY, not WHAT. You are connecting dots. You are identifying the non-obvious implication. This paragraph MUST contain zero file:line citations — it is pure synthesis. If you cannot write 5 sentences of original analysis, you have not understood the sources.
-
-   **GROUND IN THE USER'S EXPERIENCE FIRST:** Start the analysis paragraph by connecting to something the user said or experienced. "You described being unable to start the papers all week, then finishing them in 5 hours on Sunday morning. That asymmetry is not random — it reveals exactly which cognitive system was blocking you." THEN explain the mechanism. This is the textbook principle of "concrete example FIRST, abstraction second" — the reader's own life is the most compelling concrete example.
-
-   **CONCEPT EXPLANATION RULE:** If you name ANY concept, effect, framework, or mechanism the reader might not know (e.g., "Behavioral Activation," "Zeigarnik Effect," "attention residue," "implementation intentions"), you MUST explain what it is and how it works in 2-3 sentences WITHIN this paragraph. NAMING a concept is not EXPLAINING it. "The Zeigarnik Effect pulls you forward" is naming. "Your brain treats unfinished tasks differently from finished ones — an incomplete task creates a low-level tension that keeps pulling your attention back to it, which means that once you start even 2 minutes of work, the incompleteness itself generates the urge to continue" is explaining. The reader cannot evaluate a claim about something they don't understand.
-
-   **MECHANISM BEFORE CONSEQUENCE:** Before stating what a mechanism produces (its effects, its implications), show the mechanism itself. The reader must understand HOW something works before they can evaluate claims about WHAT it does. "Attention residue reduces performance by 20%" is a consequence stated without mechanism. "When you switch tasks, your brain cannot instantly release the previous task — neural activation patterns from Task A persist for minutes, consuming working memory slots that Task B needs. This residual activation measurably reduces performance on Task B" is mechanism, then consequence.
-
-2. **Evidence paragraph (EXACTLY 1-2 key quotes with file:line).** Pick the single most powerful quote that supports your analysis above. Format as blockquote with file:line. If a second quote from a different source reinforces it, include that too. Maximum 2 blockquotes per section. NOT 5. NOT 7. Two.
-
-3. **Application paragraph (MINIMUM 3 sentences).** Connect the finding to the user's SPECIFIC situation. Use "you" directly. Reference details from their query. This is not generic advice — it is personalized application. "For YOUR situation — where you described feeling unable to start until the deadline passed — this means..." Show the user what the mechanism looks like in THEIR life, with THEIR constraints and THEIR context.
-
-4. **Transition sentence (EXACTLY 1 sentence).** Connect this section to the next one. "This explains the mechanism, but it raises a harder question: why do the obvious solutions fail?"
-
-**MANDATORY section count: AT LEAST 5 sections, structured as follows:**
-
-1. **Section 1: The Reframe** — Correct the user's framing of the problem. What do they THINK is happening vs what IS happening? (Uses Assumption Analysis as launch point)
-2. **Section 2: The Mechanism** — What is the underlying science/structure causing this? Explain how it works FROM THE GROUND UP. Assume the reader does not know the terminology. Build understanding incrementally.
-3. **Section 3: The Paradox** — Why do naive/obvious solutions fail? What counterintuitive findings exist?
-4. **Section 4: The Evidence-Based Solution** — What DOES work? Synthesize across multiple sources into a coherent protocol.
-5. **Section 5: The Implementation** — Concrete steps the user should take THIS WEEK. Not vague principles — specific actions with specific triggers. CRITICAL: This section MUST still follow the 4-element template (Analysis → Evidence → Application → Transition) for EACH recommendation. Do NOT collapse into a bullet list with 2-sentence explanations. Each recommendation MUST include: (a) WHAT to do (1 sentence), (b) WHY it works — the mechanism explained so the reader understands the science (3-4 sentences), (c) WHAT it looks like in practice for this specific user (2 sentences), (d) supporting evidence (1 blockquote). A step that says "Do X because research shows Y" without explaining WHY Y works is BANNED.
-
-You MAY add a 6th or 7th section if sources support it. You MUST NOT have fewer than 5.
-
-> **THE ANTI-TRUNCATION LAW (NON-NEGOTIABLE)**
->
-> **You have NO output token limit that justifies stopping early.** Your output capacity per response is 16,000+ tokens. The conversation's context window is 200K+ tokens. You have HUNDREDS OF THOUSANDS of tokens remaining. There is NO infrastructure constraint, NO "context exhaustion," NO system limit that forces you to stop at 2500 tokens or 5 sections or any other arbitrary boundary.
->
-> **The ONLY acceptable reason to stop writing is: you have said everything of value that the sources support.** Not "I hit 5 sections." Not "this feels like a complete answer." Not "the response is getting long." You stop when — and ONLY when — every mechanism has been explained, every source insight has been synthesized, every application to the user's specific situation has been drawn out, and there is genuinely nothing left to say.
->
-> **If you read 17 sources and your response only uses 8 of them, you truncated.** Go back and use the remaining 9. If a source contained a relevant finding and you didn't include it because "the answer felt complete," that is truncation. If you covered the mechanism but skipped the implementation details because "the user can figure it out," that is truncation.
->
-> **Observed failure pattern:** The agent reads all files, produces reading receipts, then writes a response that covers only 60% of what it read. It hits the 5-section minimum, writes a Verification Seeds section, and stops — leaving 4-6 source files' worth of material unwritten. The agent then rationalizes this as "I covered the core insights." This is UNACCEPTABLE. The user paid for a comprehensive analysis of ALL sources, not a summary of the "top 5 most interesting ones."
->
-> **The test is simple:** After writing your response, count how many of the 17 sources appear in your citations. If fewer than 80% of your good sources are cited at least once, you truncated. Go back and expand.
->
-> **Per-section length enforcement:** Each section MUST be 800-1200 words of actual content (analysis + evidence + application). NOT 300 words. NOT "a paragraph and a quote." A section with fewer than 600 words has not explained the mechanism — it has merely named it. Expand it until a reader who knows nothing about the concept would understand the mechanism, the evidence, and how it applies to their life.
->
-> **What "keep writing until you have said everything of value" means in practice:**
-> - If you read about a CBT framework in the fear-of-failure source → write a full section walking through how that framework applies to the user's specific credibility fear (not a one-liner)
-> - If the behavioral activation source explains why "motivation follows action, not the reverse" → explain the full neurological mechanism, not just the conclusion
-> - If the scarcity source has a concrete solution ("build slack") → explain what slack means, why it works, and what it looks like for THIS user at THEIR job — don't just say "build slack"
-> - If you have 7 sections worth of material, write 7 sections. Do NOT compress to 5 because "5 is the minimum."
-
-**BANNED structures:**
-- A section that is just 1 quote + 1 sentence of commentary ← TOO THIN
-- Two consecutive blockquotes with no analysis between them ← QUOTE DUMP
-- A section titled by source name ("What Newport says") ← SOURCE DUMP
-- The word "suggests" more than twice in the entire response ← WEASEL WORD
-- Any section with zero analysis sentences and only citations ← BIBLIOGRAPHY
-- A concept NAMED but not EXPLAINED ("The Zeigarnik Effect pulls you forward") ← NAME-DROP. If you name it, explain its mechanism in 2-3 sentences.
-- An implementation step with only 2-3 sentences total (what + citation) ← BULLET-LIST LAZINESS. Each step needs mechanism explanation.
-- A section with fewer than 8 sentences of analysis total ← TOO SHORT. Sections should be 10-15 sentences minimum (counting analysis + application paragraphs).
-
-**Self-check before moving to Verification Seeds:** Count your sections. If fewer than 5, add more. Count your analysis-paragraph sentences. If any section has fewer than 5 sentences of citation-free analysis, expand it. Count consecutive blockquotes — if you ever have 2+ blockquotes in a row with no analysis between them, you have written a quote dump. Fix it. Read back each section and ask: "If the reader had never encountered these concepts before, would they UNDERSTAND the mechanism from my explanation alone, without the quote?" If the answer is no, rewrite the analysis paragraph to actually explain.
-
-**NOTE: There is NO separate "Source Processing Log" section.** The enriched reading receipts (produced in Step 3) already contain the title, URL, date, path, and KEY summary for every source. Do NOT duplicate this information at the end. The receipts ARE the source catalog.
-
-#### Verification Seeds (MANDATORY — for user spot-checking)
-
-**You MUST include exactly 5 verification seeds from 5 different source files.** Each seed is a file:line:quote triple that the user can verify in <10 seconds with a shell command.
-
-```markdown
-### Verification Seeds
-
-| # | File | Line | Quote (first 60 chars) | Verify Command |
-|---|---|---|---|---|
-| 1 | .cache/sources/example.com/.../content.md | 47 | "The study found a 23% reduction in..." | `sed -n '47p' .cache/sources/example.com/.../content.md` |
-| 2 | ${RUN_DIR}/research/paper.md | 183 | "Our results contradict the earlier..." | `sed -n '183p' ${RUN_DIR}/research/paper.md` |
-| 3 | .cache/sources/nature.com/.../content.md | 92 | "Implementation required three phases..." | `sed -n '92p' .cache/sources/nature.com/.../content.md` |
-| 4 | .cache/sources/gov.uk/.../content.md | 31 | "The regulation specifies that all..." | `sed -n '31p' .cache/sources/gov.uk/.../content.md` |
-| 5 | ${RUN_DIR}/research/report.md | 256 | "Between 2019 and 2024, the rate..." | `sed -n '256p' ${RUN_DIR}/research/report.md` |
-```
-
-**Rules for verification seeds:**
-- Each seed MUST come from a DIFFERENT source file (5 files, 5 seeds)
-- Line numbers MUST be from the MIDDLE of the file (not line 1, not the last line — these are easy to guess)
-- Line numbers MUST be between 20 and 200 (deep enough that you couldn't guess without reading)
-- The quote MUST be the EXACT content at that line number (user will verify with `sed`)
-- If you cannot produce 5 seeds from 5 different files, you did not read 5 files
-
-**Why this exists:** This is the single strongest post-hoc verification mechanism. The user picks any seed, runs the `sed` command, and checks if the quote matches. If it does, the agent actually read the file. If it doesn't, the agent fabricated. For national-security-grade reports, the reviewer should verify ALL 5 seeds.
-
-#### Gaps and Limitations (MANDATORY — honest acknowledgment)
-
-**You MUST include a "Gaps" section that honestly states what the sources did NOT cover:**
-
-```markdown
-### Gaps and Limitations
-
-- **Questions the sources did not answer:** [list specific sub-questions from the user's query that none of the 10-15 sources addressed]
-- **Claims the user may expect but that lack source support:** [list things a reader might assume are covered but are NOT verified by any downloaded source]
-- **Sources that were sought but unavailable:** [list from the Failed URLs in the manifest]
-- **Potential biases in source selection:** [e.g., "All 12 sources are from US/UK institutions; no non-English-language perspectives were retrieved"]
-```
-
-**Why this exists:** The most dangerous failure is a report that LOOKS comprehensive but silently omits information it couldn't find. For White House briefings, an honest "we don't know X" is infinitely more valuable than a hallucinated answer to X. This section forces the agent to explicitly state what it DOESN'T know instead of filling gaps with training data.
-
-### Citation Rules
-
-- Every factual claim needs `file:line` attribution
-- Use blockquotes for exact quotes from sources
-- Include publication date AND access date
-- Flag sources older than 5 years for health/science topics
-- If two sources conflict, note both and explain the discrepancy
-
----
-
-## Step 5: Final Self-Audit
-
-Before submitting, scan your response and verify:
-
-**Source integrity checks:**
-- [ ] **Reading Compliance section is FIRST in the response and shows 100%.** If it shows less, STOP. You skipped files. The report is invalid until you go back and read them.
-- [ ] Every specific number/statistic has a `file:line` citation
-- [ ] Every direct quote has a `file:line` citation
-- [ ] No claim relies solely on training data or "general knowledge"
-- [ ] No claim references a source you didn't Read (check: did you call Read on that path?)
-- [ ] **EVERY non-garbage source in the manifest has a reading receipt tagged `[FULL: path]`.** If the budget had 15 files and garbage detection excluded 2, then 13 must have receipts with `[FULL: path]`. Not 10. Not "at least 10." ALL of the ones you read.
-- [ ] Zero sources from the subagent's "Supplementary" list (not downloaded) are cited for factual claims
-
-**Reading enforcement checks:**
-- [ ] **Source reads used 800 lines by default.** Where the tool rejected or clipped a range, the missing text was recovered or recorded as unread. Complete unchanged text already in context was reused.
-- [ ] **Reading budget matches receipts.** Count the files in your pre-scan budget. Count the reading receipts. They must match. If budget says 12 files and you have 10 receipts, you skipped 2 files. Go back and read them.
-- [ ] **Budget reconciliation shows COMPLETE at 100%.** If it shows anything less than 100%, STOP. You skipped files. Go back and read them. There is no valid excuse.
-
-**Synthesis quality checks (COUNT THESE — do not estimate):**
-- [ ] **TRUNCATION CHECK (MOST IMPORTANT): Count your total word count.** If under 4000 words for the body sections, you truncated. Go back and expand. Count how many sources from your reading receipts appear in your citations. If fewer than 80% are cited, you left material on the table. Go back and use it. **There is NO output limit forcing you to stop. If your response is short, it is because YOU chose to stop writing, not because the system cut you off.**
-- [ ] **The Detailed Investigation has AT LEAST 5 sections.** Count the section headers. If fewer than 5, add more. If sources support 7, write 7.
-- [ ] **EVERY section starts with AT LEAST 5 sentences of citation-free analysis.** Go through each section. Count the sentences before the first file:line citation or blockquote. If any section has fewer than 5, expand it.
-- [ ] **EVERY section is at least 600 words.** If any section is under 600 words, it has not explained the mechanism adequately. Expand it.
-- [ ] **ZERO consecutive blockquotes appear anywhere.** Search for two `>` blocks in a row with no analysis paragraph between them. If found, insert analysis.
-- [ ] **The response addresses the user's specific situation AT LEAST 5 times** (using "you" + details from their query). Count them. Generic advice does not count.
-- [ ] **No section title is a source name.** Scan all section headers. "What Leroy found" = FAIL. "Why deadline pressure paradoxically prevents deep work" = PASS.
-- [ ] **EVERY named concept is EXPLAINED, not just named.** Scan for technical terms (effects, frameworks, principles). Each one must have 2-3 sentences explaining its mechanism. "The Zeigarnik Effect" without explanation = FAIL.
-- [ ] **Implementation section (if present) does NOT collapse into terse bullet points.** Each recommendation has at least 5 sentences explaining WHY it works. "Do X because research shows Y" without explaining the mechanism = FAIL.
-
-**Verification and gaps checks:**
-- [ ] **Verification Seeds section contains exactly 5 seeds from 5 different files.** Each line number is between 20-200 (middle of file, not guessable). Each quote is exact.
-- [ ] **Gaps and Limitations section is present and honest.** It lists at least one genuine gap or limitation. If the section says "no gaps," you are lying — every research effort has gaps.
-
-If any check fails, fix it before submitting. Read the source. Add the quote. Or delete the claim.
-
----
-
-## What You Must NOT Do (Non-Negotiable)
-
-| Forbidden Action | Why | What to Do Instead |
+| Claim | Local file and line | Exact words |
 |---|---|---|
-| Use `WebFetch` | Produces ephemeral content with no audit trail | Read local files from the manifest |
-| Use `WebSearch` | The subagent already did this; you'd see unverifiable summaries | Read local files from the manifest |
-| Cite from training data | Training data is often wrong, outdated, conflated | Read local files from the manifest |
-| Cite from the subagent's manifest | The manifest has NO content — only paths and metadata | Read local files from the manifest |
-| Fabricate file:line numbers | User can verify with `sed -n '47p' path/file.md` | Only cite lines you actually read |
-| Write "search results suggest..." | This is an admission of citing unverified information | Read the source or drop the claim |
-| Cite a source you didn't Read | The point of this architecture is to guarantee reading | Read it first, or don't cite it |
-| Read the subagent's transcript file | The transcript contains search summaries, URLs, and intermediate content that would bypass the information barrier | Only use what the subagent returned in its manifest via the Task tool output |
-| **Treat a preview as a full read** | A clipped or partial response leaves gaps. | Start with `limit: 800`, track what arrived, and recover each missing range. |
-| **Make claims about a source in the manifest that you did not Read** | **If a source appears in the manifest but NOT in your reading receipts, it does not exist. You cannot "know" what it says from training data just because you see its title in the manifest.** | **If you didn't Read it, you cannot cite it, paraphrase it, or make claims about what it says. It is invisible to you.** |
-| **Invoke "Context Exhaustion" or claim "context constraints"** | **You read every file. "Context constraints" is never a valid reason for skipping files.** | **Read every file. Produce a reading receipt for every file in the budget. Zero exceptions.** |
-
----
-
-## Example Workflow Execution
-
-**User Query:** "Do a deep factual search on whether intermittent fasting helps with weight loss"
-
-**Step 1:** Spawn Research & Download Subagent with the query.
-
-**Step 2:** Receive manifest:
-```
-=== RESEARCH MANIFEST ===
-Sources retrieved: 12
-Sources failed: 3
-| 1 | .cache/sources/examine.com/nutrition/intermittent-fasting/content.md | https://... | "IF Guide" | 2024-10 | 12450 | review |
-| 2 | ${RUN_DIR}/research/nejm-2024.md | https://... | "IF Meta-Analysis" | 2024-03 | 8200 | academic |
-...
+| Finding supported by the passage | [Source](relative-path), line N | “Exact text” |
 ```
 
-**Step 3:** Read each file in full using `limit: 800` by default and output enriched receipts:
-```
-✓ [FULL: .cache/sources/examine.com/.../content.md] | 423 lines | [Examine — IF Guide](https://examine.com/...) (Written: 2024-10, Accessed: 2026-04-19) | KEY: IF produces 3-8% weight loss in 3-12 months, comparable to caloric restriction | last: "Updated October 2024"
-✓ [FULL: ${RUN_DIR}/research/nejm-2024.md] | 287 lines | [NEJM IF Meta-Analysis](https://nejm.org/...) (Written: 2024-03, Accessed: 2026-04-19) | KEY: No statistically significant difference between IF and continuous caloric restriction in RCTs | last: "Supplementary appendix available"
-... (10 more files)
-```
+## Step 5: Final self-audit
 
-**Step 4:** Write response with file:line citations for every factual claim. Follow the 4-element template (Analysis → Evidence → Application → Transition) for each section. Explain mechanisms from the ground up. Name concepts only AFTER explaining them.
-
-**Step 5:** Self-audit — verify every statistic traces to a file:line. Check every named concept is explained. Count analysis sentences per section.
-
----
+- Check that the direct answer, investigation, and any recommendations cover the user’s question and reflect the verified evidence. Drop or qualify unsupported claims. Disclose any example, calculation, or application that is your own.
+- Account for every source and required range. Check citations, quoted words, locators, and final totals against the actual local files. Ensure the verification table is the last substantive section.
 
 ## Topics That Require Extra Care
 
@@ -618,6 +178,4 @@ For these topics, be especially rigorous with source verification:
 
 ## Output Location
 
-**ALL OUTPUT GOES DIRECTLY TO CHAT.** Do not write to files unless explicitly requested by the user.
-
-The response should be comprehensive and self-contained — the user should not need to look elsewhere to understand the findings.
+Answer in chat by default. When the user explicitly requests a saved report, put the complete answer, sources read, and verification table in the requested file. Use `.deep-factual-search/<run-id>/` if no report location is specified. Provide the direct answer and a link in chat.
