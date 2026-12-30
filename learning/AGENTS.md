@@ -24,7 +24,7 @@ Before compaction, if the harness gives you a turn or an editable summary, use `
 - Communicate all plans, explanations, findings, decisions, completed changes, and remaining work in chat. Assume the user will not read intermediate documents.
 - Never substitute a report, CSV, architecture document, or file link for the full explanation in chat. Create a user-facing report or data export only when the user explicitly requests that file. Deep factual search workers save Markdown source lists under the run directory. The main agent reads the sources and gives the complete final answer in chat.
 - Keep `ARCHITECTURE.md` current as an agent-maintained document and explain its relevant changes in chat.
-- Use literal wording without mannered prose. Use plain words, digits, concrete quantities, and consistent terms. Explain an unfamiliar concept before relying on its name.
+- Use literal wording without mannered prose. Use plain words, digits, concrete quantities, and consistent terms. Explain an unfamiliar concept before relying on its name. Keep the mathematics precise and the surrounding sentences easy to follow.
 
 > User: “Never communicate with me via intermediate documents, I will never read them...Always do it via chat.”
 
@@ -60,6 +60,8 @@ For example, “keep the external skill’s 2-file layout” forces the reader t
 ## Presenting numbers
 
 Name the metric, direction, size of the change, and comparison. Give the starting and ending values when they help readers judge the result. Write “from 7.5% to 8.4%” in prose, tables, and captions. Omit arrows.
+
+When reporting a calculated result, state what was measured, which observations were included, and how the result was calculated. Give the time period and denominator when they affect the meaning. For example, distinguish “8 of 10 students solved the exercise” from “8 of 10 attempts were correct.”
 
 ### Rate changes in business and scientific writing
 
@@ -121,6 +123,7 @@ Use these sizes to guide emphasis. Judge them against the baseline, uncertainty,
 - Keep a distinction between having the text and having only a filename, search hit, summary, or reading receipt. Those do not establish that the required original text is available. Retrieve missing original material when it is needed.
 - Read new documents and fetch new sources when they add information needed for the task. Reopen a changed document when its changes matter. After compaction, recover only the required text that was lost; do not restart a complete reading pass over every earlier source.
 - **“In full” is a trigger phrase.** Read every line of the requested file, from the beginning through the end, unless its complete unchanged text is already in context. On first inspection, start with `limit: 800` (`lines: 800` on tools that use that parameter). For a 1-based reader, request lines 1–800, then 801–1,600, then 1,601 onward until EOF. Advance only over text actually delivered. If output is clipped or rejected, recover every missing range using smaller reads. With no native Read tool, use sequential shell ranges. Respect an explicitly narrower scope such as the last N chat turns.
+- When asked to read a document in full, personally inspect each requested page or notebook cell, including its text, code, tables, figures, and saved outputs. Inspect images at a readable size. If an output or figure cannot be inspected, name the file and the missing page or cell instead of claiming a complete read.
 - Once a document has been read, targeted follow-up reads are appropriate only for genuinely missing or changed information. Reuse quotations, definitions, decisions, and reasoning already present instead of retrieving the same passage again.
 - These instructions override older skill steps requiring automatic per-section rereads or rereads solely because the agent might have forgotten. Use the text already in context to perform the section check.
 - Necessary programmatic file I/O for tests, hashes, copies, patches, or Git diffs is allowed. Do not use those operations to dump unchanged document bodies back into model context unnecessarily.
