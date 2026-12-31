@@ -18,7 +18,7 @@ Choose a stage by its skill name in the [project skills directory](.agents/skill
 | Stage | Skill | What you provide and receive |
 |---|---|---|
 | Research | `chapter-research` | Give the learning question, reader prerequisites, and depth. The plan is saved to `modules/<Module>/<Chapter>/TEXTBOOK-PLAN.md`. |
-| Write | `chapter-write` | Give the plan path. The writer checks the original sources and creates `modules/<Module>/<Chapter>.qmd` and its section files. |
+| Write | `chapter-write` | Give the plan path. The writer checks the original sources and creates `modules/<Module>/<Chapter>.qmd` with its section files in `modules/<Module>/<Chapter>/`. |
 | Edit | `chapter-edit` | Give the chapter index path. The editor checks clarity, notation, and semantic coloring. |
 | Exercises | `chapter-exercises` | Give the edited index path. This stage adds interactive questions and feedback. |
 | Update | `chapter-update` | Give the existing index and new sources. This stage updates the plan and affected sections. |
@@ -47,64 +47,49 @@ The homepage groups chapter cards by module. Local preview lists the chapter ind
 
 ## Setup
 
-### Prerequisites (System Tools — one-time global install)
+### Command-line tools
 
-These tools cannot be installed via `pip` and must be installed system-wide (macOS via Homebrew, or Linux via `conda-forge` / official releases):
+On macOS, install the rendering and figure tools with Homebrew.
 
 ```bash
-# macOS (Homebrew)
 brew install --cask quarto    # Document rendering (.qmd → HTML/PDF)
 brew install d2               # Diagram generation
-brew install pandoc           # Document conversion
-brew install imagemagick      # PDF figure → PNG conversion
-brew install ghostscript      # Required by ImageMagick for PDF rasterization
-brew install typst            # Required by fletcher-diagram, openai-architecture-diagram, transcribe
-brew install poppler          # pdfinfo + pdftotext (diagram QA & overlap detection)
+brew install pandoc            # Document conversion
+brew install imagemagick       # PDF figure → PNG conversion
+brew install ghostscript       # PDF rasterization
+brew install typst poppler     # Fletcher diagrams and PDF inspection
 
 # Pin versions to prevent brew auto-upgrading them
 brew pin d2 pandoc imagemagick ghostscript typst poppler
 ```
 
-> **Linux (no Homebrew):** Install `imagemagick`, `ghostscript`, `typst`, and `poppler` via `conda install -n ai-learning-gems -c conda-forge imagemagick ghostscript typst=0.15.1 poppler`, and install `quarto`, `d2`, and `pandoc` from their official release archives into `~/.local/bin/`.
-
-Verify versions (must match at least the same minor version):
+On Linux, install the tools through your package manager, conda-forge, or the official releases. Check the commands on your PATH.
 ```bash
-quarto --version    # 1.7.x+ (tested with 1.7.31 / 1.11.10)
-d2 --version        # 0.7.x+ (tested with 0.7.1 / 0.12.1)
-pandoc --version    # 3.8.x+ (tested with 3.8.3 / 3.15)
-magick --version    # 7.1.x+ (tested with 7.1.2)
-gs --version        # 10.x   (tested with 10.06 / 10.08)
-typst --version     # 0.15.x (Fletcher 0.6.0 requires Typst >= 0.15.0)
-pdfinfo -v          # poppler (provides pdfinfo + pdftotext)
+quarto --version    # Local module build tested with 1.8.27
+d2 --version        # 0.7.x (tested with 0.7.1)
+pandoc --version    # 3.8.x (tested with 3.8.3)
+magick --version    # 7.1.x (tested with 7.1.2)
+gs --version        # 10.x  (tested with 10.06)
+typst --version     # Fletcher 0.6.0 requires Typst 0.15 or later
+pdfinfo -v
 ```
 
-For Typst/Fletcher skills (`fletcher-diagram`, `openai-architecture-diagram`, `transcribe`), pin the package cache inside the conda env so compiles work offline after the first download:
-
-```bash
-conda env config vars set -n ai-learning-gems \
-  "TYPST_PACKAGE_CACHE_PATH=$HOME/.conda/envs/ai-learning-gems/share/typst/packages"
-# (or $(conda info --base)/envs/ai-learning-gems/share/typst/packages if writable)
-```
-
-> **Note**: Homebrew does not support installing specific versions (`brew install d2@0.7.1` won't work).
-> If `brew install` gives you a newer version than listed above, it will likely work.
-> The `brew pin` commands prevent `brew upgrade` from bumping these during routine updates.
+`brew pin` keeps the installed versions during routine Homebrew upgrades.
 
 ### Python Environment (conda + uv)
 
-Create the project's conda environment and install all dependencies.
-These commands are idempotent — safe to re-run.
+Run the setup from inside the checkout. Create the conda environment once, then activate it for subsequent sessions.
 
 ```bash
-# Create conda env (skips if already exists)
-conda create -n ai-learning-gems python=3.13 --yes 2>/dev/null || true
+# Create the environment on first setup
+conda create -n ai-learning-gems python=3.13 --yes
 conda activate ai-learning-gems
 
-# Install uv for fast pip installs (skips if already installed)
-pip install uv 2>/dev/null || true
+# Install uv in the active environment
+python -m pip install uv
 
 # Install all Python dependencies
-cd /path/to/AI-Learning-Gems
+cd "$(git rev-parse --show-toplevel)"
 uv pip install -r requirements.txt
 
 # Register as Jupyter kernel (used by Quarto for .qmd code execution)
@@ -115,38 +100,10 @@ Verify:
 ```bash
 conda activate ai-learning-gems
 python --version                                    # 3.13.x
-python -c "import numpy, pandas, matplotlib, scipy, crawl4ai, slowburn, litellm, pymupdf, playwright; print('OK')"
+python -c "import numpy, pandas, matplotlib, scipy, crawl4ai; print('OK')"
 jupyter kernelspec list | grep ai-learning-gems     # Should show the kernel
 quarto check jupyter                                # Should show ai-learning-gems in kernel list
 ```
-
-### Environment Variables (`.env`)
-
-Copy `.env.example` to `.env` (gitignored) and fill in only the keys for the features you use:
-
-```bash
-cp .env.example .env
-```
-
-- `MISTRAL_API_KEY`: `.agents/skills/transcribe/scripts/mistral_ocr.py`, `.agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py`
-- `OPENROUTER_API_KEY`: `.agents/skills/quarto-website/scripts/chat_server.py`
-- `TRANSCRIBE_MODEL=mistral-ocr` selects native OCR with `MISTRAL_API_KEY`. Other model values use `TRANSCRIBE_BASE_URL` and `TRANSCRIBE_API_KEY`. Both modes use `TRANSCRIBE_VERIFICATION_MODEL` and `TRANSCRIBE_FIXING_MODEL` for worker selection. Verify with `transcribe_notes.py --check-config`; never read `.env` directly.
-
-### Workspace Skills (`.agents/skills/`)
-
-All skills use the single **`ai-learning-gems`** conda environment (no separate envs required):
-
-| Skill | Extra Dependencies (beyond base setup above) |
-|---|---|
-| `transcribe` | `slowburn` (in `requirements.txt`), `playwright` (via `crawl4ai-setup`), `typst`, `poppler`, `imagemagick`, `TRANSCRIBE_*` in `.env` |
-| `fletcher-diagram` | `typst` (`>= 0.15.0`) + `TYPST_PACKAGE_CACHE_PATH` |
-| `openai-architecture-diagram` | `typst` (`>= 0.15.0`), `imagemagick` (`magick`), `poppler` (`pdfinfo`) |
-| `revisit` | stdlib only; existing transcript readers belong to `chat-export` |
-| `trace-citing-papers` | stdlib only; `OPENALEX_API_KEY` for paged OpenAlex retrieval |
-| `handoff` | prompt-only (no scripts/deps) |
-| `chat-export` | Optional Notion MCP mode: `uv pip install "mcp>=2.3" keyring`; HTML converters use the existing dependencies. Native Claude Code JSONL export uses the standard library. |
-| `web-source-fetching` | `crawl4ai`, Playwright, `beautifulsoup4`, and `markdownify` from the base setup |
-| `quarto-website` | Quarto and the project environment; optional chat backend uses FastAPI and Uvicorn |
 
 ### Crawl4AI Browser Setup (for authenticated web extraction)
 
@@ -160,7 +117,7 @@ crawl4ai-setup    # Downloads Chromium (~90MB, one-time)
 Then create browser profiles for login-gated sites (one-time per site):
 
 ```bash
-cd /path/to/AI-Learning-Gems
+cd "$(git rev-parse --show-toplevel)"
 
 # Substack
 python .agents/skills/web-source-fetching/scripts/setup_browser_profile.py "https://substack.com/sign-in" substack
@@ -179,7 +136,7 @@ Re-run if sessions expire or you get empty output.
 The `pandoc-ext/diagram` extension is already committed in `_extensions/`. To reinstall:
 
 ```bash
-cd /path/to/AI-Learning-Gems
+cd "$(git rev-parse --show-toplevel)"
 quarto add pandoc-ext/diagram
 ```
 
@@ -193,7 +150,7 @@ Install:
 
 ## Source Extraction Tools
 
-The `web-source-fetching` skill owns the tools for downloading web sources as clean Markdown with local images. See `.agents/skills/web-source-fetching/SKILL.md` for the full decision tree.
+The `web-source-fetching` skill owns the tools for downloading web sources as clean Markdown with local images. See the [web source fetching skill](.agents/skills/web-source-fetching/SKILL.md) for retrieval instructions.
 
 ### Authenticated / JS-Heavy Pages → Markdown + Images
 
@@ -223,7 +180,7 @@ python .agents/skills/web-source-fetching/scripts/webpage_to_md.py "https://d2l.
 
 ### PDF → Markdown (via Mistral OCR)
 
-Set `TRANSCRIBE_MODEL=mistral-ocr` with `MISTRAL_API_KEY` for native OCR. Other models use the configured vision endpoint. See the `transcribe` skill for document-isolation and verification steps.
+Set `TRANSCRIBE_MODEL=mistral-ocr` with `MISTRAL_API_KEY` for native OCR. Other models use the configured vision endpoint. Configuration variables are documented in [.env.example](.env.example). See the [transcription skill](.agents/skills/transcribe/SKILL.md) for setup and verification.
 
 ```bash
 python .agents/skills/transcribe/scripts/transcribe_notes.py document.pdf -o .cache/sources/output/
@@ -262,14 +219,14 @@ done
 
 ```bash
 conda activate ai-learning-gems
-cd /path/to/AI-Learning-Gems
+cd "$(git rev-parse --show-toplevel)"
 
 # Preview the site and reload on section changes
 python .agents/skills/quarto-website/scripts/preview.py
 
 # Render the site or a single chapter
 quarto render
-quarto render "modules/Statistics/Your-Chapter.qmd"
+quarto render "modules/Statistics/Bayesian Statistics.qmd"
 ```
 
 ---
@@ -281,10 +238,10 @@ quarto render "modules/Statistics/Your-Chapter.qmd"
 | D2 diagrams show as plain text | Check that D2 is installed and render from the project root so `_quarto.yml` supplies the filter |
 | Wrong Jupyter kernel | Run `python -m ipykernel install --user --name=ai-learning-gems --display-name="Python (ai-learning-gems)"` |
 | Extension not found | Run `quarto render` from the project root, not a subdirectory |
-| Authenticated extraction returns login page | Re-run `setup_browser_profile.py` — session may have expired |
+| Authenticated extraction returns login page | Run `.agents/skills/web-source-fetching/scripts/setup_browser_profile.py` again if the session has expired |
 | `crawl4ai-setup` hangs | It downloads ~90MB Chromium; wait or check network |
 | Quarto can't find kernel | Run `conda activate ai-learning-gems && jupyter kernelspec list` to verify |
-| D2 command not found | `brew install d2` (cannot be installed via pip/conda) |
+| D2 command not found | Install D2 and check that `d2 --version` works in the render environment |
 | PyMC installation fails | `conda install -c conda-forge pymc arviz` |
 
 ---
@@ -293,7 +250,7 @@ quarto render "modules/Statistics/Your-Chapter.qmd"
 
 Developed and tested with:
 - **Python** 3.13.12 (via conda)
-- **Quarto** 1.7.31 (via Homebrew)
+- **Quarto** 1.8.27 for the local module build and preview
 - **Pandoc** 3.8.3 (via Homebrew)
 - **D2** 0.7.1 (via Homebrew)
 - **ImageMagick** 7.1.2 + **Ghostscript** 10.06 (via Homebrew)
