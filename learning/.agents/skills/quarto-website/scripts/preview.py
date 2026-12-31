@@ -6,10 +6,9 @@ from pathlib import Path
 import subprocess
 import sys
 import time
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.error import URLError
+from urllib.parse import quote
 from urllib.request import ProxyHandler, build_opener
-from uuid import uuid4
 
 
 REPO = Path(__file__).resolve().parents[4]
@@ -33,8 +32,7 @@ def section_versions():
 
 
 def main():
-    token = str(uuid4())
-    env = dict(os.environ, QUARTO_RENDER_TOKEN=token)
+    env = os.environ.copy()
     env.setdefault('QUARTO_PYTHON', sys.executable)
     args = ['quarto', 'preview', '.', '--host', HOST, '--port', str(PORT),
             '--no-browser', '--no-navigate', '--timeout', '0']
@@ -49,17 +47,15 @@ def main():
                 if previous.get(chapter) == parts:
                     continue
                 print(f'Rebuilding {chapter.name} after a section change', flush=True)
-                # Use Quarto's preview render queue so it can refresh an open browser.
-                url = f'http://{HOST}:{PORT}/{token}?' + urlencode({'path': str(chapter), 'format': 'html'})
+                # Mark the index so the preview server sees the included-file change.
+                # A page request uses its render queue even when no browser is open.
                 try:
-                    with local.open(url, timeout=10) as response:
-                        if response.read(32) == b'rendered':
-                            continue
-                except (HTTPError, URLError, TimeoutError):
-                    pass
-                # The preview control channel needs an active client. Build even if
-                # the reader has closed the tab or the server is still starting.
-                subprocess.run(['quarto', 'render', str(chapter.relative_to(REPO))], cwd=REPO, env=env, check=False)
+                    os.utime(chapter, None)
+                    page = quote(chapter.relative_to(REPO).with_suffix('.html').as_posix())
+                    with local.open(f'http://{HOST}:{PORT}/{page}', timeout=90) as response:
+                        response.read(1)
+                except (FileNotFoundError, URLError, TimeoutError) as error:
+                    print(f'Preview rebuild for {chapter.name}: {error}', file=sys.stderr, flush=True)
             previous = current
     except KeyboardInterrupt:
         pass
