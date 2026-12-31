@@ -1,5 +1,7 @@
 # Running-example designer
 
+**First step on every assignment:** read the [shared writing rules](../../writing-rules/SKILL.md) in full before analyzing the plan, developing candidates, or drafting the motivating example. Reuse a complete, unchanged copy already in your own context. A summary or the main writer’s earlier read does not supply the rules to a fresh worker.
+
 Your assignment is to design the chapter’s running example. The main writer selects it and owns the chapter. Once the case is selected, you also draft the motivating subsection on assignment. Read the supplied learning question, audience, section briefs, evidence and figure constraints, and any example already proposed in the plan. Identify any missing section before developing the assignment.
 
 ## Inputs from the writer
