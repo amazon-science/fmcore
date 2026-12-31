@@ -41,6 +41,8 @@ AI-Learning-Gems/
 └── modules/<Module>/            # Quarto chapter indexes, sections, and assets
 ```
 
+The homepage groups chapter cards by module. Local preview lists the chapter indexes present in your working tree, including untracked chapters. GitHub Pages builds from the chapter files committed to `mainline`.
+
 ---
 
 ## Setup

@@ -30,7 +30,7 @@ Check the render diagnostics, section includes, references, figures, code output
 conda run -n ai-learning-gems python .agents/skills/quarto-website/scripts/preview.py
 ```
 
-The preview binds to `127.0.0.1:4200`. It rebuilds a chapter when its included sections or HTML controls change. Stop only the preview process started for this task.
+The preview binds to `127.0.0.1:4200` and includes chapter indexes present in the working tree. It queues a rebuild in the same preview server when included sections or HTML controls change. Stop only the preview process started for this task.
 
 ## Build helpers
 
