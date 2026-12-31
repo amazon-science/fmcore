@@ -13,17 +13,17 @@ Use Fletcher for new textbook diagrams.
 
 ## Writing a textbook chapter
 
-Choose a stage by its skill name in the [project skills directory](.agents/skills/). In Codex, enter `$` followed by the installed name. In Claude Code, use `/` followed by the name. The chapter refactor renames the stages as shown below. Use the shorter names once those directories appear in your checkout.
+Choose a stage by its skill name in the [project skills directory](.agents/skills/). In Codex, enter `$` followed by the installed name. In Claude Code, use `/` followed by the name.
 
-| Stage | Skill in `c474c33` | Refactored name | What you provide and receive |
-|---|---|---|---|
-| Research | `research-textbook-chapter` | `chapter-research` | Give the learning question, what the reader already knows, and the desired depth. Research produces `<Topic>/<Chapter>/TEXTBOOK-PLAN.md` with the teaching order, readings, and figures. |
-| Write | `write-textbook-chapter` | `chapter-write` | Give the plan path. The writer checks the original sources and creates `<Topic>/<Chapter>.qmd`, the index that includes the numbered section files. |
-| Edit | `edit-textbook-chapter` | `chapter-edit` | Give the chapter index path. The editor checks the included sections for clarity, terminology, notation, and semantic coloring. |
-| Exercises | `exercises-for-textbook-chapter` | `chapter-exercises` | Give the edited index path. This stage adds interactive questions and feedback to the sections. |
-| Update | `update-textbook-chapter` | `chapter-update` | Use this later with an existing index and new sources. It revises the plan and the sections affected by the new evidence. |
+| Stage | Skill | What you provide and receive |
+|---|---|---|
+| Research | `chapter-research` | Give the learning question, reader prerequisites, and depth. The plan is saved to `modules/<Module>/<Chapter>/TEXTBOOK-PLAN.md`. |
+| Write | `chapter-write` | Give the plan path. The writer checks the original sources and creates `modules/<Module>/<Chapter>.qmd` and its section files. |
+| Edit | `chapter-edit` | Give the chapter index path. The editor checks clarity, notation, and semantic coloring. |
+| Exercises | `chapter-exercises` | Give the edited index path. This stage adds interactive questions and feedback. |
+| Update | `chapter-update` | Give the existing index and new sources. This stage updates the plan and affected sections. |
 
-In the refactored workflow, explicitly select each stage you want to run. `chapter-research` uses `deep-factual-search` to gather and verify evidence. `chapter-write` can return to the same research workers when a passage leaves a question open. You can also use `deep-factual-search` directly for a factual answer in chat.
+Explicitly select each stage you want to run. `chapter-research` uses `deep-factual-search` to gather and verify evidence. `chapter-write` can return to the same research workers when a passage leaves a question open. You can also use `deep-factual-search` directly for a factual answer in chat.
 
 ## Project Structure
 
@@ -38,7 +38,7 @@ AI-Learning-Gems/
 ├── .deep-factual-search/        # Research runs, ignored by Git
 ├── _quarto.yml
 ├── _extensions/
-└── <Topic>/                     # Quarto textbook sources
+└── modules/<Module>/            # Quarto chapter indexes, sections, and assets
 ```
 
 ---
@@ -262,11 +262,12 @@ done
 conda activate ai-learning-gems
 cd /path/to/AI-Learning-Gems
 
-# Preview with live reload
-quarto preview Statistics/Your-Chapter.qmd
+# Preview the site and reload on section changes
+python .agents/skills/quarto-website/scripts/preview.py
 
-# One-time render
-quarto render Statistics/Your-Chapter.qmd --to html
+# Render the site or a single chapter
+quarto render
+quarto render "modules/Statistics/Your-Chapter.qmd"
 ```
 
 ---
@@ -275,7 +276,7 @@ quarto render Statistics/Your-Chapter.qmd --to html
 
 | Issue | Fix |
 |-------|-----|
-| D2 diagrams show as plain text | Check the `.qmd` has `filters:` in YAML header |
+| D2 diagrams show as plain text | Check that D2 is installed and render from the project root so `_quarto.yml` supplies the filter |
 | Wrong Jupyter kernel | Run `python -m ipykernel install --user --name=ai-learning-gems --display-name="Python (ai-learning-gems)"` |
 | Extension not found | Run `quarto render` from the project root, not a subdirectory |
 | Authenticated extraction returns login page | Re-run `setup_browser_profile.py` — session may have expired |

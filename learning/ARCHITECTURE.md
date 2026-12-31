@@ -50,8 +50,8 @@ ARCHITECTURE.md
   visualization-rules/
   web-source-fetching/
 .claude/skills/<name> -> ../../.agents/skills/<name>
-<Topic>/<Chapter>.qmd              # Chapter index
-<Topic>/<Chapter>/                 # Plan, sections, and figures
+modules/<Module>/<Chapter>.qmd     # Chapter index
+modules/<Module>/<Chapter>/        # Plan, sections, and figures
 index.qmd                          # Website homepage
 _quarto.yml                        # Site configuration and render hooks
 custom.scss                        # Website theme overrides
@@ -67,10 +67,10 @@ Each skill owns its supporting files. For example, `deep-factual-search/prompts/
 
 ## Textbook chapters
 
-Quarto renders `<Topic>/<Chapter>.qmd` as one chapter. Its `{{< include >}}` statements select the sections and their order. A typical chapter has this layout:
+Textbook sources and module notes live under `modules/`. Quarto renders `modules/<Module>/<Chapter>.qmd` as one chapter. Its `{{< include >}}` statements select the sections and their order. A typical chapter has this layout:
 
 ```text
-<Topic>/
+modules/<Module>/
 ├── <Chapter>.qmd
 └── <Chapter>/
     ├── TEXTBOOK-PLAN.md
@@ -138,8 +138,8 @@ Git ignores these local directories. A fresh clone contains the skills and autho
 
 ## Website build and publication
 
-1. The homepage in `index.qmd` reads `chapters.yml`. Before rendering, `.agents/skills/quarto-website/scripts/generate-listings.py` finds chapter indexes with a title and a matching directory containing section files and generates that listing. It uses the render exclusions in `_quarto.yml`.
+1. Quarto renders `index.qmd` and chapter indexes at `modules/*/*.qmd`. Before rendering, `.agents/skills/quarto-website/scripts/generate-listings.py` finds titled chapter indexes with matching section directories and writes `chapters.yml`. The custom listing template groups chapter cards by module.
 2. Quarto renders the site into `_book/` using `_quarto.yml`, `custom.scss`, and `_extensions/`. The post-render hooks under `.agents/skills/quarto-website/scripts/` clean generated chapter assets and supply the chat, highlighter, and Panel assets. `chapters.yml` and `_book/` are generated and Git-ignored.
 3. A push to `mainline` or a manual run starts `.github/workflows/publish.yml`. It installs `requirements-ci.txt`, installs D2 and Quarto, renders the site, and deploys `_book/` to GitHub Pages. Local setup uses `requirements.txt`, which includes the shared render dependencies and adds the authoring tools.
 
-Use the `quarto-website` skill for local rendering and preview. Its optional loopback chat backend runs separately from the static GitHub Pages site. `_quarto.yml` permits a render to continue after a code-cell error, so check the render diagnostics as well as the exit status.
+Run the build from the repository root. Quarto supplies the diagram filter through `_quarto.yml`. Moved indexes declare aliases for the former chapter URLs. Use the `quarto-website` skill for local rendering and preview. Its optional loopback chat backend runs separately from the static GitHub Pages site. `_quarto.yml` permits a render to continue after a code-cell error, so check the render diagnostics as well as the exit status.

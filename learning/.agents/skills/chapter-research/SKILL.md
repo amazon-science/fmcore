@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Chapter research
 
-Run this stage when the user explicitly invokes `chapter-research`. The deliverable is `<Topic>/<Chapter>/TEXTBOOK-PLAN.md`. Establish the topic, prior knowledge, learning goals, target depth (graduate by default), and output directory from the request. Where an existing chapter or plan is named, use its layout. Record the learning question in neutral language suitable for publication. Keep the original prompt and personal context out of the chapter files.
+Run this stage when the user explicitly invokes `chapter-research`. The deliverable is `modules/<Module>/<Chapter>/TEXTBOOK-PLAN.md`. Establish the topic, prior knowledge, learning goals, target depth (graduate by default), and output directory from the request. Where an existing chapter or plan is named, use its layout. Record the learning question in neutral language suitable for publication. Keep the original prompt and personal context out of the chapter files.
 
 ## Gather and verify evidence
 

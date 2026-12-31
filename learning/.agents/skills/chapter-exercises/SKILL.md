@@ -14,7 +14,7 @@ Select the operation from the request. **Check** inspects existing questions, an
 
 === USER INPUT ===
 
-The user will provide **the path to the chapter's index `.qmd` file** (e.g., `Agentic Systems/LLM and VLM Agentic Systems.qmd`). This file contains `{{< include >}}` statements pointing to all section files.
+The user will provide **the path to the chapter's index `.qmd` file** (e.g., `modules/Agentic Systems/LLM and VLM Agentic Systems.qmd`). This file contains `{{< include >}}` statements pointing to all section files.
 
 **Your first step:** Read the index file, identify all section files, then process them one by one.
 

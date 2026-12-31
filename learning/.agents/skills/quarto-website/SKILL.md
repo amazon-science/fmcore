@@ -17,10 +17,10 @@ Run website commands from the Git repository root with the `ai-learning-gems` co
 ## Render
 
 ```bash
-conda run -n ai-learning-gems quarto render "Topic/Chapter.qmd"
+conda run -n ai-learning-gems quarto render "modules/Module/Chapter.qmd"
 ```
 
-Use `quarto render` for an explicitly requested whole-site build. The project configuration invokes the skill-owned listing and post-render helpers.
+Use `quarto render` for an explicitly requested whole-site build. Quarto renders the root homepage and `modules/*/*.qmd` chapter indexes from the repository root. The project configuration supplies the diagram filter and invokes the skill-owned listing and post-render helpers.
 
 Check the render diagnostics, section includes, references, figures, code outputs, and exercise controls. `_quarto.yml` currently permits rendering to continue after a code error, so inspect diagnostics as well as the exit code.
 
@@ -34,8 +34,8 @@ The preview binds to `127.0.0.1:4200`. It rebuilds a chapter when its included s
 
 ## Build helpers
 
-- `scripts/generate-listings.py` creates the website chapter listing.
-- `scripts/clean-render-artifacts.sh` removes generated asset folders beside chapter indexes.
+- `scripts/generate-listings.py` creates the chapter data from `modules/`. `templates/module-cards.ejs.md` groups the homepage cards by module.
+- `scripts/clean-render-artifacts.sh` removes generated figure and library folders beside chapter indexes under `modules/`.
 - `scripts/build-chat.sh` copies the browser chat script beside its CSS.
 - `scripts/build-highlighter.sh` copies the highlighter script beside its CSS.
 - `scripts/fix-panel-esm.sh` supplies Panel's required module shim.

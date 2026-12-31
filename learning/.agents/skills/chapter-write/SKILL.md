@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Write a textbook chapter
 
-Run this stage when the user explicitly requests `chapter-write`. The usual input is a completed `<Topic>/<Chapter>/TEXTBOOK-PLAN.md` (or the specific versioned plan the user names) and optionally a specific section or passage. Deliver the editable Quarto chapter or the requested revision. A later chapter stage starts only when explicitly selected.
+Run this stage when the user explicitly requests `chapter-write`. The usual input is a completed `modules/<Module>/<Chapter>/TEXTBOOK-PLAN.md` (or the specific versioned plan the user names) and optionally a specific section or passage. Deliver the editable Quarto chapter or the requested revision. A later chapter stage starts only when explicitly selected.
 
 ## Required skills
 
@@ -50,7 +50,7 @@ Keep the same situation throughout. For a meaningful contrast, change a paramete
 
 ## Step 1. Set up the files and opening
 
-Use `<Topic>/<Chapter>.qmd` as the index and its sibling `<Chapter>/` directory for `TEXTBOOK-PLAN.md`, numbered `_NN-name.qmd` sections, and `images/`. Give each section file one labeled `##` heading. Put its collapsible source callout immediately after that heading. Put each quoted `{{< include >}}` on its own line in the index, in teaching order. On revision, use the existing index, labels, and include paths. Limit changes to the requested passage and genuine dependencies.
+Use `modules/<Module>/<Chapter>.qmd` as the index and its sibling `<Chapter>/` directory for `TEXTBOOK-PLAN.md`, numbered `_NN-name.qmd` sections, and `images/`. Give each section file one labeled `##` heading. Put its collapsible source callout immediately after that heading. Put each quoted `{{< include >}}` on its own line in the index, in teaching order. On revision, use the existing index, labels, and include paths. Limit changes to the requested passage and genuine dependencies.
 
 Open with a case the intended reader can understand. Supply the decision or puzzle, observations, inputs, and constraint. Work through enough of it for the reader to predict or explain a result. Use the verified opening figure from the catalog, or make one from the example using verified material. Store the asset under the chapter’s `images/` and use a path relative to the index. Use `fletcher-diagram` for new diagrams and Python for data plots. Identify the quantities, axes, or connected parts the reader will encounter; the caption should explain how the figure answers the opening question and credit the source when borrowed.
 
@@ -86,7 +86,7 @@ Compare the response with the intended answer and original sources. Distinguish 
 
 In `_99-closing.qmd`, return to the opening question and state what the reader can now explain, calculate, or decide. Use the planned takeaways, completed concept map, retrieval questions with answers, common mistakes, and verified further readings. Preserve section-local explanations of essential prerequisites. If the plan calls for a substantial refresher, put it in `_98-math-background.qmd` and reference it where the reader first needs it.
 
-From the repository root render the actual chapter index with `quarto render "<Topic>/<Chapter>.qmd"` in the project environment. Check diagnostics as well as the exit status, since the project permits code-cell errors in a render. Inspect the opening figure and caption, include order, source links, equations and symbol definitions, cross-references, and any existing code or interactive exercise blocks affected by the change. Confirm that a scoped revision preserves unrelated passages, labels, and markup. Fix issues within scope and repeat the affected checks. If rendering or inspection is unavailable, report what remains unverified.
+From the repository root render the actual chapter index with `quarto render "modules/<Module>/<Chapter>.qmd"` in the project environment. Check diagnostics as well as the exit status, since the project permits code-cell errors in a render. Inspect the opening figure and caption, include order, source links, equations and symbol definitions, cross-references, and any existing code or interactive exercise blocks affected by the change. Confirm that a scoped revision preserves unrelated passages, labels, and markup. Fix issues within scope and repeat the affected checks. If rendering or inspection is unavailable, report what remains unverified.
 
 Before delivery, read the chapter in include order from the learner's perspective. Explain how the running example and the reader's task change from each section to the next. Resolve contradictions in numbers, prerequisites, figure labels, or terminology. After a repair, check its neighboring paragraphs and the later section that uses its result. In a scoped revision, check the affected reading sequence. A clean vocabulary scan alone cannot pass this check.
 

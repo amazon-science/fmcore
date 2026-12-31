@@ -19,7 +19,7 @@ Because IDE agents rewrite files from scratch on each edit, a single-file approa
 ### File Structure
 
 ```
-Statistics/
+modules/Statistics/
 ├── Bayesian Credible Intervals.qmd          ← Index file (includes all sections)
 └── Bayesian Credible Intervals/             ← Folder (same name as index)
     ├── TEXTBOOK-PLAN.md                     ← Created by the research workflow
@@ -43,7 +43,7 @@ Statistics/
 
 ## Index File Template
 
-The index file contains the YAML header and include statements. Most settings are inherited from `_quarto.yml`. Embed rendered Fletcher figures as images.
+The index file contains the YAML header and include statements. The diagram filter and common render settings are inherited from the root `_quarto.yml`. Embed rendered Fletcher figures as images.
 
 Example:
 
@@ -68,7 +68,7 @@ title: "Bayesian Credible Intervals"
 **CRITICAL:** The `{{< include >}}` shortcode must be:
 - On its own line
 - With blank lines above and below
-- Path is relative to the index file location
+- Top-level includes use paths relative to the index. For an include inside a section, use a project-relative path starting with `/modules/` so Quarto resolves it consistently during inspection and rendering.
 - **ALWAYS quote the path** (wrap in `"..."`) — Quarto splits on spaces, so unquoted paths like `Vision Transformers/file.qmd` will fail with "could not find file" errors
 
 ---
