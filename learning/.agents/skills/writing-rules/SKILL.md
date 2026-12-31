@@ -44,6 +44,10 @@ Look for bare author–year citations, venue–year tags, and named methods or d
 
 ## Engaging writing
 
+Let the reader experience the decision before asking them to learn the method. Show who needs an answer, the information available to them, the cost of a bad or late answer, and what still puzzles them after a reasonable first attempt. One concrete detail can do this work: a parcel is needed before the buyer leaves on Friday. Two shops both quote a mean delivery time of 2 days. What else would you ask before ordering? The deadline gives the reader a reason to care about variation. Make any invented situation or timing clearly illustrative.
+
+Give each major section a reason to come next. Use its result to change what the person can decide, or to identify the missing observation they now need. If an exercise would interrupt the moment a reader needs an explanation, finish the explanation and offer the variation later. Preserve the conditions, numbers and uncertainty that make the conclusion true.
+
 Start from a question the intended reader has the background to ask. Give the information needed to predict an outcome, make a choice, or notice a discrepancy. Work the example far enough to deliver an answer. Introduce the formal name when having a name helps the reader use the result. A reader who already knows the mechanism may need only a short reminder.
 
 For example, a bag contains 3 red balls and 2 blue balls. The reader draws a red ball and keeps it. Ask for the chance that the next ball is red. Show what changed: 2 red balls remain among 4, so the probability has fallen from 3/5 to 2/4. Returning the first ball would restore both original counts. The example gives the reader a reason to distinguish sampling with and without replacement.

@@ -11,6 +11,10 @@ Start from the question the learner should be able to answer by examining the fi
 
 ---
 
+## Opening scene and technical overview
+
+For a motivating example, brief a scene illustration showing the person, the evidence they can see and the decision they face. Place it near the start of the scene and make its relevance clear in the caption. Prefer image generation when available for an illustrative situation. A licensed photograph with verified provenance can serve the same purpose. Inspect the actual asset, write descriptive alt text, and credit the source, license, and edits where applicable. If no suitable visual is available, keep the scene understandable in prose and report the missing image. Use verified diagrams or data plots in the overview for mechanisms, measurements, and technical labels, after the text introduces them.
+
 ## Briefing a figure worker
 
 Give the worker this skill path, the learning question and reader prerequisites, the selected running example and fixed inputs, the section brief, the passage immediately before and after the figure, and the exact source passages or data. Include the figure's job, units, notation, established colors, and the label or comparison the learner should notice. Supply paths the worker can actually open. An inherited conversation may help; check that the worker has the required inputs even when the harness supports inheritance.
