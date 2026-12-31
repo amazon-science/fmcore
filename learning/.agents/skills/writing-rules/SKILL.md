@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 Read this guide when the user explicitly selects it or an explicitly selected workflow assigns prose work under these rules. Apply it to the assigned text, including headings, examples, exercises, captions, and tables. Ordinary chat uses the communication rules in the project instructions. A writer uses these tests to draft; an editor uses them to identify specific passages that need repair. The chapter plan supplies the audience, learning goals, and scope.
 
+**Never use contractions in authored textbook prose.** Write the full form in narrative, invented dialogue, headings, captions, tables, exercises, and feedback. For example, write “you are,” “cannot,” and “we will.” When editing, check straight and curly apostrophes and read the surrounding words to choose the correct expansion. Preserve possessives such as “the buyer’s receipt.” If quoted source wording contains a contraction, use an exact excerpt without it or a faithful attributed paraphrase. Preserve source titles, identifiers, and code exactly.
+
 ## Before and after
 
 **Never use mannered prose.** State what happens and who or what causes it. Keep the original technical meaning, conditions, and uncertainty. Use pairs like these when diagnosing a passage:
@@ -62,7 +64,7 @@ If “this” could refer to the operation, its input, or its result, name the r
 
 ## Mathematical and narrative prose
 
-When explaining a mechanism or derivation, make the objects, operations, and conditions literal. This applies even in a paragraph with no equations. In a narrative passage, a familiar situation can supply motivation and a concrete choice. Keep the vocabulary accessible to the intended reader without removing mathematical detail. Natural contractions and direct address are appropriate where they read well.
+When explaining a mechanism or derivation, make the objects, operations, and conditions literal. This applies even in a paragraph with no equations. In a narrative passage, a familiar situation can supply motivation and a concrete choice. Keep the vocabulary accessible to the intended reader without removing mathematical detail. Use direct address when it helps the reader follow the decision.
 
 In mathematical prose, prefer “estimate,” “determine,” or “separate” to “pin down,” “nail down,” or “tease apart.” Name the inputs and outputs. When mapping a familiar method to a new one, explicitly pair its quantities and symbols. A compact table can do this more clearly than a clause with several parenthetical definitions. In narrative prose, give the person a recognizable decision and use the exact everyday word for the action. An idiom that needs local or cultural knowledge adds a second lesson. A familiar phrasal verb such as “add up” can stay when its meaning is clear. Math accuracy and simple English apply even when a mathematical claim has no displayed equation.
 
