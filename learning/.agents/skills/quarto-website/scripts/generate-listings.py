@@ -1,8 +1,8 @@
 """Pre-render script: scans for textbook chapters and generates a YAML listing file.
 
-A "textbook chapter" is a .qmd file at depth 2 (Topic/Chapter.qmd) that:
+A "textbook chapter" is a .qmd file at modules/Module/Chapter.qmd that:
   1. Has a `title:` field in its YAML front matter
-  2. Has a companion folder (Topic/Chapter/) containing _0*.qmd section files
+  2. Has a companion folder (modules/Module/Chapter/) containing _0*.qmd section files
 
 This script writes chapters.yml which index.qmd uses as its listing contents.
 """
@@ -39,14 +39,14 @@ def find_textbook_chapters():
         render = [render]
     excluded = [pattern[1:] for pattern in render if pattern.startswith("!")]
     topics = {}
-    for qmd in sorted(glob.glob("*/*.qmd")):
+    for qmd in sorted(glob.glob("modules/*/*.qmd")):
         if any(fnmatchcase(qmd, pattern) for pattern in excluded):
             continue
         basename = os.path.basename(qmd)
         if basename.startswith("_") or basename == "index.qmd":
             continue
 
-        chapter_dir = qmd.replace(".qmd", "")
+        chapter_dir = os.path.splitext(qmd)[0]
         section_files = glob.glob(os.path.join(chapter_dir, "_0*.qmd"))
         if len(section_files) == 0:
             continue
@@ -55,13 +55,13 @@ def find_textbook_chapters():
         if not title:
             continue
 
-        topic = os.path.dirname(qmd)
+        topic = os.path.basename(os.path.dirname(qmd))
         if topic not in topics:
             topics[topic] = []
 
         topics[topic].append({
             "title": title,
-            "path": qmd.replace(".qmd", ".html"),
+            "path": chapter_dir + ".html",
             "categories": [topic],
         })
 
@@ -72,8 +72,8 @@ def main():
     topics = find_textbook_chapters()
 
     items = []
-    for topic in sorted(topics.keys()):
-        for chapter in sorted(topics[topic], key=lambda c: c["title"]):
+    for topic in sorted(topics, key=str.casefold):
+        for chapter in sorted(topics[topic], key=lambda item: item["title"].casefold()):
             items.append(chapter)
 
     with open("chapters.yml", "w") as f:

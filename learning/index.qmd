@@ -1,19 +1,14 @@
 ---
 title: "AI Learning Gems"
 subtitle: "A Curated Collection of Technical Deep Dives"
+number-sections: false
 listing:
   id: chapters
   contents: chapters.yml
-  type: grid
-  grid-columns: 3
-  sort: "title"
-  fields: [title]
-  grid-item-border: true
-  filter-ui: true
-  sort-ui: false
+  template: .agents/skills/quarto-website/templates/module-cards.ejs.md
 ---
 
-Each chapter is a self-contained deep dive, written in a textbook style with rigorous notation, worked examples, and intuitive explanations. Use the **search bar** above to find any topic, or browse below.
+Each chapter is a self-contained deep dive, written in a textbook style with rigorous notation, worked examples, and intuitive explanations. Search the site or browse the modules below.
 
 ::: {#chapters}
 :::

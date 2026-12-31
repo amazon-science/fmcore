@@ -1,7 +1,7 @@
 ---
 title: "Learning from Preference Data"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
+aliases:
+  - "/Post-Training LLMs/Learning from Preference Data.html"
 ---
 
 {{< include "Learning from Preference Data/_01-introduction.qmd" >}}

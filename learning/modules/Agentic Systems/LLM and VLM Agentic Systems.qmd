@@ -1,8 +1,7 @@
 ---
 title: "LLM/VLM Agentic Systems — From Foundations to Frontiers"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
-
+aliases:
+  - "/Agentic Systems/LLM and VLM Agentic Systems.html"
 ---
 
 {{< include "LLM and VLM Agentic Systems/_01-introduction.qmd" >}}

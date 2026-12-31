@@ -1,7 +1,7 @@
 ---
 title: "LLM-as-a-Judge"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
+aliases:
+  - "/Steering LLMs/LLM-as-a-Judge.html"
 ---
 
 {{< include "LLM-as-a-Judge/_01-introduction.qmd" >}}

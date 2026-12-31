@@ -1,7 +1,7 @@
 ---
 title: "Mixture of Experts in Transformers"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
+aliases:
+  - "/Deep-Learning/Mixture of Experts.html"
 ---
 
 {{< include "Mixture of Experts/_01-introduction.qmd" >}}

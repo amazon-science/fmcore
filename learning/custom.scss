@@ -14,3 +14,23 @@ strong, b {
   padding: 10px;
   background: #fff;
 }
+.chapter-module { margin-block: 2rem; }
+
+.chapter-grid {
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+}
+
+.chapter-card {
+  display: block;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.375rem;
+  text-decoration: none;
+}
+
+.chapter-card:hover, .chapter-card:focus-visible {
+  border-color: currentColor;
+  text-decoration: underline;
+}

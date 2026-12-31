@@ -1,7 +1,7 @@
 ---
 title: "Agents For Scientific Discovery"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
+aliases:
+  - "/Agentic Systems/Agents For Scientific Discovery.html"
 ---
 
 {{< include "Agents For Scientific Discovery/_01-introduction.qmd" >}}

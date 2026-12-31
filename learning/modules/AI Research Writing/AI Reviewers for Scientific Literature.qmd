@@ -1,7 +1,7 @@
 ---
 title: "AI Reviewers for Scientific Literature"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
+aliases:
+  - "/AI Research Writing/AI Reviewers for Scientific Literature.html"
 ---
 
 {{< include "AI Reviewers for Scientific Literature/_01-introduction.qmd" >}}

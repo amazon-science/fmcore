@@ -1,7 +1,7 @@
 ---
 title: "Vision Transformers (ViTs) and Vision-Language Models (VLMs)"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
+aliases:
+  - "/Transformers/Vision Transformers and VLMs.html"
 ---
 
 {{< include "Vision Transformers and VLMs/_01-introduction.qmd" >}}

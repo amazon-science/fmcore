@@ -1,7 +1,7 @@
 ---
 title: "Datasets & Benchmarks Papers — What They Are, Why They Matter, and How to Write Them"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
+aliases:
+  - "/AI Research Writing/Dataset and Benchmark Papers.html"
 ---
 
 {{< include "Dataset and Benchmark Papers/_01-introduction.qmd" >}}

@@ -14,11 +14,11 @@
 /_book/
 /_site/
 /chapters.yml
-.quarto/
+/.quarto/
 _freeze/
 .jupyter_cache/
 .ipynb_checkpoints/
-*.quarto_ipynb
+**/*.quarto_ipynb
 **/*_files/figure-html/
 **/*_files/libs/
 **/static/extensions/panel/

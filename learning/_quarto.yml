@@ -2,12 +2,8 @@ project:
   type: website
   output-dir: _book
   render:
-    - "**/*.qmd"
-    - "!emails/**"
-    - "!providers/**"
-    - "!reports/**"
-    - "!tmp/**"
-    - "!sources/**"
+    - index.qmd
+    - "modules/*/*.qmd"
   pre-render:
     - .agents/skills/quarto-website/scripts/generate-listings.py
   post-render:

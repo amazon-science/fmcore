@@ -1,7 +1,7 @@
 ---
 title: "LLM Prompt Optimization — From Textual Gradients to Multi-Objective Evolution"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
+aliases:
+  - "/Steering LLMs/Automatic Prompt Optimization.html"
 ---
 
 {{< include "Automatic Prompt Optimization/_01-introduction.qmd" >}}

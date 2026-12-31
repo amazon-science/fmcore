@@ -1,7 +1,7 @@
 ---
 title: "GRPO and RLVR"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
+aliases:
+  - "/Post-Training LLMs/GRPO and RLVR.html"
 ---
 
 {{< include "GRPO and RLVR/_01-introduction.qmd" >}}

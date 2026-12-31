@@ -20,7 +20,7 @@ PORT = 4200
 def section_versions():
     """Group Quarto partials and included HTML controls by their chapter index."""
     versions = {}
-    for chapter in REPO.glob('*/*.qmd'):
+    for chapter in REPO.glob('modules/*/*.qmd'):
         directory = chapter.with_suffix('')
         if chapter.name.startswith('_') or not directory.is_dir():
             continue

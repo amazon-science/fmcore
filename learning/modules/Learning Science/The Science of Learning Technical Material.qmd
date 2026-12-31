@@ -1,7 +1,7 @@
 ---
 title: "The Science of Learning Technical Material"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
+aliases:
+  - "/Learning Science/The Science of Learning Technical Material.html"
 ---
 
 {{< include "The Science of Learning Technical Material/_01-how-brain-learns.qmd" >}}

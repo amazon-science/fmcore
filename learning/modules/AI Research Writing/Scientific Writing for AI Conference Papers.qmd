@@ -1,7 +1,7 @@
 ---
 title: "Scientific Writing for AI Conference Papers"
-filters:
-  - ../_extensions/pandoc-ext/diagram/diagram.lua
+aliases:
+  - "/AI Research Writing/Scientific Writing for AI Conference Papers.html"
 ---
 
 {{< include "Scientific Writing for AI Conference Papers/_01-introduction.qmd" >}}
