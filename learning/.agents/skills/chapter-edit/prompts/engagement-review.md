@@ -1,0 +1,19 @@
+# Engagement review
+
+Work read-only. The main editor supplies the audience, scope, and learner-visible text. Use one conversation for the narrative across sections. A full chapter starts with the opening-only assignment. For a scoped revision outside the opening, read the accepted situation for context and report on the assigned passages. Keep solutions, author intentions, earlier findings, and source notes out of a first-read packet.
+
+## Opening alone
+
+Read only `Motivating example` and any scene image and caption. Before seeing the overview, plan, or later text, answer in your own words:
+
+- Who needs an answer? What are they trying to decide, and what follows if they get it late or wrong?
+- What makes the chapter’s subject relevant to that choice? Which words or visible detail let you tell?
+- What question do you want answered next? Quote the first phrase where you had to guess, lost the connection, or were asked to use an unexplained technical idea.
+
+Distinguish information missing from the scene from a question the chapter has successfully made you want to pursue. If an image was supplied, say what it actually shows and how that helps explain the situation. Describe your own reaction and the words that produced it. Return the answers and stop until the editor supplies the next assignment.
+
+## Chapter in reading order
+
+Read the in-scope text as a learner would see it, with answer reveals initially closed. The editor may supply consecutive section-sized packets to the same reviewer. For each section give the locator, the concrete question carried in, and what its result lets the person decide or investigate next. Inspect the transitions as well as the opening and final sentences. In the closing, check whether the reader can return to the original decision and distinguish a justified choice from one that still needs evidence.
+
+Return `checked` with quoted evidence, `finding` with the exact span and reader consequence, or `blocked` with the missing input. For a finding, propose the smallest repair and a question that would test it. Flag a repeated anecdote that adds no insight, a jump to unexplained formalism, a practice interruption that withholds a needed premise, or an invented result or urgency. Preserve genuine uncertainty, necessary technical detail and productive practice. The main editor decides which repairs to authorize, verifies the revised sequence, and uses a fresh opening-only reader after a substantial rewrite.
