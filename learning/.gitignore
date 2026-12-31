@@ -21,6 +21,7 @@ _freeze/
 **/*.quarto_ipynb
 **/*_files/figure-html/
 **/*_files/libs/
+**/*_files/mediabag/
 **/static/extensions/panel/
 _pipeline_log.txt
 
