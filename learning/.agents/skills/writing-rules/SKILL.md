@@ -160,6 +160,8 @@ For a textbook section (`##`), name the concept being introduced. Prefer 1–4 w
 
 ## Forecasting counts and transitions
 
+Use `(a)–(c)` or `(i)–(iii)` for a small set of consequential choices that later passages develop. Keep the choices parallel, reuse their names when they return, and check where each is resolved. Everyday lists can stay in ordinary prose.
+
 When the reader must track a set of cases or steps, give its size if known and distinguish the items clearly. Use a short list for parallel cases and a numbered sequence when order matters. For example, “Two choices determine the estimate: which reviews count and how much weight each gets.” The count lets the reader check whether both choices have been covered. Keep a linked calculation intact in prose when a list would hide the dependence. At a transition, identify the result that carries forward, the next question, and why it follows. Supply only the part missing from the adjacent prose or heading.
 
 ## Pedagogical coherence

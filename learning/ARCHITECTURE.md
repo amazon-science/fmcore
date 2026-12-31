@@ -19,6 +19,8 @@ ARCHITECTURE.md
     coloring.md
     prompts/section-review.md
     prompts/engagement-review.md
+    prompts/mental-model-review.md
+    prompts/comment-resolution.md
   chapter-exercises/
   chapter-research/
   chapter-update/
@@ -85,13 +87,15 @@ modules/<Module>/
 |---|---|
 | `chapter-research` | Uses `deep-factual-search` for verified evidence, then writes `TEXTBOOK-PLAN.md` with the learning question, teaching order, section readings, and figure catalog. |
 | `chapter-write` | Checks the original evidence, briefs its `prompts/running-example.md` worker on the section plan, chooses a running example, and writes the chapter. It can resume the research workers for evidence gaps. |
-| `chapter-edit` | Audits wording, comprehension, engagement, and fading/evidence before editing, decides each finding, resumes section workers for approved repairs, verifies the diff, then colors and renders the finished chapter. |
+| `chapter-edit` | Audits wording, comprehension, engagement, mental models and logical flow, and fading/evidence before editing, decides each finding, resumes section workers for approved repairs, verifies the diff, then colors and renders the finished chapter. |
 | `chapter-exercises` | Adds verifiable interactive exercises to the edited sections using `exercise-syntax`. |
 | `chapter-update` | Revises an existing chapter for new material and updates its plan and affected sections. |
 
 Each chapter stage requires explicit user invocation. Use `$chapter-research` in Codex or `/chapter-research` in a slash-command client. To request several stages, name them in order. Each skill declares `disable-model-invocation: true` and has a Codex `agents/openai.yaml` with `allow_implicit_invocation: false`. Root `AGENTS.md` gives the same instruction for clients that rely on prose. Antigravity documents this flag for plugin skills; enforcement for standalone workspace skills is unverified. Pass the plan path to the writer and the chapter index path to the later stages. The main agent coordinates the sequence through these files. The root `DESIGN-PROPOSAL-*.md` files describe proposed workflows. The published repository has no executable chapter workflow runner.
 
 The `chapter-write` example designer compares 10 candidates against the entire outline when the example is open, or develops just the case fixed by the user. The writer reconciles the hook, section plan, figures, notation and remaining teaching tasks against the decision. Once the case is chosen, the same worker drafts `Motivating example`. The writer checks its technical claims and places model setup and technical figures in `Chapter overview`. A separate engagement reviewer reads the opening alone, then follows the reader’s decision through the sections and closing. The main writer tracks candidate-by-section coverage across bounded worker assignments, selects the example and records the stable assumptions and changes for each section. For a figure assignment, `visualization-rules` gives the worker context requirements and the main writer checks the render with its surrounding text. `chapter-exercises` inspects the worked steps already taught before turning one into independent practice.
+
+The writer keeps the case record in its ignored run. The engagement auditor checks the people and their decisions. A dedicated mental-model auditor traces paragraph-level dependencies using the learner-visible manuscript. One independent final auditor starts from the complete original reviewer comments, verifies each part against the final revision, and returns any omissions for repair.
 
 The section auditor receives a specific passage and check and returns evidence and an acceptance test; a later, separately authorized repair returns its before/after location. The writer and editor share `writing-rules/prompts/comprehension-reader.md` for a learner-visible reading test. The reader receives only what is visible before answering the checkpoint, with hidden solutions and raw exercise attributes removed. For a full or resumable run the editor keeps starting copies and a section-by-review-family record under `.cache/chapter-edit/<run-id>/`. It checks the complete final diff against authorized changes and reports unreviewed assignments separately from unresolved findings. Exercises currently use local question types and worked feedback; optional learner-requested OpenRouter grading is a TODO in `chapter-exercises`.
 
