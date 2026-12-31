@@ -72,6 +72,7 @@ For a full main section use at least 1,500 words of explanatory prose, normally 
 
 ## Step 3. Test and repair the section before moving on
 
+- Apply the [paragraph context check](../writing-rules/SKILL.md#check-each-paragraph-in-reading-order) to each in-scope paragraph in manuscript order. When a section changes perspective or configuration, verify the handoff or changed assumption at the first sentence that needs it.
 - Test each section by answering its planned reader question from the text available at that point. Check the first use of terms, inputs to each calculation, the scope of stated results, and the connections between adjacent sentences. Use the chapter's existing reader-state checks or verifier if it has them. Run deterministic checks for questions with exact answers, numbers, symbols, and links.
 - Record a specific failure before repairing a passage. Name the question the reader cannot answer, quote the relevant words, and identify the missing information, unclear reference, or interruption. Revise that passage and its necessary neighbors within the requested scope.
 - Compare the proposed repair with the last accepted draft using the same checks. Keep it when it resolves the failure, preserves supported claims and the answers to already passing reader questions, and stays within scope. Read the changed sequence and check its dependent passages. If it introduces another problem, revise the candidate again or retain the last accepted draft. Stop when the checks pass or a specific missing input prevents progress.

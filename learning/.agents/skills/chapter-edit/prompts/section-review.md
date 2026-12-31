@@ -23,6 +23,8 @@ Bound a single assignment to one passage or neighboring passages and one purpose
 
 Use the shared `writing-rules` guide. Assess only the assigned check and span. The main editor distributes the 12 word-level judgments, citations and comparisons, headings, syntax, paragraph coherence, and emphasis across the assignments and reconciles their combined coverage. Include authored captions and tables. For a dense paragraph, trace the first plausible wrong reading: what a clause could attach to, what a pronoun could name, or which premise a learner still lacks. Splitting one paragraph can leave the same missing premise in 2 shorter paragraphs. Supply the missing relation and retest it in reading order. For a proposed repair, return the section path, heading and exact words, rule, concrete reading problem, smallest change, and a check that would distinguish success from failure. Flag uncertainty about facts, equations, figures, or terminology for the main editor. Return “checked, no finding” or a specific coverage gap for remaining families. A justified technical term can pass even when it matches a word list. Stop here until the main editor sends decisions.
 
+For an assigned context check, follow [the paragraph procedure and return fields](../../writing-rules/SKILL.md#check-each-paragraph-in-reading-order). Inspect the text available up to each first use. Report each distinct problem in a compound comment so the editor can verify every part.
+
 ### Audit reply
 
 - **Coverage:** assignment ID, exact passage inspected, checks attempted and any check blocked or inapplicable with a reason. Use “checked, no finding” only after inspecting the assigned span.
