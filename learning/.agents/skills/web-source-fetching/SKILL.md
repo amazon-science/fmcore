@@ -16,7 +16,7 @@ Resolve all commands from the Git repository root and use the `ai-learning-gems`
 
 The helpers in `scripts/` own URL-based source paths and return the actual Markdown path. Static extraction can produce a URL-slug filename, while browser extraction produces `content.md`. Record the returned path in the source manifest.
 
-For PDF transcription, apply the `transcribe` skill and preserve its document-isolation requirements. Native Mistral OCR is selected only by `TRANSCRIBE_MODEL=mistral-ocr`, using `MISTRAL_API_KEY`. The Mistral-specific examples below apply only to that selected mode. Other configured models use the vision workflow.
+For PDF transcription, pass the saved PDF and requested output to [transcribe](../transcribe/SKILL.md). Follow its document isolation, verification and fixing procedure. The skill selects native Mistral OCR only for `TRANSCRIBE_MODEL=mistral-ocr`. Other configured values use the vision workflow.
 
 Harness-specific tool names in the method guide describe capabilities. Use the available equivalent or the skill-owned helper. Reuse source text already available in the current context.
 
@@ -79,17 +79,10 @@ Is it an arXiv paper?
    │           5. Check gwern.net archive
    │           6. Try Wayback Machine
    │           7. Flag to user (LAST RESORT)
-   │           Then: verify with pdfinfo (page count), extract with mistral_ocr.py
+   │           Verify the downloaded PDF with pdfinfo, then use the PDF route below.
    ├─ Is it a PDF?
-   │  ├─ Is it a OneNote export? (single giant page, handwritten ink, no text layer)
-   │  │  └─ YES → python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py file.pdf -o output/
-   │  │           Then feed the extracted PNGs to the IDE's vision LLM (Cursor/Antigravity)
-   │  │           Do NOT use Mistral OCR for handwritten OneNote notes (poor accuracy)
-   │  └─ NO (standard rendered PDF: textbooks, papers, reports, scanned docs)
-   │     ├─ Need high-quality Markdown + images?
-   │     │  ├─ YES → python .agents/skills/transcribe/scripts/mistral_ocr.py file.pdf -o output/
-   │     │  └─ NO (just text) → pdftotext -layout file.pdf > file.txt
-   │     └─ Alternative: marker-pdf (local, slower)
+   │  ├─ Transcription requested, or scans, handwriting, equations or figures needed → apply transcribe.
+   │  └─ Only existing selectable text needed → pdftotext -layout. If unusable, apply transcribe.
    ├─ Is it a DOCX file?
    │  ├─ YES → pandoc input.docx -o output.md (works well)
    │  └─ NO
@@ -203,108 +196,17 @@ curl -sL "https://raw.githubusercontent.com/OWNER/REPO/BRANCH/PATH" -o ".cache/s
 
 ### PDF Files (General — Non-arXiv)
 
-PDFs fall into two categories that require different tools:
+Save the original PDF under `.cache/sources/<doc-slug>/` and retain its URL and bibliographic details. When the user requests transcription, give the local PDF to [transcribe](../transcribe/SKILL.md). Use the verified output path it returns in the source manifest.
 
 #### OneNote PDF Exports (Handwritten Notes)
 
-**Best approach**: `.agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py` + IDE vision LLM
-
-OneNote exports PDFs as a single continuous page (often 100+ inches tall) with all content as vector ink strokes and **zero selectable text**. Standard PDF tools (Mistral OCR, Marker, pdftotext) produce poor results on these because they expect multi-page documents with text layers. Mistral OCR in particular misreads domain-specific terms in handwriting (e.g., "Frequentist" → "Frequently", "Bayesian" → "Barysian").
-
-**How to identify a OneNote export**: single PDF page, height >> width (e.g., 24in x 145in), no extractable text beyond a title/timestamp, thousands of vector drawing paths.
-
-**Workflow**:
-```bash
-# Step 1: Split into virtual page PNGs
-python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py "path/to/notes.pdf" -o output/
-
-# Step 2: Feed the PNGs in output/images/ to the IDE's vision LLM
-# (Cursor, Antigravity, Google AI Studio — use the prompt in output/PROMPT.md)
-```
-
-**What you get**:
-```
-output/
-├── PROMPT.md            ← Ready-to-paste prompt for the vision LLM
-└── images/              ← Virtual page PNGs (11in tall, 1in overlap)
-    ├── page_000.png
-    ├── page_001.png
-    └── ...
-```
-
-**Customization**:
-```bash
-# Taller virtual pages for dense notes:
-python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py notes.pdf --page-height 14 --overlap 1.5
-
-# Lower zoom for smaller file sizes:
-python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py notes.pdf --zoom 2
-```
-
-**Do NOT use `--ocr mistral` for handwritten notes.** The flag exists but Mistral OCR's handwriting recognition is unreliable for technical/mathematical content. Always use the IDE's vision LLM (Gemini, Claude, GPT) which handles handwriting significantly better.
+A tall, single-page PDF with vector handwriting and little selectable text may be a continuous OneNote canvas. Pass the original to `transcribe`. Its PDF preflight handles geometry, rotation, annotations, and splitting before transcription. Use the configured backend and leave page inspection, corrections and document contents with the assigned workers.
 
 #### Standard Rendered PDFs (Textbooks, Papers, Reports)
 
-**Best approach**: Mistral OCR via `.agents/skills/transcribe/scripts/mistral_ocr.py`
+If all you need is the document’s existing text layer, `pdftotext -layout` can copy it into a text file. Check that the result contains the expected material. For scans, missing or unusable text, layout-sensitive equations or tables, or a verified transcript with figures, follow [transcribe](../transcribe/SKILL.md). Include any figure requirements in the assignment and record the actual transcript and figure locations returned. The skill owns backend selection and verification for both supported modes.
 
-For PDFs that don't have LaTeX source (scanned documents, non-arXiv papers, reports, textbook chapters), use the Mistral OCR script which produces high-quality Markdown with image extraction. This works well for **rendered/typeset content** (as opposed to handwritten ink).
-
-**Prerequisites**:
-1. Mistral API key in `.env` file: `MISTRAL_API_KEY=your_key_here`
-2. Dependencies: `pip install mistralai python-dotenv`
-
-**Basic usage (with image extraction — default)**:
-```bash
-python .agents/skills/transcribe/scripts/mistral_ocr.py path/to/document.pdf -o output_folder/
-```
-
-**Without image extraction (faster, smaller output)**:
-```bash
-python .agents/skills/transcribe/scripts/mistral_ocr.py path/to/document.pdf -o output_folder/ --no-images
-```
-
-**What you get**:
-```
-output_folder/
-├── document.md          ← Markdown with OCR'd text, tables, equations
-└── images/              ← Extracted figures (if --no-images not used)
-    ├── img_0000.png
-    ├── img_0001.png
-    └── ...
-```
-
-**When to use**:
-- Rendered/typeset PDFs (textbooks, papers, reports)
-- Scanned documents with printed text
-- PDFs with complex layouts, tables, equations
-- Non-arXiv papers where LaTeX source isn't available
-- Any PDF where you need both text AND images extracted
-
-**When NOT to use**:
-- OneNote exports or other handwritten-ink PDFs (use `onenote_pdf_to_markdown.py` instead)
-- arXiv papers (download LaTeX source instead)
-
-**Pricing**: Mistral OCR costs ~$1–2 per 1,000 pages (free tier available for experimentation).
-
-**Alternative tools** (lower quality, but local/free):
-- `marker-pdf` — local model, slower, CPU-intensive
-- `pdftotext` — text only, no images or formatting
-
-**Decision tree for PDFs**:
-```
-Is LaTeX source available? (arXiv, GitHub)
-├─ YES → Download LaTeX (see arXiv section above)
-└─ NO
-   ├─ Is it a OneNote export / handwritten ink PDF?
-   │  └─ YES → python .agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py
-   │           Then feed PNGs to IDE vision LLM (Cursor/Antigravity)
-   └─ NO (rendered/typeset PDF)
-      ├─ Need high-quality Markdown + images?
-      │  ├─ YES → python .agents/skills/transcribe/scripts/mistral_ocr.py
-      │  └─ NO (just text)
-      │     └─ pdftotext -layout file.pdf > file.txt
-      └─ Alternative: marker-pdf (local, slower)
-```
+For an arXiv work, prefer its available LaTeX source. If the source is unavailable and the PDF needs transcription, use the same `transcribe` procedure.
 
 ---
 
@@ -449,23 +351,7 @@ wc -c < ".cache/sources/paper-folder/paper.pdf"
 
 **WARNING about `file` vs `pdfinfo`:** The `file` command can misreport page counts. It may say "8 pages" for a PDF that `pdfinfo` correctly reports as 55 pages. **Always use `pdfinfo` for page counts**, not `file`. If `pdfinfo` is not available, install it via `brew install poppler` (macOS) or `apt install poppler-utils` (Linux).
 
-**Extract to markdown after verification:**
-
-```bash
-# Use Mistral OCR for the best quality extraction:
-$(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/transcribe/scripts/mistral_ocr.py \
-  ".cache/sources/paper-folder/paper.pdf" \
-  -o ".cache/sources/paper-folder/"
-
-# For very long papers (40+ pages), use --no-images to reduce API cost:
-$(conda info --base)/envs/ai-learning-gems/bin/python .agents/skills/transcribe/scripts/mistral_ocr.py \
-  ".cache/sources/paper-folder/paper.pdf" \
-  -o ".cache/sources/paper-folder/" --no-images
-
-# Verify extraction produced real content:
-wc -c ".cache/sources/paper-folder/paper.md"
-# Should be >10,000 chars for a real paper extraction
-```
+After verifying the download, follow the [PDF extraction guidance](#standard-rendered-pdfs-textbooks-papers-reports). When transcription is needed, hand the verified PDF to [transcribe](../transcribe/SKILL.md) and record its returned path and coverage. A failed extraction is a gap in this source’s record.
 
 #### Folder Naming for Journal Papers
 
@@ -921,8 +807,7 @@ Download directly with `curl -O` and store locally.
 |------|----------|-------|
 | `.agents/skills/web-source-fetching/scripts/authenticated_extract.py` | **DEFAULT for all web content** (JS, login, images) | ~15s |
 | `.agents/skills/web-source-fetching/scripts/webpage_to_md.py` | Fast fallback for static pages + images | ~3s |
-| `.agents/skills/transcribe/scripts/onenote_pdf_to_markdown.py` | OneNote PDF exports (handwritten ink) → PNGs for vision LLM | ~2-20s |
-| `.agents/skills/transcribe/scripts/mistral_ocr.py` | Rendered/typeset PDF→Markdown + images (NOT for handwriting) | ~5s/page |
+| [transcribe](../transcribe/SKILL.md) | Verified transcription of rendered, scanned, or handwritten PDFs | Depends on pages and configured backend |
 | `git clone` | GitHub repos and gists | ~5s |
 | `curl` | Single raw files, arXiv LaTeX source | <1s |
 | `pandoc` | HTML→MD, DOCX→MD conversion | ~1s |
