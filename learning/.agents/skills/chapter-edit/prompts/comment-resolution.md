@@ -7,7 +7,7 @@ Next obtain the starting manuscript, final revision, complete scoped diff, edito
 - `verified repair`: the final text addresses the full concern and passes its acceptance check.
 - `verified existing text`: the final text or original evidence substantiates a decision to retain it. Explain how it answers the concern.
 - `verified duplicate`: link to the verified repair and check that it addresses this original part too.
-- `open`: omitted, partly addressed, unsupported, outside authorized scope, awaiting an author decision, or blocked by missing evidence. State the remaining work.
+- `open`: omitted, partly addressed, unsupported, outside authorized scope, awaiting an author decision, or blocked by missing evidence. State the remaining work. For a wording defect, propose an exact evidence-supported rewrite and explain its rule and rationale in 1–3 lines. For a missing check or artifact, name the observable correction and acceptance check.
 
 Reconcile the plan and each applicable mandatory requirement against the editor’s coverage record as a separate check from the original comments. For each, identify its owner, the passage, learner result or mechanical evidence that actually tests it, and the revision those observations cover. An absent result or an unsupported “checked” stays open even when every reviewer comment has a disposition. A repaired construction may recur elsewhere in scope. Check the editor followed those occurrences and reopened dependent findings after changes. Name the stage and version at sign-off so later additions receive their own checks.
 
