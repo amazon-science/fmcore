@@ -29,6 +29,8 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup, NavigableString, Tag
 
+from chat_turns import html_export_destination, rebase_html_links, save_html_export
+
 # Timestamp rows such as "October 4 at 10:13 PM" appear as standalone rows in
 # the saved app page and also inside each user bubble.
 _TS_RE = re.compile(
@@ -514,9 +516,10 @@ def _parse_app_page(soup: BeautifulSoup, records: list[dict] | None = None) -> s
     return _format_messages(messages, records)
 
 
-def parse_notion_chat(html: str, records: list[dict] | None = None) -> str:
+def parse_notion_chat(html: str, records: list[dict] | None = None, *, link_prefix: str = "") -> str:
     """Parse Notion AI chat HTML and return a Markdown transcript."""
     soup = BeautifulSoup(html, "html.parser")
+    rebase_html_links(soup, link_prefix)
 
     # Saved app pages carry neither user-step nor editable-root markers; they
     # expose one data-agent-service-find-row per turn instead.
@@ -623,7 +626,7 @@ def main():
         "-o", "--output",
         type=Path,
         default=None,
-        help="Output Markdown file path. Defaults to <input-stem>.md in the same directory.",
+        help="Output Markdown path. Defaults to a new export under .cache/chat-exports/notion-html/ in the repository.",
     )
     args = parser.parse_args()
 
@@ -633,13 +636,11 @@ def main():
         sys.exit(1)
 
     html = input_path.read_text(encoding="utf-8")
-    records = []
-    md = parse_notion_chat(html, records=records)
+    with html_export_destination(input_path, "notion-html", args.output) as (output_path, prefix):
+        records = []
+        md = parse_notion_chat(html, records=records, link_prefix=prefix)
 
-    output_path: Path = args.output or input_path.with_suffix(".md")
-    output_path.write_text(md, encoding="utf-8")
-    from chat_turns import group_messages, save_archive
-    save_archive(output_path, group_messages(records), {"source": str(input_path)})
+        save_html_export(input_path, output_path, md, records)
     print(f"Wrote {len(md):,} chars → {output_path}")
 
 

@@ -5,13 +5,17 @@ from __future__ import annotations
 DEFAULT_TURNS = 30
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import importlib
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
+import tempfile
+from urllib.parse import quote
 
 
 def group_messages(messages):
@@ -43,6 +47,49 @@ def save_archive(path, turns, info=None, exclusive=False):
     with archive.open("x" if exclusive else "w", encoding="utf-8") as stream:
         json.dump(data, stream, ensure_ascii=False, indent=2)
     return archive
+
+
+@contextmanager
+def html_export_destination(source: Path, provider: str, output: Path | None):
+    """Choose the destination and the URL prefix for links back to the HTML’s directory."""
+    directory = None
+    if output is None:
+        cache = Path(__file__).resolve().parents[4] / ".cache" / "chat-exports" / provider
+        cache.mkdir(parents=True, exist_ok=True)
+        # Leave room for the unique suffix, including for multibyte input names.
+        directory = Path(tempfile.mkdtemp(prefix=source.stem[:48] + "-", dir=cache))
+        output = directory / "conversation.md"
+    completed = False
+    try:
+        source_dir = source.parent.resolve()
+        destination_dir = output.parent.resolve()
+        if source_dir.drive.casefold() != destination_dir.drive.casefold():
+            # A relative URL cannot reach a different Windows volume.
+            prefix = source_dir.as_uri().rstrip("/") + "/"
+        else:
+            relative = os.path.relpath(source_dir, destination_dir)
+            prefix = "" if relative == "." else quote(Path(relative).as_posix()) + "/"
+        yield output, prefix
+        completed = output.is_file()
+    finally:
+        if directory is not None and not completed:
+            shutil.rmtree(directory)
+
+
+def rebase_html_links(soup, prefix: str):
+    """Keep relative HTML links and images pointing to the same place after a move."""
+    if not prefix:
+        return
+    for tag in soup.select("a[href], img[src]"):
+        attr = "href" if tag.name == "a" else "src"
+        url = tag[attr]
+        if url and not url.startswith(("/", "#", "?")) and not re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", url):
+            tag[attr] = prefix + url
+
+
+def save_html_export(source: Path, destination: Path, markdown: str, messages):
+    destination.write_text(markdown, encoding="utf-8")
+    save_archive(destination, group_messages(messages), {"source": str(source)})
 
 
 def fenced(text):

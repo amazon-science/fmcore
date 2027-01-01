@@ -30,6 +30,8 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup, NavigableString, Tag
 
+from chat_turns import html_export_destination, rebase_html_links, save_html_export
+
 UTM_RE = re.compile(r"[?&]utm_source=chatgpt\.com$")
 
 # --- helpers ---
@@ -173,8 +175,9 @@ def message_md(role: str, block: Tag) -> str:
     return "\n\n".join(p for p in parts if p)
 
 
-def parse_chat(html: str) -> dict:
+def parse_chat(html: str, *, link_prefix: str = "") -> dict:
     soup = BeautifulSoup(html, "lxml")
+    rebase_html_links(soup, link_prefix)
     for s in soup.find_all(["script", "style"]):
         s.decompose()
     title = soup.title.get_text(strip=True) if soup.title else "ChatGPT chat"
@@ -211,16 +214,14 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("html", type=Path, help="Saved chatgpt.com chat HTML file")
     ap.add_argument("-o", "--output", type=Path,
-                    help="Output .md path (default: next to the HTML file)")
+                    help="Output Markdown path. Defaults to a new export under .cache/chat-exports/chatgpt/ in the repository.")
     args = ap.parse_args()
-    chat = parse_chat(args.html.read_text(encoding="utf-8", errors="replace"))
-    if not chat["messages"]:
-        print("No messages found (data-conversation-role headings).", file=sys.stderr)
-        return 1
-    out = args.output or args.html.with_suffix(".md")
-    out.write_text(to_markdown(chat), encoding="utf-8")
-    from chat_turns import group_messages, save_archive
-    save_archive(out, group_messages(chat["messages"]), {"source": str(args.html)})
+    with html_export_destination(args.html, "chatgpt", args.output) as (out, prefix):
+        chat = parse_chat(args.html.read_text(encoding="utf-8", errors="replace"), link_prefix=prefix)
+        if not chat["messages"]:
+            print("No messages found (data-conversation-role headings).", file=sys.stderr)
+            return 1
+        save_html_export(args.html, out, to_markdown(chat), chat["messages"])
     n_user = sum(m["role"] == "user" for m in chat["messages"])
     print(f"Wrote {out} ({n_user} turns, {len(chat['messages'])} messages)")
     if n_user < 2:

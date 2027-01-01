@@ -113,7 +113,7 @@ The main agent keeps the original workers’ conversation handles, angles, and s
 
 ## Export and context recovery
 
-`chat-export` owns the native Codex, Claude Code, Cursor, and Antigravity readers, Notion export, and conversion of saved Notion, ChatGPT, and claude.ai HTML. One turn is a user prompt and all assistant responses before the next user prompt. The default Revisit scope is 30 turns. Native Markdown exports have a `.turns.json` companion that preserves message boundaries for later reads. The shared reader can also select turns from saved chat HTML and Notion `events.jsonl`.
+`chat-export` owns the native Codex, Claude Code, Cursor, and Antigravity readers, Notion export, and conversion of saved Notion, ChatGPT, and claude.ai HTML. One turn is a user prompt and all assistant responses before the next user prompt. The default Revisit scope is 30 turns. Native Markdown exports and saved-HTML conversions have a `.turns.json` companion that preserves message boundaries for later reads. Each saved-HTML conversion gets its own directory under `.cache/chat-exports/<provider>/` unless the caller supplies an output path. The shared reader can also select turns from saved chat HTML and Notion `events.jsonl`.
 
 - **Codex** follows recorded continuations with their exact cutoffs. Pasted `.txt` instructions in the Codex attachment store are included with their user turn. Other attachments remain file references.
 - **Claude Code** verifies the session ID inside the selected parent JSONL transcript. The claude.ai website uses the separate HTML converter.

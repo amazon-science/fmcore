@@ -28,6 +28,8 @@ from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup, NavigableString, Tag
 
+from chat_turns import html_export_destination, rebase_html_links, save_html_export
+
 # Private-use-area glyphs are icon-font characters (chevrons, copy icons, ...).
 PUA_RE = re.compile(r"[\ue000-\uf8ff]")
 
@@ -174,8 +176,9 @@ def parse_row(row: Tag, with_status: bool) -> dict | None:
     return {"role": "assistant", "time": ts, "text": "\n\n".join(p for p in parts if p)}
 
 
-def parse_chat(html: str, with_status: bool = True) -> dict:
+def parse_chat(html: str, with_status: bool = True, *, link_prefix: str = "") -> dict:
     soup = BeautifulSoup(html, "lxml")
+    rebase_html_links(soup, link_prefix)
     title = soup.title.get_text(strip=True) if soup.title else "Claude chat"
     title = re.sub(r"\s*-\s*Claude\s*$", "", title)
     m = re.search(r"saved from url=\(\d+\)(\S+)", html[:2000])
@@ -207,20 +210,18 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("html", type=Path, help="Saved claude.ai chat HTML file")
     ap.add_argument("-o", "--output", type=Path,
-                    help="Output .md path (default: next to the HTML file)")
+                    help="Output Markdown path. Defaults to a new export under .cache/chat-exports/claude-ai/ in the repository.")
     ap.add_argument("--no-status", action="store_true",
                     help="Omit tool/thinking status lines")
     args = ap.parse_args()
 
-    chat = parse_chat(args.html.read_text(encoding="utf-8", errors="replace"),
-                      with_status=not args.no_status)
-    if not chat["messages"]:
-        print("No [data-transcript-row] messages found.", file=sys.stderr)
-        return 1
-    out = args.output or args.html.with_suffix(".md")
-    out.write_text(to_markdown(chat), encoding="utf-8")
-    from chat_turns import group_messages, save_archive
-    save_archive(out, group_messages(chat["messages"]), {"source": str(args.html)})
+    with html_export_destination(args.html, "claude-ai", args.output) as (out, prefix):
+        chat = parse_chat(args.html.read_text(encoding="utf-8", errors="replace"),
+                          with_status=not args.no_status, link_prefix=prefix)
+        if not chat["messages"]:
+            print("No [data-transcript-row] messages found.", file=sys.stderr)
+            return 1
+        save_html_export(args.html, out, to_markdown(chat), chat["messages"])
     n_user = sum(m["role"] == "user" for m in chat["messages"])
     print(f"Wrote {out} ({n_user} turns, {len(chat['messages'])} messages)")
     return 0

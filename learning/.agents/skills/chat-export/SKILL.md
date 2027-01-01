@@ -104,12 +104,13 @@ Large Notion tool results can be offloaded inside Notion's sandbox. MCP returns 
 Use `notion_scraper.py` for `data-agent-service-find-row` or the older `data-agent-chat-user-step-id` layout. Use `notion_shared_chat_scraper.py` for `notion-shared-chat-markdown`. Choosing the wrong layout can produce an empty transcript even with exit status 0.
 
 ```bash
-python .agents/skills/chat-export/scripts/notion_scraper.py "chat.html" -o ".cache/chat-exports/notion-html/transcript.md"
-python .agents/skills/chat-export/scripts/claude_chat_html_to_md.py "chat.html" -o ".cache/chat-exports/claude-ai/transcript.md"
-python .agents/skills/chat-export/scripts/chatgpt_chat_html_to_md.py "chat.html" -o ".cache/chat-exports/chatgpt/transcript.md"
+python .agents/skills/chat-export/scripts/notion_scraper.py "chat.html"
+python .agents/skills/chat-export/scripts/notion_shared_chat_scraper.py "shared-chat.html"
+python .agents/skills/chat-export/scripts/claude_chat_html_to_md.py "chat.html"
+python .agents/skills/chat-export/scripts/chatgpt_chat_html_to_md.py "chat.html"
 ```
 
-Create the output directory first. The converters retain their explicit `-o` argument and next-to-input default for direct callers. Check that output is nonempty and contains the expected roles. Saved HTML includes only what the page rendered, so virtualized earlier turns, collapsed tools, or attachments may be absent. Claude.ai supports `--no-status` for omitting status rows.
+By default each conversion creates a new directory under the repository’s `.cache/chat-exports/` in `notion-html/`, `notion-shared-html/`, `claude-ai/`, or `chatgpt/`. The directory name starts with the input stem and has a unique suffix. It contains `conversation.md` and `conversation.md.turns.json`. A repeated conversion preserves earlier exports. Local image and attachment links in the converted messages resolve back to the source HTML’s directory. To choose a destination, create its parent directory and pass `-o path/to/transcript.md`. Check that output is nonempty and contains the expected roles. Saved HTML includes only what the page rendered, so virtualized earlier turns, collapsed tools, or attachments may be absent. Claude.ai supports `--no-status` for omitting status rows.
 
 
 ## Read the last N turns from a full export

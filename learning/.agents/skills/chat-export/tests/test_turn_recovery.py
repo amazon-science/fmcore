@@ -6,6 +6,7 @@ from contextlib import redirect_stdout, redirect_stderr
 import io
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -173,22 +174,25 @@ class RecoveryTests(unittest.TestCase):
         self.assertIn("count=1", output)
 
     def test_full_saved_html_exports_keep_their_complete_turn_index(self):
+        checkout = self.root / "checkout"
+        scripts = checkout / ".agents" / "skills" / "chat-export" / "scripts"
+        shutil.copytree(SCRIPTS, scripts, ignore=shutil.ignore_patterns("__pycache__"))
         templates = {
-            "chatgpt_chat_html_to_md": ('<div><h4 data-conversation-role="user">User</h4><div class="whitespace-pre-wrap">{text}</div></div>',
+            ("chatgpt_chat_html_to_md", "chatgpt"): ('<div><h4 data-conversation-role="user">User</h4><div class="whitespace-pre-wrap">{text}</div></div>',
                                       '<div><h4 data-conversation-role="assistant">ChatGPT</h4><div class="markdown"><p>{text}</p></div></div>'),
-            "claude_chat_html_to_md": ('<div data-transcript-row><div data-testid="user-message"><div class="contents"><p>{text}</p></div></div></div>',
+            ("claude_chat_html_to_md", "claude-ai"): ('<div data-transcript-row><div data-testid="user-message"><div class="contents"><p>{text}</p></div></div></div>',
                 '<div data-transcript-row><div data-cds="AssistantMessage"><div><section><div data-cds="Prose"><div class="standard-markdown"><p>{text}</p></div></div></section></div></div></div>'),
-            "notion_scraper": ('<div data-agent-chat-user-step-id="{n}"><span data-content-editable-leaf="true">{text}</span></div>',
+            ("notion_scraper", "notion-html"): ('<div data-agent-chat-user-step-id="{n}"><span data-content-editable-leaf="true">{text}</span></div>',
                               '<div data-content-editable-root="true"><div class="notion-selectable notion-text-block"><span data-content-editable-leaf="true">{text}</span></div></div>'),
-            "notion_shared_chat_scraper": ('<div><div style="background-color: var(--ca-bacTerTra)"><p>{text}</p></div></div>',
+            ("notion_shared_chat_scraper", "notion-shared-html"): ('<div><div style="background-color: var(--ca-bacTerTra)"><p>{text}</p></div></div>',
                                           '<div><div class="notion-shared-chat-markdown"><p>{text}</p></div></div>'),
         }
-        for name, (user, assistant) in templates.items():
+        for (name, provider), (user, assistant) in templates.items():
             with self.subTest(provider=name):
                 html = self.root / (name + ".html")
                 html.write_text('<html><body>' + ''.join(user.format(n=n, text="Same question") +
                     assistant.format(text="Same answer") for n in range(2)) + '</body></html>')
-                out = self.root / (name + ".md")
+                out = self.root / (name + "-chosen.md")
                 result = subprocess.run([sys.executable, str(SCRIPTS / (name + ".py")), str(html), "-o", str(out)],
                                         text=True, capture_output=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -202,6 +206,42 @@ class RecoveryTests(unittest.TestCase):
                 self.assertIn("## Turn 2\n", capture.getvalue())
                 self.assertNotIn("## Turn 1\n", capture.getvalue())
                 self.assertEqual(out.read_text().count("Same question"), 2)
+
+                cache = checkout / ".cache" / "chat-exports" / provider
+                command = [sys.executable, str(scripts / (name + ".py")), str(html)]
+                first_text = html.read_text()
+                for question in ("Same question", "New question"):
+                    html.write_text(first_text.replace("Same question", question))
+                    default = subprocess.run(command, cwd=self.root, text=True, capture_output=True)
+                    self.assertEqual(default.returncode, 0, default.stderr)
+                exports = list(cache.glob("*/conversation.md"))
+                self.assertEqual(len(exports), 2)
+                questions = []
+                for export in exports:
+                    recovered, _ = chat_turns.load_chat(export.parent)
+                    self.assertEqual(len(recovered), 2)
+                    questions.append(recovered[0]["messages"][0]["text"])
+                self.assertCountEqual(questions, ["Same question", "New question"])
+                self.assertFalse(html.with_suffix(".md").exists())
+                self.assertFalse(Path(str(html.with_suffix(".md")) + ".turns.json").exists())
+
+    def test_moved_html_export_keeps_local_links_and_images(self):
+        source_dir = self.root / "Saved pages"
+        source_dir.mkdir()
+        html = source_dir / "chat.html"
+        html.write_text('<h4 data-conversation-role="assistant">ChatGPT</h4><div class="markdown"><p>'
+                        '<a href="notes.pdf#page=2">Notes</a> <img src="chat_files/plot.png" alt="plot"> '
+                        '<a href="https://example.com">External</a> <a href="#top">Top</a></p></div>')
+        out = self.root / "chosen.md"
+        subprocess.run([sys.executable, str(SCRIPTS / "chatgpt_chat_html_to_md.py"), str(html),
+                        "-o", str(out)], check=True, capture_output=True)
+        text = out.read_text()
+        self.assertIn("[Notes](Saved%20pages/notes.pdf#page=2)", text)
+        self.assertIn("![plot](Saved%20pages/chat_files/plot.png)", text)
+        self.assertIn("[External](https://example.com)", text)
+        self.assertIn("[Top](#top)", text)
+        turns, _ = chat_turns.load_chat(out)
+        self.assertIn("Saved%20pages/notes.pdf#page=2", turns[0]["messages"][0]["text"])
 
     def test_continuation_links_win_when_the_recorded_clocks_go_backwards(self):
         first = write_log(self.root, SID, {"id": SID, "timestamp": "2026-10-18T12:00:00Z"},
