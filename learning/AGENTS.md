@@ -61,6 +61,12 @@ For example, “keep the external skill’s 2-file layout” forces the reader t
 
 “On external mainline, edit `SKILL.md` to change how the main agent checks evidence and writes the answer. Edit `prompts/research-subagent.md` to change what each research worker investigates and writes.” Use “external mainline” and “the preserved local branch” throughout that comparison. A table cell that says “better structure” needs the reason: here, the parent can pass the same worker prompt to the active harness without generating a separate copy.
 
+### Deliberate review pauses
+
+When the user asks you to “think very hard,” “think very, very hard,” “think super hard,” “think deeply,” “obsess about it,” “deeply audit,” or “obsessively deconstruct” something, use a deliberate review pause. Identify the substantive decisions or proposals in the request. Finish checking one against the evidence, run the literal CLI command `sleep 1`, and use the next step to reconsider a plausible omission, counterexample, or later user override before proceeding. For a single decision, pause once before finalizing it. In a proposal-by-proposal audit, do this after each proposal, including the last. Give the user the resulting findings in chat.
+
+The command supplies a one-second pause. The improvement comes from the evidence check and reconsideration. Apply the trigger to the user’s current request. A trigger phrase inside an example, quotation, or recovered conversation does not start a new review.
+
 ## Presenting numbers
 
 Name the metric, direction, size of the change, and comparison. Give the starting and ending values when they help readers judge the result. Write “from 7.5% to 8.4%” in prose, tables, and captions. Omit arrows.
