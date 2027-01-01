@@ -22,6 +22,8 @@ ARCHITECTURE.md
     prompts/mental-model-review.md
     prompts/comment-resolution.md
   chapter-exercises/
+    exercise-design.md
+    prompts/section-author.md
   chapter-research/
   chapter-update/
   chapter-write/
@@ -91,6 +93,8 @@ modules/<Module>/
 | `chapter-exercises` | Adds verifiable interactive exercises to the edited sections using `exercise-syntax`. |
 | `chapter-update` | Revises an existing chapter for new material and updates its plan and affected sections. |
 
+`chapter-exercises/prompts/section-author.md` gives each section author its scope, protected text, objective and expected return. `exercise-design.md` retains the teaching rationale, placement guidance and worked markup examples. The exercise parent prepares the actual unanswered learner input, adjudicates the independent solve and verifies the final control. When `chapter-update` changes a premise or an asset that an existing item uses, the updater reuses [Verify a final item](.agents/skills/chapter-exercises/SKILL.md#verify-a-final-item) on the affected items.
+
 Each chapter stage requires explicit user invocation. Use `$chapter-research` in Codex or `/chapter-research` in a slash-command client. To request several stages, name them in order. Each skill declares `disable-model-invocation: true` and has a Codex `agents/openai.yaml` with `allow_implicit_invocation: false`. Root `AGENTS.md` gives the same instruction for clients that rely on prose. Antigravity documents this flag for plugin skills; enforcement for standalone workspace skills is unverified. Pass the plan path to the writer and the chapter index path to the later stages. The main agent coordinates the sequence through these files. The root `DESIGN-PROPOSAL-*.md` files describe proposed workflows. The published repository has no executable chapter workflow runner.
 
 The `chapter-write` example designer compares 10 candidates against the entire outline when the example is open, or develops just the case fixed by the user. The writer reconciles the hook, section plan, figures, notation and remaining teaching tasks against the decision. Once the case is chosen, the same worker drafts `Motivating example`. The writer checks its technical claims and places model setup and technical figures in `Chapter overview`. A separate engagement reviewer reads the opening alone, then follows the reader’s decision through the sections and closing. The main writer tracks candidate-by-section coverage across bounded worker assignments, selects the example and records the stable assumptions and changes for each section. For a figure assignment, `visualization-rules` gives the worker context requirements and the main writer checks the render with its surrounding text. `chapter-exercises` inspects the worked steps already taught before turning one into independent practice.
@@ -100,6 +104,8 @@ The writer keeps the case record in its ignored run and gives a fresh logical-fl
 The section auditor receives a specific passage and check and returns evidence and an acceptance test; a later, separately authorized repair returns its before/after location. The writer and editor share `writing-rules/prompts/comprehension-reader.md` for a learner-visible reading test. The reader receives only what is visible before answering the checkpoint, with hidden solutions and raw exercise attributes removed. For a full or resumable run the editor keeps starting copies and a section-by-review-family record under `.cache/chapter-edit/<run-id>/`. It checks the complete final diff against authorized changes and reports unreviewed assignments separately from unresolved findings. Exercises currently use local question types and worked feedback; optional learner-requested OpenRouter grading is a TODO in `chapter-exercises`.
 
 For a new full chapter, an assigned figure worker generates or finds a licensed scene image for the motivating example. The writer verifies its provenance, caption, alt text and rendered position. A missing asset remains open unless the user waived it. Research and writing connect the learning goals to worked tasks. Editing accounts for every reviewer concern and every applicable requirement on the actual revision. After exercises are finalized, an independent learner solves each displayed item without the key. A substantive change reopens its verification. All stages share the [chapter checker](.agents/skills/quarto-website/SKILL.md#check-a-chapter) for section budgets, markup, exercise inventory and desktop/phone layout. [Textbook workflow design](DESIGN.md) explains the role boundaries and observed failure cases.
+
+The chapter checker records the HTML and source digests, a digest for each local asset loaded by the browser at the two tested widths, and their combined digest. A filename can remain the same after a figure is replaced. The writer or editor reopens any affected visual and learner checks. Interaction-only and remote resources require separate inspection when they carry information the learner needs.
 
 ## Deep factual search
 

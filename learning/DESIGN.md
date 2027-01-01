@@ -4,6 +4,8 @@ The intended result is a chapter that teaches the user’s question, supports it
 
 The [latest 5-round review](#review-of-the-proposed-workflow) gives the proposed role assignments, severity-rated failure cases, retests and criteria for a fresh chapter trial.
 
+**Implementation following the review.** The chapter skills now carry source conditions into the section plan, preserve actual example-designer returns, check the delivered learner packet and scene asset, and reopen dependencies after factual or visual edits. Section exercise authors receive a focused [assignment](.agents/skills/chapter-exercises/prompts/section-author.md) and the [existing design examples](.agents/skills/chapter-exercises/exercise-design.md). The parent owns independent solving. The updater reuses the same check when a source or figure changes an item’s premise. The [chapter checker](.agents/skills/quarto-website/SKILL.md#check-a-chapter) records the local assets served at the two viewport widths. The 5 rounds below document the evidence and reasoning at the time of the design review. A write-and-edit comparison tests those two stages. Exercise authorship, later updates, and learning or engagement in intended human readers require their own observations.
+
 ## Recommended workflow
 
 Keep one writer responsible for the chapter and one editor responsible for its final prose. Keep the independent audit at the end of `chapter-edit` and the independent solutions inside `chapter-exercises`. Give narrower assignments to the reviewers who already exist. The evidence for this recommendation is the full accelerator run at `a9e0ab9`, followed by individual checks of the revised instructions through `4fe8c8c`. A fresh author has yet to complete all the revised stages together.
