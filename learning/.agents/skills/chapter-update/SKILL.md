@@ -344,7 +344,7 @@ Preserve the original `## User Query` verbatim when updating the plan. Record la
 1. **Apply the rules before each section edit:**
    Use the current rule text and check the proposed edit:
    - `.agents/skills/source-integrity/SKILL.md` — Focus on: Zero World Knowledge, Hard Ban categories, the litmus test.
-   - `.agents/skills/writing-rules/SKILL.md` — Focus on: AI tell avoidance (banned words, em dash prohibition), given-new contract, emphasis hierarchy, inline citation format.
+   - `.agents/skills/writing-rules/SKILL.md` — Focus on: word choice in context and the em-dash rule for authored prose, given-new contract, emphasis hierarchy, inline citation format.
    - `.agents/skills/exercise-syntax/SKILL.md` — Check that the edit preserves existing exercise markup and answers.
 
    **Then produce a Rules Application Analysis in the chat.** This is your proof of work. It must contain:
@@ -408,7 +408,7 @@ Use the applicable instructions already in context:
 
 5. **Apply writing style rules** to all new and modified paragraphs:
    - Follow `.agents/skills/writing-rules/SKILL.md`
-   - Check for AI tells (em dashes, banned words, filler phrases)
+   - Check authored punctuation, unsupported uses of flagged words, and filler phrases against the shared writing rules
    - Ensure mathematical paragraphs use simple English (Rule 6a from edit workflow)
    - Ensure narrative paragraphs use precise word choice (Rule 6b from edit workflow)
 
@@ -526,8 +526,8 @@ Before marking the update as complete, verify:
 - [ ] Chat summary lists all changes
 
 **Writing Quality (applied to new/modified paragraphs only):**
-- [ ] No em dashes in new prose
-- [ ] No AI tell words in new prose
+- [ ] New or revised authored prose is free of em dashes. Exact quotations, source titles, code, identifiers and mathematical operators retain their original characters.
+- [ ] For each flagged word or phrase, the wording check records its precise use or a supported revision under the shared [vocabulary guidance](../writing-rules/SKILL.md#banned-words-and-phrases).
 - [ ] Mathematical paragraphs use simple English
 - [ ] Narrative paragraphs use precise word choice
 - [ ] Sentence length varies within new paragraphs
