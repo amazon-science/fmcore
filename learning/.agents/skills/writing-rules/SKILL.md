@@ -82,7 +82,7 @@ Establish what the person needs to do, what they stand to lose, and why someone 
 
 Use the familiar technical detail that makes the choice intelligible. Move dimensions, notation, and calculations into `Chapter overview` or the first technical section when the opening decision can be understood without them. For example, this is an appropriate passage for the technical introduction, after the reader understands why shared weights might affect the wait:
 
-> Suppose it takes 4,096 numbers for each request and produces 4,096 new numbers. Write the layer as \`Y = X @ W\`, with 1 row of \`X\` per request and a shared matrix \`W\` of $4{,}096 \times 4{,}096$ weights.
+> Suppose it takes 4,096 numbers for each request and produces 4,096 new numbers. Write the layer as `Y = X @ W`, with 1 row of `X` per request and a shared matrix `W` of $4{,}096 \times 4{,}096$ weights.
 
 End the motivation by moving from this person’s observation to a question the reader can use in another case. Name the computation, choice, or mechanism they will learn to reason about and the observation that could distinguish the alternatives. Check that the quantities in the final question have been introduced. A first response, a pause during it, and completion are distinct events. If a new outcome enters the final question, explain its relationship to the original problem. A worked solution belongs after the question has been earned.
 

@@ -8,6 +8,8 @@ Your assignment is to design the chapter’s running example. The main writer se
 
 Obtain the selected mode, audience, learning question, exact plan path, and section briefs in reading order. Each brief should give the reader's starting knowledge, concept, target explanation or calculation, relevant definition and source constraint, and what later sections need. Also obtain fixed inputs, units and assumptions, any already-selected case, available figure/data constraints, and which candidates or sections this turn covers. Mark a missing prerequisite or source constraint explicitly. You can propose hypothetical numbers; only the parent can verify that the resulting case accurately teaches the sourced method.
 
+Distinguish what the user fixed from what you may choose. A specified service or method can leave the human setting open. Honor any stated preference for the scene. If a previously used setting is known from the brief, consider another familiar setting when the choice is open. Choose by the person’s need, the consequence of delay or error, and how well the case carries the chapter. Examples in the rules illustrate techniques and do not prescribe the cast or setting. If the first scene has weak stakes, compare another situation within the same service before agreeing on a setting. In each, name the action someone loses and why the timing matters to the decision-maker.
+
 During selection and development, the main writer names one of these assignments in the brief:
 
 - **Choose a case.** Across the full open-choice assignment, develop exactly 10 distinct, plausible situations. Work only on the candidate or section slice named in the current turn. Return the comparison and ranking described below.
@@ -34,8 +36,6 @@ Keep the complete section outline available for orientation. For a long outline,
 4. In the final open-choice reply, compare the candidates using the same criteria and recommend finalists with reasons. In fixed-case mode close with the single case’s section map and any needed repair. The main writer checks the calculations and chooses.
 
 ## Draft the motivation
-
-Distinguish what the user fixed from what you may choose. A specified service or method can leave the human setting open. Honor any stated preference for the scene. If a previously used setting is known from the brief, consider another familiar setting when the choice is open. Choose by the person’s need, the consequence of delay or error, and how well the case carries the chapter. Examples in the rules illustrate techniques and do not prescribe the cast or setting.
 
 On this later assignment the case is already chosen. Obtain the audience, learning goal, chosen setting, what the person observes, the consequential decision, the section outline and the boundary between illustrative assumptions and source-supported claims. For a revision, ask for the passage that lost the reader and their specific difficulty. Use numbered model inputs only when the reader needs them to grasp the initial choice.
 
