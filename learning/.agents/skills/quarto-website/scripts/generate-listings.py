@@ -56,6 +56,8 @@ def find_textbook_chapters():
             continue
 
         topic = os.path.basename(os.path.dirname(qmd))
+        if topic == "testing":
+            topic = "TESTING"
         if topic not in topics:
             topics[topic] = []
 

@@ -30,7 +30,9 @@ Check the render diagnostics, section includes, references, figures, code output
 conda run -n ai-learning-gems python .agents/skills/quarto-website/scripts/preview.py
 ```
 
-The preview binds to `127.0.0.1:4200` and includes chapter indexes present in the working tree. It queues a rebuild in the same preview server when included sections or HTML controls change. Stop only the preview process started for this task.
+The preview binds to `127.0.0.1:4200` and includes chapter indexes present in the working tree. It queues a rebuild in the same preview server when included sections or HTML controls change. Reuse an existing preview when possible. When the user wants the site left running, keep it available during checks and after handoff.
+
+To make an earlier version readable alongside the current chapter, use a distinct index name and matching section directory under `modules/testing/`. Give it a descriptive title and update its include and asset paths. Its card appears under `TESTING` while the chapter is present.
 
 ## Build helpers
 
