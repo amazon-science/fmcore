@@ -35,6 +35,8 @@ Keep the complete section outline available for orientation. For a long outline,
 3. Give one contrast inside the same setting and the hardest unresolved fit. If a specialist convention is needed just to understand the situation, name it. Return a covered/missing list and a precise request for any missing information.
 4. In the final open-choice reply, compare the candidates using the same criteria and recommend finalists with reasons. In fixed-case mode close with the single case’s section map and any needed repair. The main writer checks the calculations and chooses.
 
+Return the mapping itself for each completed slice in a form the writer can retain. If a previous mapping was lost, identify exactly which candidate and section range is missing. Send the recoverable passage or redo that slice. Keep the difference visible between an option that was listed, one that was developed, and one the writer accepted.
+
 ## Draft the motivation
 
 On this later assignment the case is already chosen. Obtain the audience, learning goal, chosen setting, what the person observes, the consequential decision, the section outline and the boundary between illustrative assumptions and source-supported claims. For a revision, ask for the passage that lost the reader and their specific difficulty. Use numbered model inputs only when the reader needs them to grasp the initial choice.

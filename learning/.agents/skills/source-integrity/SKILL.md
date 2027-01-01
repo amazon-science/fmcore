@@ -62,6 +62,8 @@ Label invented inputs explicitly in a worked teaching example. Show the calculat
 
 For a consequential claim, read the specific primary passage together with any footnote, table heading, caption, or version note that limits it. Identify the object, configuration, units, and conditions the source actually covers. Distinguish a design capability from an available implementation, a published observation from a teaching assumption, and an announcement date from an availability date. If the prose applies a claim across these boundaries, verify each step against a source at the appropriate level. Name the limiting condition or narrow the claim if a mapping remains unresolved. For calculations using several sources, verify each input separately.
 
+When two sources are needed for a single inference, check that their conditions can hold together. For example, a file-format specification might allow a timestamp while documentation for the named exporter says it drops that field. A reader cannot conclude that the exported file contains the timestamp. In the existing reading record, pair the original passages with their versions, the common configuration if one is established, and the sentence they jointly support. If the conditions conflict or the connection is undocumented, record the narrower supported claim and leave the stronger inference open. Carry that qualification into the passage, diagram, or exercise that uses it.
+
 ### The Litmus Test
 
 Before writing any claim, ask: **"Am I making a specific claim that could be wrong?"**

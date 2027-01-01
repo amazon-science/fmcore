@@ -6,6 +6,10 @@ Start a clean conversation. Build the input from only the content visible to a l
 
 For an MCQ or prediction remove `correct=`, answer labels and feedback/reveal blocks. For an ordering task keep the presented choices and omit the stored correct permutation. For a fill-in keep the visible stem and alternatives and remove the encoded correct letter. Omit hidden solutions, collapsed answer callouts, comments, speaker notes, script/data attributes and answer-bearing metadata. Check the prepared input against the initial rendered view, or inspect it directly when rendering is unavailable. A figure may contain information genuinely shown before the question; if it gives the answer away, flag the teaching issue rather than secretly changing the figure. If an uncontaminated input cannot be supplied, mark that checkpoint blocked. Use a fresh reader for a retest after an accidental disclosure.
 
+Build the packet from a clean unanswered browser state or a verified equivalent. Reset any saved response before extracting visible content. Include accessible labels, meaningful figure detail and the real option wording a learner can encounter. Withhold an answer key even if it is stored on the same HTML element as the stem. Compare the actual text and assets **being sent** with the unanswered page. Check for a restored selection, hidden feedback, answer-bearing filenames, or an answer in inherited conversation history. A worker that received the key can help the parent investigate a defect, but its answer cannot count as an independent solve.
+
+If the published text or an accessible description genuinely gives away the answer, retain that evidence and report the teaching problem. If only the test packet leaked the answer, fix the packet and discard the contaminated result. Where a harness cannot supply clean inputs, record the missing independent test.
+
 ### Dispatch one question
 
 Assume the reader has never seen this chapter, its sources, or your conversation. Choose one observable task: compute one quantity, explain one dependency, interpret one feature of a figure, or apply one taught method to a variation. Split independent tasks into separate checkpoints. Choose a question whose answer would affect a real drafting decision. Only list prerequisites the actual learner is assumed to know. If a chapter-specific definition is needed, send the preceding learner-visible passage that introduced it.
@@ -65,6 +69,8 @@ A confident answer without a supporting passage is insufficient. Do not grade th
 ## Evaluate the return (main agent only)
 
 Keep the examples and decisions below outside a cold reader’s brief. First reproduce the result yourself from the supplied prefix. Verify that each cited locator contains what the worker says. If the answer requires a distinction the worker knew from elsewhere, the checkpoint has not passed. Compare a claimed missing premise with both the full learner-visible prefix and the worker’s packet. Restore a passage you accidentally omitted from the packet before considering a chapter edit.
+
+One allowed counterexample reopens an item even if the reader also selected the keyed option. Work the counterexample through to the output the question actually asks for. A reader's arithmetic error can be resolved by recalculation; disagreement about a source or configuration needs the original passage. Keep the independent return, the parent's decision and the checked version together. If the parent repairs the question, prerequisite or figure, retest the changed task. If the reviewer’s question introduced the ambiguity, correct that question before judging the chapter.
 
 | Reader result | Main agent's next action |
 |---|---|
