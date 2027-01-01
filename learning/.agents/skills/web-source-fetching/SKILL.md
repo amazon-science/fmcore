@@ -683,7 +683,7 @@ browser_subagent(
 
 ## Local Storage Structure
 
-**All sources are stored centrally in `AI-Learning-Gems/.cache/sources/` — NOT in each chapter folder.**
+**Store shared sources in `.cache/sources/` relative to the repository root.**
 
 This allows the same source to be referenced by multiple chapters without duplication.
 
@@ -707,7 +707,7 @@ AI-Learning-Gems/
 │   │   ├── content.md
 │   │   └── images/
 │   ├── d2l.ai/chapter_attention.../vision-transformer/
-│   │   ├── content.md
+│   │   ├── vision-transformer.md
 │   │   └── images/
 │   └── source_index.yaml                            # Optional: global metadata
 ```
@@ -729,7 +729,7 @@ AI-Learning-Gems/
 1. Strip `https://` and `http://`
 2. Strip `www.`
 3. Use the remaining URL path as the folder path
-4. Store main content as `content.md` inside the folder
+4. Record the actual Markdown filename returned by the fetch helper. Browser extraction uses `content.md` and static extraction uses the URL slug.
 5. Store images in `images/` subfolder
 
 ---
@@ -822,13 +822,13 @@ Before writing any chapter content:
 
 1. **Use `search_web`** to identify relevant sources (discovery only)
 2. **For each source**, determine the best fetch method from this lookup table
-3. **Download all sources** to `AI-Learning-Gems/.cache/sources/` using appropriate method and naming conventions
+3. **Download all sources** to `.cache/sources/` using appropriate method and naming conventions
 4. **Only then start writing** — reference local files, not URLs
 5. **Source Processing Log** should contain only URLs that were actually downloaded and read
 
 **Note:** Sources are shared across chapters via the centralized `.cache/sources/` folder. Before downloading, check if a source already exists:
 ```bash
-ls AI-Learning-Gems/.cache/sources/arxiv-2010.11929/ 2>/dev/null && echo "EXISTS" || echo "NEW"
+ls .cache/sources/arxiv-2010.11929/ 2>/dev/null && echo "EXISTS" || echo "NEW"
 ```
 
 ---
@@ -871,7 +871,7 @@ Shared source handling rules for all textbook chapter workflows. For site-specif
 
 ## Centralized Source Storage (CRITICAL)
 
-**All sources are stored in `AI-Learning-Gems/.cache/sources/` — NOT in each chapter folder.**
+**Resolve `.cache/sources/` from the repository root.**
 
 This is a shared, centralized repository. The same source can be referenced by multiple chapters.
 
@@ -890,7 +890,7 @@ This is a shared, centralized repository. The same source can be referenced by m
 1. Strip `https://` and `http://`
 2. Strip `www.`
 3. Use the remaining URL path as the folder path
-4. Store main content as `content.md` inside the folder
+4. Record the actual Markdown filename returned by the fetch helper. Browser extraction uses `content.md` and static extraction uses the URL slug.
 5. Store images in `images/` subfolder
 
 **arXiv rules:**
@@ -905,7 +905,7 @@ This is a shared, centralized repository. The same source can be referenced by m
 **BEFORE downloading any source, check if it already exists:**
 
 ```bash
-ls "AI-Learning-Gems/.cache/sources/arxiv-2010.11929/" 2>/dev/null && echo "EXISTS" || echo "NEW"
+ls ".cache/sources/arxiv-2010.11929/" 2>/dev/null && echo "EXISTS" || echo "NEW"
 ```
 
 If a source already exists, skip downloading and reference the existing path.

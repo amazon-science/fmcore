@@ -116,12 +116,7 @@ Total Word Count: ~[estimate]
 
 2. **Download new sources** — follow the rules in `.agents/skills/web-source-fetching/SKILL.md` for site-specific strategies.
 
-3. **Verify readability of EVERY new source (MANDATORY).** For each source folder:
-   - List all files in the folder.
-   - Check: does it contain at least one `.md`, `.tex`, or `.txt` file with >500 characters?
-   - If NO: Apply `web-source-fetching` before running any extraction. Follow its decision tree. Do NOT guess the command.
-   - Verify the extraction produced readable content (>500 chars of real text).
-   - See `.agents/skills/source-integrity/SKILL.md` (Source Readability Verification) for the full protocol.
+3. **Verify readability of every new source** using the shared [source readability checks](../source-integrity/SKILL.md#source-readability-verification). For a transcribed PDF, take the final `.qmd` path and coverage from `transcribe`. For a web page, use the Markdown path returned by its fetch helper. Record that path in the plan. Recover missing or partial content through the relevant skill before using it to support a claim.
 
 4. **Read each new source IN FULL using the Read tool.** Not a summary. Not the first page. The actual file, all lines. For long sources (>500 lines), read in chunks but read ALL chunks. See `.agents/skills/source-integrity/SKILL.md` (Zero World Knowledge Principle): if you cannot find a claim in a source you personally read, the claim does not exist for you.
 

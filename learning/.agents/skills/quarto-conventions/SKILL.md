@@ -29,7 +29,7 @@ modules/Statistics/
     ├── _04-examples.qmd                     ← Section 4
     ├── _98-math-background.qmd              ← Math Background appendix (if needed)
     ├── _99-closing.qmd                      ← Summary, questions, resources
-    └── sources/                             ← Optional link to AI-Learning-Gems/.cache/sources/
+    └── sources/                             ← Optional link to the repository’s .cache/sources/
 ```
 
 **Key conventions:**
@@ -37,7 +37,7 @@ modules/Statistics/
 - **Folder:** `[Topic Name]/` — same name as the index file (without `.qmd`)
 - **Section files:** Prefixed with `_` so Quarto doesn't render them standalone
 - **Numeric prefixes:** `_01-`, `_02-`, etc. for ordering (starting at `_01`, not `_00`)
-- **Sources:** Referenced from central `AI-Learning-Gems/.cache/sources/` — see TEXTBOOK-PLAN.md for paths
+- **Sources:** Use `.cache/sources/` relative to the repository root. The plan records each source path.
 
 ---
 

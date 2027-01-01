@@ -78,8 +78,10 @@ Before writing any claim, ask: **"Am I making a specific claim that could be wro
 
 **Downloaded is not the same as readable.** A PDF in the source folder is useless if it has never been extracted to text.
 
-For deep factual search and the chapter research or writing stages using it, check the actual files in the worker’s manifest. Inspect short or flagged text and record which source is complete, partial, or unavailable. For other textbook source folders, use the following extraction checks:
-1. Does it contain at least one `.md`, `.tex`, or `.txt` file with >500 characters?
+For deep factual search and the chapter research or writing stages using it, check the actual files in the worker’s manifest. Inspect short or flagged text and record which source is complete, partial, or unavailable. For a PDF processed by [transcribe](../transcribe/SKILL.md), use the final verified `.qmd` path returned for that source. For chapter-split output, include its referenced section files. Record the verified coverage. A batch draft or verification log cannot establish that the final transcript is available. If a final file is missing or incomplete, recover the affected material through the configured transcription procedure.
+
+For other textbook source folders, use the following extraction checks:
+1. Does the source itself have readable text in a `.md`, `.qmd`, `.tex`, or `.txt` file with >500 characters?
 2. If readable text is missing, apply `web-source-fetching`. Use the complete instructions already in context; retrieve the guide when required text is missing. Follow its extraction procedure.
 3. Execute the extraction the rules specify.
 4. Verify the output has >500 characters of real content.
