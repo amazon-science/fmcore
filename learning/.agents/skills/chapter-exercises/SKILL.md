@@ -327,7 +327,7 @@ The Lua filter that powers exercises is sensitive to Pandoc's AST parsing. Viola
 
 | Section | Exercises | Recommended Mix |
 |---|---|---|
-| **Introduction** (~1500 words) | 1-2 | 1 MCQ (test the hook/puzzle concept) + optionally 1 Prediction Prompt. **Always at the END of the introduction, never in the middle.** |
+| **Introduction** ([writer’s introduction budget](../chapter-write/SKILL.md#section-length)) | 1-2 | 1 MCQ (test the hook/puzzle concept) + optionally 1 Prediction Prompt. **Always at the END of the introduction, never in the middle.** |
 | **Content Section 1** (~1500-2000 words) | 3-4 | 1-2 MCQs + 1 Prediction Prompt + 1 Ordering OR Fill-in |
 | **Content Section 2** (~1500-2000 words) | 3-4 | 1-2 MCQs + 1 Prediction Prompt + 1 Ordering OR Fill-in |
 | **Content Section 3** (~1500-2000 words) | 3-4 | 1-2 MCQs + 1 Prediction Prompt + 1 Ordering OR Fill-in |

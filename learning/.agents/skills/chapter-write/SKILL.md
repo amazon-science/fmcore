@@ -62,7 +62,7 @@ Before accepting the motivating example, identify its 1–3 [deliberately emphas
 
 Place a scene illustration near the start of the motivating example when it helps the reader see the situation or decision. Use the [visualization rules](../visualization-rules/SKILL.md) for generation, sourcing, attribution, and inspection. Delegate a new or substantially revised figure using its [figure-worker brief](../visualization-rules/SKILL.md#briefing-a-figure-worker). Keep assets under the chapter’s `images/` and link relative to the index. The prose must still establish the situation if no suitable image can be obtained.
 
-Follow with `### Chapter overview`. Introduce the model, assumptions, quantities and notation here. Place the first technical diagram beside the explanation that makes its labels and relationships understandable. Use the verified figure catalog, `fletcher-diagram` for new diagrams, and Python for data plots. Read through its caption in order and check what the learner can infer. Resolve missing evidence through Step 0. Aim for 500–900 words across 4–7 paragraphs in a full overview. Include planned learning objectives, the concept map for useful relationships, and the notation table for recurring symbols. Give each symbol's definition, domain and an example, and define it in the text at first use.
+Follow with `### Chapter overview`. Introduce the model, assumptions, quantities and notation here. Place the first technical diagram beside the explanation that makes its labels and relationships understandable. Use the verified figure catalog, `fletcher-diagram` for new diagrams, and Python for data plots. Read through its caption in order and check what the learner can infer. Resolve missing evidence through Step 0. Aim for 500–900 words across 4–7 paragraphs in a full overview, within the total [introduction budget](#section-length). Include planned learning objectives, the concept map for useful relationships, and the notation table for recurring symbols. Give each symbol's definition, domain and an example, and define it in the text at first use.
 
 ## Step 2. Draft one section at a time
 
@@ -74,7 +74,7 @@ When a later concept uses this result, briefly recall the needed quantity or ass
 
 ### Section length
 
-For a full main section use at least 1,500 words of explanatory prose, normally 1,500–2,000. This includes a full introduction and closing unless the user supplied a different budget. Count prose separately from source tables, code, and references. Expand an underdeveloped section with a missing worked step, a boundary case, or a meaningful consequence. Honor the specified scope of a passage-level revision without expanding it to the full-section target.
+For the full introduction, write **800–1,200 words of explanatory prose in total**, including the motivating example and chapter overview. For each full body section and the closing, write **at least 1,500 words**, normally 1,500–2,000. Use a different budget when the user explicitly requests it. Reconcile older plan estimates with these defaults before drafting. Before handoff, check each full section in scope against its applicable budget. Count explanatory prose separately from headings, tables, figures and captions, equations, code, exercises, and source listings. Expand an underdeveloped section with a missing worked step, a boundary case, or a meaningful consequence. Honor the specified scope of a passage-level revision without expanding it to the full-section target.
 
 ## Step 3. Test and repair the section before moving on
 
