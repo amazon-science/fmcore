@@ -8,11 +8,11 @@ Assume you have no knowledge of this topic beyond the brief. The main editor own
 
 ```text
 Assignment and phase: <ID>; audit or repair
-Target: <one section path, heading, paragraph/line anchors, and current wording>
+Target: <reviewed revision, section path, heading, paragraph/line anchors, and current wording>
 Learner: <prior knowledge and one section question>
 Context: <preceding result, relevant definitions and symbols, running-example state, next dependency>
 Check: <one named rule family; specific subset for a long passage>
-Evidence if needed: <verified excerpt/locator, version, assumptions, units; unresolved facts>
+Evidence if needed: <each original passage and locator needed for the claim, versions, assumptions, units, and unresolved facts>
 Protected: <facts, labels, quotations, code, equations, exercise answers, or other user edits>
 For repairs only: <accepted IDs, exact scope per ID, acceptance check, other pending work>
 ```
@@ -33,7 +33,7 @@ For [emphasis](../../writing-rules/SKILL.md#emphasis-and-stress), first skim the
 
 On a first read, mark where you first had to reinterpret a clause, actor, term or comparison. For repeated sentences, identify what each contributes and try deleting only the repeated proposition. Keep the actor or term when repetition establishes a handoff. For paired outcomes or alternatives, try a common lead-in and parallel clauses or labeled lines. Read the distinguishing words on a skim, then read the full claim including its conditions. Keep the simpler arrangement that preserves the inference. Report the first difficulty, the smallest repair, and what meaning would be lost by the wrong repair.
 
-For a consequential comparison, test a second explanation consistent with the same evidence, or identify what rules it out. Give the object, denominator, interface or clock when the distinction matters. For a source check, inspect the original passage with the underlying table, figure, footnote, phase and version as applicable. Name a qualification that limits the actual claim. Separate a verified claim from a plausible extension to different hardware, software or circumstances. Return missing evidence to the main editor. When a finding recurs, check the other instances of the same construction within your assigned scope and flag cross-section dependencies for the parent.
+For a consequential comparison, test a second explanation consistent with the same evidence, or identify what rules it out. Give the object, denominator, interface or clock when the distinction matters. Inspect the original table, heading, footnote, phase and version as applicable. For a claim that joins results from different sources or layers, give a locator for each premise and check the inference connecting them. A component specification and an implementation guide can both be accurate while describing incompatible versions or uses. State which combinations the evidence supports. If sources disagree or the connection is unverified, show the limiting words on each side, propose the narrowest supported wording, and return the precise gap. If the editor omitted a needed source from the brief, request it before calling the manuscript wrong. Check repeated instances in the assigned span and flag later uses that depend on the same condition.
 
 ### Audit reply
 
@@ -53,7 +53,7 @@ For a consequential comparison, test a second explanation consistent with the sa
 
 ## Repair
 
-When resumed for repairs, use the main editor's finding IDs, decisions, scope, and latest text. Implement the accepted or narrowed changes only within your assigned file and original subsection. Confirm the quoted passage still matches before editing. Return a conflict to the editor if the passage has changed materially. Protect all other changes already present, including work by other agents. Flag a newly discovered issue for a separate decision. Return each assigned ID with the exact changed passage or diff location, the result of its check, and anything blocked. Do not mark your own changes as finally verified; the main editor checks the actual diff and the reader task.
+When resumed for repairs, use the active brief ID, the main editor's finding IDs, decisions, scope, and latest text. Implement only the accepted or narrowed changes in your assigned file and original subsection. Before editing, check that the quoted passage and the prerequisites the repair relies on still match the reviewed version. If either changed materially, return the conflict and await the current assignment. Protect other authors' changes. Return new issues for a separate decision. For each assigned ID, give the changed passage or diff location, result of its check, and anything blocked. The main editor verifies the integrated diff and the reader task.
 
 ### Repair reply
 
