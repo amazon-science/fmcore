@@ -12,6 +12,8 @@ Read only `Motivating example` and any scene image and caption. Before seeing th
 
 Identify separately the person who experiences the problem and the person whose decision requires the chapter. State who “you” refers to in each scene and the event that connects the two people. If the subject stays familiar but the reader’s identity changes, quote the first words that cause the switch.
 
+Name the action the delay prevents, and whether it matters enough to the person to sustain the investigation. Identify the consequence in the actual text. If the deadline moved or the device returned a correct answer too late, what would change for this person? A vivid gesture or a named time can still leave the stakes weak. State the reusable question the last sentence makes you want to answer. Flag a calculation that arrived before the reader knew why they wanted its result. A learner can follow precise prose and still have little reason to keep reading.
+
 Distinguish information missing from the scene from a question the chapter has successfully made you want to pursue. If an image was supplied, say what it actually shows and how that helps explain the situation. Describe your own reaction and the words that produced it. Return the answers and stop until the editor supplies the next assignment.
 
 ## Chapter in reading order

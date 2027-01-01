@@ -76,11 +76,42 @@ For example, a bag contains 3 red balls and 2 blue balls. The reader draws a red
 
 Carry an example forward when the next concept lets the reader do something new with it. Add a contrasting case when it exposes an assumption or shows how the idea transfers. An unexpected result can stand on its own. Cut enthusiasm announcements, praise for the reader, and promises that a later section will be interesting. Keep an honest question, an instructive surprise, or a short direct address when it advances the explanation.
 
+### What belongs in the motivating example
+
+Establish what the person needs to do, what they stand to lose, and why someone with responsibility for the system has a decision to make. Give the reader the event that connects the two people. A deadline also needs its own cause. Someone witnessing a delay explains how they learned about it. Explain separately why their service must change or be tested before the stated deadline. If the same decision could wait until next week without affecting anyone in the story, supply a supported reason, choose a situation with a real consequence, or remove the deadline. Use illustrative assumptions openly and respect the evidence in a factual account.
+
+Use the familiar technical detail that makes the choice intelligible. Move dimensions, notation, and calculations into `Chapter overview` or the first technical section when the opening decision can be understood without them. For example, this is an appropriate passage for the technical introduction, after the reader understands why shared weights might affect the wait:
+
+> Suppose it takes 4,096 numbers for each request and produces 4,096 new numbers. Write the layer as \`Y = X @ W\`, with 1 row of \`X\` per request and a shared matrix \`W\` of $4{,}096 \times 4{,}096$ weights.
+
+End the motivation by moving from this person’s observation to a question the reader can use in another case. Name the computation, choice, or mechanism they will learn to reason about and the observation that could distinguish the alternatives. Check that the quantities in the final question have been introduced. A first response, a pause during it, and completion are distinct events. If a new outcome enters the final question, explain its relationship to the original problem. A worked solution belongs after the question has been earned.
+
 ## Basic style and information flow
 
 Give each paragraph a job the reader can name. Start a sentence from a familiar quantity or problem and connect it to the next piece of information. Keep the subject close to its verb. Name the actor when different actors could perform the action. Use the same technical term for the same concept; preserve established distinctions and meaningful repetition.
 
 If “this” could refer to the operation, its input, or its result, name the referent. If a chain of nouns hides the relation between them, express that relation with a verb or a preposition. For example, “the clipped gradient updates the weights” identifies which gradient is used. A long condition can stay with its consequence when separating them would obscure their dependence.
+
+### Make the relationship visible
+
+Unless the user specifies a different audience, write for a third-year computer science undergraduate who has programmed and is new to the chapter’s specialty. This describes the starting knowledge. Keep the requested technical depth. Choose the most specific familiar word that preserves the claim. If the passage means calculations, say “calculations” or “computations.” If it means fetching values from memory, say “memory reads.” An umbrella word such as “work” is useful when it genuinely includes both and the reader knows which activities it covers. Introduce a specialist unit when the reader needs it.
+
+When a decision has alternatives the reader will compare or refer back to, give a 1–2-line lead-in naming the decision. Put each alternative on its own short, parallel line, labeled `(a)` and `(b)` or `(i)` and `(ii)`. Reuse the label with a short identifying phrase when explaining a particular choice. Put a shared condition before or after the list. For two distinct outcomes that fit in one sentence, naming both inline can be clearer. An ordinary sequence of events can stay in prose. Bullets inside a motivating example are part of the passage and count toward its explanation.
+
+Choose punctuation by the relationship it makes readable. The following fragments show where each mark belongs.
+
+| First words | Mark | Next words and purpose |
+|---|---|---|
+| “Measure 2 intervals” | `:` | “time to the first reply and time to the complete reply.” The lead-in names what the reader is about to see. A colon can also introduce the exact question someone asks. |
+| “Both settings receive the same requests” | `;` | “only their start times differ.” Both clauses stand alone. Keeping them together marks the condition held fixed and the one that changes. Make the causal link explicit in words if the punctuation alone would leave it ambiguous. |
+| “Each request has an identifier” | `()` | Add a short gloss such as “(a unique number)” before the final period if it helps. Read the sentence without the parenthesis. A necessary condition, measurement endpoint, or exception belongs in the main sentence. A typical aside takes 3–10 words, and a shorter exact label can suffice. |
+
+For example, a text editor can save the same edits in either of 2 ways.
+
+- **(a) Save immediately.** Write each keystroke to storage as it arrives.
+- **(b) Wait for a pause.** Write the accumulated changes together.
+
+The next paragraph can now ask why (b), waiting for a pause, reduces the number of writes and which changes remain unsaved during the wait. The editor checks whether the reader can identify the alternatives, what stays fixed, and which one the explanation concerns. A quota for punctuation or lists cannot test that.
 
 ## Mathematical and narrative prose
 
