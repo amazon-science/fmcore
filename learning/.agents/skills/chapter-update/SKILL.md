@@ -12,6 +12,8 @@ You are an expert technical editor performing a **content update** on an existin
 
 **This is NOT a rewrite.** You are updating a living document, not starting over. Think of yourself as a journal editor handling a revision: the structure stands, and new material is woven in where it serves the existing learning objectives.
 
+For a check-only request, inspect the named sources, passages and dependent learner tasks on the supplied revision. Use the [affected-task checks](#retest-affected-learner-tasks) and report the proposed changes and any blocked checks in chat. Keep the manuscript, answers and plans untouched. An authorized update follows the phases below.
+
 === USER INPUT ===
 
 The user will provide:
@@ -101,6 +103,8 @@ Key Notation: [list of symbols introduced]
 Total Sources: [count]
 Total Word Count: ~[estimate]
 ```
+
+Before substantive updates, retain the actual starting passages, source versions and relevant graded items, including any uncommitted text. Identify the terms, figures, equations, units, conditions and worked steps that supply each affected question’s premises. Record a stable item locator and the version of its relevant input or asset. An earlier independent check may be carried forward only when it is identifiable and its premises and presented item still match. Use this inventory to limit the later retests.
 
 **Chat output:** Print the scope fingerprint for the user's reference.
 
@@ -418,7 +422,15 @@ Use the applicable instructions already in context:
    - Verify existing exercise blocks are intact (not broken by edits)
    - Verify heading levels (one `##` per section file)
 
-**Chat output:** "Coherence pass complete. [N] transition adjustments made. Final rules validation passed."
+### Retest affected learner tasks
+
+The updater owns the verification of the material it changes. Compare each edited passage, source version and replaced local asset with the starting revision. For a changed definition, claim, premise, unit, example, label or figure, trace its meaning through dependent calculations, worked examples, captions, conclusions, stems, options, keys and feedback in reading order. Use the plan, stable labels and a search for the quantity and its aliases. Inspect the context where the meaning carries forward. A figure can change behind an unchanged path, and a question can become wrong while every byte of its markup stays the same. If the affected set is unclear, inspect the relevant section or chapter until the dependency can be bounded. Keep edits within the authorized scope.
+
+For each affected graded item, render the updated index and use the exercise parent’s [Verify a final item](../chapter-exercises/SKILL.md#verify-a-final-item) on the current learner-visible material. Call only that check. A source update does not itself request a new set of exercises. Include the actual displayed figure, caption and accessible description when they determine the inference. Reproduce the answer against the new original evidence and compare it with the final key and feedback. Use the [shared chapter check](../quarto-website/SKILL.md#check-a-chapter) for applicable render and asset checks. Retest changed controls or layout on the current render.
+
+Record each affected task, the old and new dependency, the independent result, the checked revision and any repair. For an earlier check carried forward, state why it still applies. For example, correcting a typo can preserve a verified calculation. Changing the unit reopens its answer. If a protected answer or scope boundary prevents repair, identify the exact item, the conflict and the remaining decision in chat. Preserve the protected content and withhold sign-off for that item. An unavailable independent learner or matching render leaves the corresponding check open.
+
+**Chat output:** Report the coherence and render results, learner tasks retested or carried forward, evidence for each decision, and any open issue.
 
 ---
 
@@ -442,7 +454,7 @@ The following files should have been modified (or created):
 Print a structured summary:
 
 ```
-UPDATE COMPLETE: [Chapter Title]
+UPDATE [COMPLETE or INCOMPLETE]: [Chapter Title]
 =================================
 
 Sources processed: [N total]
@@ -456,6 +468,8 @@ Sections modified:
   - ...
 
 Total word count change: +[N] words ([X]% increase)
+
+Affected learner tasks: [retested results, evidence for carried-forward checks and remaining defects or missing checks]
 
 Out-of-scope topics (for future chapters):
   - [Topic from source C1]: suggested for "[Future Chapter Name]"
@@ -533,3 +547,4 @@ Before marking the update as complete, verify:
 - [ ] All image paths are relative to the index file (not the section file)
 - [ ] Notation table updated if new symbols introduced
 - [ ] LaTeX formatting follows `.agents/skills/quarto-conventions/SKILL.md`
+- [ ] Each affected graded item was solved independently against the delivered evidence and tested in the current render, or explicitly reported as unverified. A changed passage or asset can affect an unchanged exercise.
