@@ -398,6 +398,8 @@ For each new or revised item, identify the section objective, the worked step al
 2. **Each subagent independently:** reads its section and follows the selected operation: review only, add missing exercises, or explicitly regenerate. Report coverage and changes.
 3. **The parent agent** collects results, tallies totals, and runs the final validation pass (Step 3).
 
+For a full or resumable run, keep the section author, independent reader, active item or packet, working revision and delivery state under `.cache/chapter-exercises/<run-id>/`. Use [saved-brief delivery and recovery](../deep-factual-search/SKILL.md#save-and-deliver-the-assignment) for interrupted assignments. Keep author briefs and cold-reader packets separate. On restart, match the recorded source and render to the files now on disk, reuse verified work, reopen changed items, and retry the assigned handle. A blank return cannot close a checkpoint. A replacement cold reader receives only the original safe packet. If independence cannot be restored, identify the unverified items at handoff.
+
 **If subagents are NOT available**, process sections sequentially using the per-section workflow below.
 
 For each section file (including Introduction, excluding Closing), check mode uses only the inspection and validation steps. Add and regenerate use the following sequence within the requested scope:

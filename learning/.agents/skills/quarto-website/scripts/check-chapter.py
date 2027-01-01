@@ -1,5 +1,6 @@
 """Check a chapter index and its rendered learner-facing page."""
 import argparse
+import hashlib
 from collections import Counter
 from pathlib import Path
 import re
@@ -49,7 +50,7 @@ def markdown_lines(path):
         yield n, line
 
 
-def source_sections(index, root, issues):
+def source_sections(index, root, issues, inputs=None):
     sections = []
 
     def inspect(path, parents, owner=None):
@@ -57,6 +58,8 @@ def source_sections(index, root, issues):
         if path in parents or not path.is_relative_to(root) or not path.is_file():
             issues.append(f'Unavailable, external or cyclic include: {path}')
             return
+        if inputs is not None:
+            inputs.add(path)
         if path.suffix.lower() not in {'.qmd', '.md', '.markdown'}:
             return
         lines = list(markdown_lines(path))
@@ -71,7 +74,8 @@ def source_sections(index, root, issues):
         for n, line in lines:
             if owner is not None and (match := EXERCISE.match(line)):
                 owner[match[1]] += 1
-            if not re.search(r'\{\{<\s*include\b', line):
+            active_line = re.sub(r'(`+).*?\1', '', line)
+            if not re.search(r'\{\{<\s*include\b', active_line):
                 continue
             match = INCLUDE.fullmatch(line)
             if not match:
@@ -245,13 +249,22 @@ def main():
     args.budgets = dict(args.budget)
     args.exercise_budgets = dict(args.exercise_budget)
     issues = []
-    sections = source_sections(index, root, issues)
+    inputs = set()
+    sections = source_sections(index, root, issues, inputs)
+    source_digest = hashlib.sha256()
+    for path in sorted(inputs):
+        source_digest.update(path.relative_to(root).as_posix().encode() + b'\0')
+        with path.open('rb') as stream:
+            source_digest.update(hashlib.file_digest(stream, 'sha256').digest())
+    print('Chapter sources SHA-256:', source_digest.hexdigest())
     labels = [label for _, label, _ in sections]
     if len(set(labels)) != len(labels):
         issues.append('Section labels must be unique in include order')
     if not args.structure_only:
         html = args.html.resolve() if args.html else root / '_book' / index.relative_to(root).with_suffix('.html')
         if html.is_file():
+            with html.open('rb') as stream:
+                print('Rendered HTML SHA-256:', hashlib.file_digest(stream, 'sha256').hexdigest())
             check_render(html, sections, args, issues)
             try:
                 from playwright.sync_api import Error as BrowserError
