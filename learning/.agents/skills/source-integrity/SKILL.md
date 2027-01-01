@@ -60,6 +60,8 @@ The Zero World Knowledge Principle is strict, but not absolute. There is a preci
 
 Label invented inputs explicitly in a worked teaching example. Show the calculation from those inputs; never present an illustrative value as an observation, a quotation, or a result from a source.
 
+For a consequential claim, read the specific primary passage together with any footnote, table heading, caption, or version note that limits it. Identify the object, configuration, units, and conditions the source actually covers. Distinguish a design capability from an available implementation, a published observation from a teaching assumption, and an announcement date from an availability date. If the prose applies a claim across these boundaries, verify each step against a source at the appropriate level. Name the limiting condition or narrow the claim if a mapping remains unresolved. For calculations using several sources, verify each input separately.
+
 ### The Litmus Test
 
 Before writing any claim, ask: **"Am I making a specific claim that could be wrong?"**

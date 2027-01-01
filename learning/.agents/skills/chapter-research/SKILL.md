@@ -35,6 +35,8 @@ Use [Quarto conventions](../quarto-conventions/SKILL.md) and build the plan incr
    |---|---|---|---|
    | `<work>` | `<repo-relative file>:<lines>` | `<stable locator>` | `<definition, result, assumptions, or worked step>` |
 
+   For each major learning goal, state the task that would demonstrate it and where it will be taught and attempted. Give the object or observation the learner will follow from the opening to the decision. For a diagnostic goal, identify a published observation, figure or trace that the learner can interpret, with its configuration, original locator and competing explanations. If adequate observations are unavailable, record that gap and mark any proposed demonstration as hypothetical. Carry planned opportunities for independent practice to the writer and exercise author.
+
 5. **Source Image Catalog.** Map the verified images and planned visuals to their captions, original sources, and destination sections. Record the opening scene image and its source or generation status when applicable. Locate the first technical figure in the overview after its prerequisites.
 6. **Closing and Cross-Cutting Concerns.** Plan key takeaways, the completed concept map, retrieval questions with answers, common mistakes, and verified further reading. Track each shared symbol's definition, domain, and example. Identify prerequisites to recap, misconceptions, and questions for “Think Hard” callouts. Assess whether `_98-math-background.qmd` is needed and identify which sections depend on it.
 
