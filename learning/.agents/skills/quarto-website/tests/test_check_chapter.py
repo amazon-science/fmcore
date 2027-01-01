@@ -1,9 +1,13 @@
 """Regression tests for chapter-source and rendered-content checks."""
+from contextlib import redirect_stdout
+from hashlib import sha256
 from importlib.util import module_from_spec, spec_from_file_location
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
+from unittest.mock import Mock
 
 from bs4 import BeautifulSoup
 
@@ -15,6 +19,54 @@ spec.loader.exec_module(checker)
 
 
 class ChapterChecks(unittest.TestCase):
+    def test_same_html_and_path_different_figure(self):
+        with TemporaryDirectory() as name:
+            root = Path(name)
+            html = root / 'page.html'
+            html.write_text('<main><figure><img src="shape%201.svg?v=2#top"></figure></main>')
+            figure = root / 'shape 1.svg'
+            html_before = sha256(html.read_bytes()).digest()
+            results = []
+            for label in ('2 units', '5 units'):
+                figure.write_text(f'<svg xmlns="http://www.w3.org/2000/svg"><text>{label}</text></svg>')
+                bundle = checker.RenderedBundle(html, root, html.read_bytes())
+                route = Mock()
+                route.request.url = checker.RENDER_ORIGIN + '/shape%201.svg?v=2#top'
+                bundle.serve(route)
+                route.fulfill.assert_called_once_with(body=figure.read_bytes(), content_type='image/svg+xml')
+                self.assertEqual(bundle.digests, {'shape 1.svg': sha256(figure.read_bytes()).digest()})
+                output = StringIO()
+                with redirect_stdout(output):
+                    checker.report_assets(bundle.digests)
+                results.append(output.getvalue().splitlines()[-1])
+            self.assertEqual(sha256(html.read_bytes()).digest(), html_before)
+            self.assertNotEqual(*results)
+
+    def test_bundle_rejects_missing_or_escaped_files_and_excludes_remote_origins(self):
+        with TemporaryDirectory() as name:
+            parent = Path(name).resolve()
+            root = parent / 'site'
+            root.mkdir()
+            html = root / 'page.html'
+            html.write_text('<main>Chapter</main>')
+            other = parent / 'outside.txt'
+            other.write_text('Outside site output')
+            (root / 'link').symlink_to(other)
+            bundle = checker.RenderedBundle(html, root, html.read_bytes())
+            for path in ('missing.png', '%2e%2e%2foutside.txt', 'link'):
+                route = Mock()
+                route.request.url = checker.RENDER_ORIGIN + '/' + path
+                bundle.serve(route)
+                route.abort.assert_called_once()
+                route.fulfill.assert_not_called()
+            self.assertEqual(len(bundle.failures), 3)
+            route = Mock()
+            route.request.url = 'https://cdn.example/resource.js?version=1'
+            bundle.serve(route)
+            route.abort.assert_called_once()
+            self.assertEqual(bundle.external_origins, {'cdn.example'})
+            self.assertEqual(bundle.digests, {})
+
     def test_prose_excludes_source_callout_and_hidden_grading(self):
         section = BeautifulSoup('''<section><h2>Heading</h2><div class="callout"><div class="callout-header">
           Note Sources for this section</div>Publisher name</div><p>Three visible words.</p>

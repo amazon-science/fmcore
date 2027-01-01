@@ -1,11 +1,13 @@
 """Check a chapter index and its rendered learner-facing page."""
 import argparse
 import hashlib
+import json
+import mimetypes
 from collections import Counter
 from pathlib import Path
 import re
 import sys
-from urllib.parse import unquote
+from urllib.parse import quote, unquote, urlsplit
 
 from bs4 import BeautifulSoup
 
@@ -106,8 +108,8 @@ def prose_count(section):
     return len(WORDS.findall(section.get_text(' ', strip=True)))
 
 
-def check_render(html, sections, args, issues):
-    doc = BeautifulSoup(html.read_bytes(), 'html.parser')
+def check_render(html, sections, args, issues, html_bytes=None):
+    doc = BeautifulSoup(html.read_bytes() if html_bytes is None else html_bytes, 'html.parser')
     main = doc.select_one('main')
     if main is None:
         issues.append('Missing rendered main element')
@@ -191,17 +193,75 @@ LAYOUT = """() => {
 }"""
 
 
-def check_layout(html, channel, issues):
+RENDER_ORIGIN = 'https://chapter.invalid'
+
+
+class RenderedBundle:
+    """Serve only local output files through a Playwright route and hash the bytes served."""
+
+    def __init__(self, html, root, html_bytes):
+        self.root = root.resolve()
+        self.html = html.resolve()
+        self.html_bytes = html.read_bytes() if html_bytes is None else html_bytes
+        self.url = RENDER_ORIGIN + '/' + quote(self.html.relative_to(self.root).as_posix())
+        self.digests = {}
+        self.external_origins = set()
+        self.failures = set()
+
+    def serve(self, route):
+        url = urlsplit(route.request.url)
+        if url.scheme != 'https' or url.netloc != 'chapter.invalid':
+            if url.scheme == 'file':
+                self.failures.add(f'Nonportable file URL in rendered page: {url.path!r}')
+            else:
+                self.external_origins.add(url.hostname or url.scheme)
+            route.abort()
+            return
+        name = unquote(url.path).lstrip('/')
+        try:
+            target = (self.root / name).resolve(strict=True)
+            if not target.is_relative_to(self.root) or not target.is_file():
+                raise ValueError('outside render root or not a file')
+            data = self.html_bytes if target == self.html else target.read_bytes()
+        except (OSError, ValueError, RuntimeError) as error:
+            self.failures.add(f'Unavailable local render resource {name!r}: {error}')
+            route.abort()
+            return
+        if target != self.html:
+            digest = hashlib.sha256(data).digest()
+            if self.digests.setdefault(name, digest) != digest:
+                self.failures.add(f'Asset changed during browser inspection: {name!r}')
+        mime = mimetypes.guess_type(name)[0] or 'application/octet-stream'
+        route.fulfill(body=data, content_type=mime)
+
+    def check_console(self, message):
+        # Chromium can reject file URLs before they reach the request route.
+        if message.type == 'error' and message.text.startswith('Not allowed to load local resource:'):
+            self.failures.add(message.text)
+
+
+def report_assets(digests):
+    """Hash path/content pairs in stable order, independent of where the bundle lives."""
+    combined = hashlib.sha256()
+    for name, digest in sorted(digests.items()):
+        combined.update(name.encode('utf-8') + b'\0' + digest)
+        print(f'Asset SHA-256: {digest.hex()}  {json.dumps(name, ensure_ascii=False)}')
+    print('Rendered local assets SHA-256:', combined.hexdigest(), f'({len(digests)} files)')
+
+
+def check_layout(html, channel, issues, render_root=None, html_bytes=None):
     from playwright.sync_api import sync_playwright
 
+    bundle = RenderedBundle(html, render_root or html.parent, html_bytes)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel=channel)
         try:
-            page = browser.new_page()
-            page.route(re.compile(r'^https?://'), lambda route: route.abort())
+            page = browser.new_page(service_workers='block', offline=True)
+            page.route('**/*', bundle.serve)
+            page.on('console', bundle.check_console)
             for width in (1280, 390):
                 page.set_viewport_size({'width': width, 'height': 900})
-                page.goto(html.as_uri(), wait_until='load')
+                page.goto(bundle.url, wait_until='load')
                 page.evaluate('''async () => {
                     for (const image of document.querySelectorAll('main figure img')) image.loading = 'eager';
                     await document.fonts.ready;
@@ -209,7 +269,7 @@ def check_layout(html, channel, issues):
                 }''')
                 if not page.locator('main').count():
                     issues.append('Missing main element in browser')
-                    return
+                    break
                 result = page.evaluate(LAYOUT)
                 print(f'Layout at {width}px: document {result["page"]}px, viewport {result["width"]}px')
                 if result['page'] > result['width'] + 1:
@@ -218,6 +278,10 @@ def check_layout(html, channel, issues):
                 issues.extend(f'{width}px: unavailable figure: {src}' for src in result['broken'])
         finally:
             browser.close()
+    issues.extend(sorted(bundle.failures))
+    report_assets(bundle.digests)
+    if bundle.external_origins:
+        print('External resources excluded from offline inspection:', ', '.join(sorted(bundle.external_origins)))
 
 
 def budget(value):
@@ -236,6 +300,7 @@ def main():
     parser.add_argument('index', type=Path, help='chapter index in a Quarto project')
     parser.add_argument('--stage', choices=('write', 'edit', 'exercises'), required=True)
     parser.add_argument('--html', type=Path, help='actual rendered chapter if outside the default _book location')
+    parser.add_argument('--render-root', type=Path, help='site output root for the saved HTML and its assets (default: enclosing _book, otherwise the HTML directory)')
     parser.add_argument('--structure-only', action='store_true', help='inspect source includes and section labels before rendering')
     parser.add_argument('--budget', type=budget, action='append', default=[], metavar='ID=MIN:MAX', help='explicit prose budget override')
     parser.add_argument('--exercise-budget', type=budget, action='append', default=[], metavar='ID=MIN:MAX', help='explicit exercise count override')
@@ -263,18 +328,22 @@ def main():
     if not args.structure_only:
         html = args.html.resolve() if args.html else root / '_book' / index.relative_to(root).with_suffix('.html')
         if html.is_file():
-            with html.open('rb') as stream:
-                print('Rendered HTML SHA-256:', hashlib.file_digest(stream, 'sha256').hexdigest())
-            check_render(html, sections, args, issues)
+            render_root = args.render_root.resolve() if args.render_root else next(
+                (parent for parent in html.parents if parent.name == '_book'), html.parent)
+            if not html.resolve().is_relative_to(render_root) or not render_root.is_dir():
+                parser.error('--render-root must be a directory containing the rendered chapter')
+            html_bytes = html.read_bytes()
+            print('Rendered HTML SHA-256:', hashlib.sha256(html_bytes).hexdigest())
+            check_render(html, sections, args, issues, html_bytes)
             try:
                 from playwright.sync_api import Error as BrowserError
             except ImportError as error:
-                issues.append(f'Layout unverified: {error}')
+                issues.append(f'Layout and rendered local assets unverified: {error}')
             else:
                 try:
-                    check_layout(html, args.channel, issues)
+                    check_layout(html, args.channel, issues, render_root, html_bytes)
                 except BrowserError as error:
-                    issues.append(f'Layout unverified: {error}')
+                    issues.append(f'Layout and rendered local assets unverified: {error}')
         else:
             issues.append(f'Missing render: {html}')
     for issue in issues:
