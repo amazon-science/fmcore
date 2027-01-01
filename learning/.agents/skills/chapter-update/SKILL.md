@@ -291,6 +291,8 @@ Write `UPDATE-PLAN.md` to the chapter folder (alongside `TEXTBOOK-PLAN.md`):
    | [Source Name](URL) | ... | ... |
    ```
 
+Preserve the original `## User Query` verbatim when updating the plan. Record later requests with their updates so the initial prompt stays intact.
+
 **Use incremental edits** — apply changes using `StrReplace` to preserve the existing TEXTBOOK-PLAN.md content. Do NOT rewrite the entire file.
 
 **Chat output:** "Updated TEXTBOOK-PLAN.md with [N] new sources."

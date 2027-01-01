@@ -17,7 +17,7 @@ Choose a stage by its skill name in the [project skills directory](.agents/skill
 
 | Stage | Skill | What you provide and receive |
 |---|---|---|
-| Research | `chapter-research` | Give the learning question, reader prerequisites, and depth. The plan is saved to `modules/<Module>/<Chapter>/TEXTBOOK-PLAN.md`. |
+| Research | `chapter-research` | Give your chapter prompt, reader prerequisites, and depth. `modules/<Module>/<Chapter>/TEXTBOOK-PLAN.md` preserves your exact prompt under `## User Query`. |
 | Write | `chapter-write` | Give the plan path. The writer checks the original sources and creates `modules/<Module>/<Chapter>.qmd` with its section files in `modules/<Module>/<Chapter>/`. |
 | Edit | `chapter-edit` | Give the chapter index path. The editor checks clarity, notation, and semantic coloring. |
 | Exercises | `chapter-exercises` | Give the edited index path. This stage adds interactive questions and feedback. |

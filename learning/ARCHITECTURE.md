@@ -85,7 +85,7 @@ modules/<Module>/
 
 | Skill | Input and output |
 |---|---|
-| `chapter-research` | Uses `deep-factual-search` for verified evidence, then writes `TEXTBOOK-PLAN.md` with the learning question, teaching order, section readings, and figure catalog. |
+| `chapter-research` | Uses `deep-factual-search` for verified evidence, then writes `TEXTBOOK-PLAN.md` with the original chapter prompt verbatim under `## User Query`, followed by the audience, learning objectives, teaching order, section readings, and figure catalog. |
 | `chapter-write` | Checks the original evidence, briefs its `prompts/running-example.md` worker on the section plan, chooses a running example, and writes the chapter. It can resume the research workers for evidence gaps. |
 | `chapter-edit` | Audits wording, comprehension, engagement, mental models and logical flow, and fading/evidence before editing, decides each finding, resumes section workers for approved repairs, verifies the diff, then colors and renders the finished chapter. |
 | `chapter-exercises` | Adds verifiable interactive exercises to the edited sections using `exercise-syntax`. |

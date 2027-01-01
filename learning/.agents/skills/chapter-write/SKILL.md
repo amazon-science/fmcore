@@ -14,7 +14,7 @@ Read [writing-rules](../writing-rules/SKILL.md) as the prose standard for this a
 
 ## Inputs
 
-Read the supplied `TEXTBOOK-PLAN.md`. Use the learning question, audience, running example, section order, source readings, and figure catalog. Older plans may call the learning question “User Query” or list a source folder without exact passages. Resolve those sources from the original URLs and verify the passages before relying on them. Use the requested section or passage as the scope when provided.
+Read the supplied `TEXTBOOK-PLAN.md`. Use the original chapter prompt in `## User Query`, the audience, running example, section order, source readings, and figure catalog. Preserve the prompt verbatim through plan revisions. For older plans with only a learning question, use it as the available brief. Only the user’s original text can supply a missing verbatim prompt. Older plans may also list a source folder without exact passages. Resolve those sources from the original URLs and verify the passages before relying on them. Use the requested section or passage as the scope when provided.
 
 **The plan tells you WHERE to look. The sources tell you WHAT to write.** Verify attributed claims, wording, numbers, and equations against the original work. Use a worker's report to locate evidence. Distinguish a source's result from your assumptions and calculations for a teaching example.
 
