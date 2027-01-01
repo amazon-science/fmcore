@@ -13,13 +13,17 @@ Start from the question the learner should be able to answer by examining the fi
 
 ## Opening scene and technical overview
 
-For a motivating example, brief a scene illustration showing the person, the evidence they can see and the decision they face. Place it near the start of the scene and make its relevance clear in the caption. Prefer image generation when available for an illustrative situation. A licensed photograph with verified provenance can serve the same purpose. Inspect the actual asset, write descriptive alt text, and credit the source, license, and edits where applicable. If no suitable visual is available, keep the scene understandable in prose and report the missing image. Use verified diagrams or data plots in the overview for mechanisms, measurements, and technical labels, after the text introduces them.
+For a motivating example, brief a scene illustration showing the person, the evidence they can see and the decision they face. Place it near the start of the scene and make its relevance clear in the caption. Prefer image generation when available for an illustrative situation. A licensed photograph with verified provenance can serve the same purpose. Inspect the actual asset, write descriptive alt text, and credit the source, license, and edits where applicable. When generation is unavailable or unsuitable, have the worker search for licensed sources such as Flickr or Wikimedia Commons. Verify the specific asset’s creator, source page, reuse license, required credit and any edits. Keep that evidence with the chapter. If sourcing fails, try suitable generation when available. Use verified diagrams or data plots in the overview for mechanisms, measurements, and technical labels, after the text introduces them.
+
+A new full chapter requires this illustration unless the user explicitly opts out. The worker returns a generated illustration labeled as such or a verified licensed image with credit, the local asset path, proposed caption and alt text. Revise an ineffective brief to show the actual decision. The main writer inspects the rendered image in the motivating subsection and records the result. If both routes are unavailable, mark the requirement open and disclose that at handoff. The technical diagram in the overview answers a separate reader question.
 
 ## Briefing a figure worker
 
 Give the worker this skill path, the learning question and reader prerequisites, the selected running example and fixed inputs, the section brief, the passage immediately before and after the figure, and the exact source passages or data. Include the figure's job, units, notation, established colors, and the label or comparison the learner should notice. Supply paths the worker can actually open. An inherited conversation may help; check that the worker has the required inputs even when the harness supports inheritance.
 
 Ask the worker to describe what the reader can infer from the figure and return the editable source, render, verified inputs, and any uncertain mapping. Have the main writer inspect the render at reading size alongside its surrounding prose and check labels, scope, and the decision it supports. Use `fletcher-diagram` for drawing diagrams and the plotting instructions below for data figures.
+
+For an authored figure, supply stable category names and the chapter’s existing category-to-color assignments. If final colors are still open, retain the category names in the editable figure source for the editor. Ask which labels a reader encounters for the first time in the figure. Verify that the preceding words or caption teach what those labels mean before the reader needs them. Check that a bound, estimate or observation is labeled as such, and trace the path from the starting object to the stated outcome. Scope a partial-system diagram explicitly when other steps affect that outcome.
 
 ### Worker inputs and return
 
@@ -29,7 +33,7 @@ Return the figure ID, editable-source path, render path and format, mapping of i
 
 ## Visual Priority Order (CRITICAL)
 
-**Follow this order when choosing how to illustrate a concept:**
+**For technical concept figures, follow this order. Use the opening-scene procedure above for the human situation.**
 
 1. **Source images from downloaded papers** — Check the TEXTBOOK-PLAN.md Source Image Catalog FIRST. These are canonical, authoritative figures that readers expect to see. Copy them to `{Chapter}/images/` and embed.
 2. **Typst/Fletcher diagrams** — for new concept maps, flowcharts, and structural diagrams. Apply `fletcher-diagram`.

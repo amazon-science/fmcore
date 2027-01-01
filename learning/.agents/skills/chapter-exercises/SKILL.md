@@ -514,6 +514,10 @@ After all sections are processed:
 
 ---
 
+For the final full-chapter render, run the [shared chapter check](../quarto-website/SKILL.md#check-a-chapter) with `--stage exercises`. Inspect newly introduced words in stems, choices and revealed feedback in reading order, applying the [first-introduction checks](../chapter-edit/coloring.md#verify-each-introduction) to affected terms. The ordinary chapter must remain readable when the reader skips an exercise. In a scoped exercise operation, report preexisting issues outside scope separately.
+
+---
+
 === QUALITY CHECKLIST ===
 
 Before marking the workflow as complete, verify:

@@ -24,6 +24,18 @@ Use `quarto render` for an explicitly requested whole-site build. Quarto renders
 
 Check the render diagnostics, section includes, references, figures, code outputs, and exercise controls. `_quarto.yml` currently permits rendering to continue after a code error, so inspect diagnostics as well as the exit code.
 
+### Check a chapter
+
+Run the [shared checker](scripts/check-chapter.py) from the project environment on the actual index and its fresh render. Select the stage that produced the version under review.
+
+```sh
+python .agents/skills/quarto-website/scripts/check-chapter.py "modules/Module/Chapter.qmd" --stage exercises
+```
+
+Use `--stage write` or `--stage edit` before exercises are assigned. Use `--structure-only` during setup. The final check reports the index include paths and section labels, explanatory prose words per section, internal anchors, a captioned scene image with alt text in the motivating example, and the source and rendered exercise inventories. The writer checks the actual image’s meaning and provenance. Use `--omit-scene` only for an explicit user opt-out. Counts exclude headings, source callouts, code, equations, tables, figures, captions and exercise blocks. For an explicitly different budget use `--budget SECTION-ID=MIN:MAX` or `--exercise-budget SECTION-ID=MIN:MAX`. Leave MAX empty for an open upper bound. `--html PATH` selects the actual saved render when it lives elsewhere.
+
+The checker opens that file in an installed Playwright Chromium at desktop (1,280 px) and phone (390 px) widths with external requests blocked. Pass `--channel chrome` to use an installed Chrome. A nonzero exit names a defect or an unverified check. For a page that needs external resources, also inspect the normal preview. On both widths confirm that related table cells, figure labels, questions and displayed controls are readable, including revealed feedback. Allow horizontal scrolling inside a wide table or use a stacked layout preserving header relationships. Whole-page overflow, clipped controls and unreadably small type need repair. Use the separate learner and evidence checks for content correctness.
+
 ## Preview
 
 ```bash

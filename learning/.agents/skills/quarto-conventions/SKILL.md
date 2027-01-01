@@ -73,6 +73,8 @@ title: "Bayesian Credible Intervals"
 
 ---
 
+For a full chapter, the [shared chapter check](../quarto-website/SKILL.md#check-a-chapter) checks top-level versus nested include paths and the labels actually rendered. Use its structure-only mode on the index before the first render.
+
 ## Section File Template
 
 Each section file should NOT have a YAML header (it inherits from the index file). Start directly with the section heading:
