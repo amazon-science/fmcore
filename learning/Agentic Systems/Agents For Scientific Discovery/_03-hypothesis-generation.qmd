@@ -1,0 +1,172 @@
+## Literature Synthesis and Hypothesis Generation: The First Steps of Discovery {#sec-hypothesis}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [PaperQA2 — "Language agents achieve superhuman synthesis of scientific knowledge" (Skarlinski et al., 2024)](https://arxiv.org/abs/2409.13740) | Superhuman literature search precision; RAG-based retrieval with RCS |
+| 2 | [Robin — "A multi-agent system for automating scientific discovery" (Ghareeb, Chang et al., 2025)](https://arxiv.org/abs/2505.13400) | Multi-agent drug discovery: Crow (concise lit review), Falcon (deep lit review), Finch (data analysis) |
+| 3 | [ResearchAgent (Baek et al., 2024)](https://arxiv.org/abs/2404.07738) | Iterative hypothesis generation with ReviewingAgent peer review |
+| 4 | [Google AI Co-Scientist (Gottweis and Natarajan, 2025)](https://research.google/blog/accelerating-scientific-breakthroughs-with-an-ai-co-scientist/) | Six-agent hypothesis generation framework, Gemini 2.0, AML drug validation |
+| 5 | [VirSci (Li et al., NeurIPS 2024)](https://arxiv.org/abs/2404.11322) | Virtual scientist teams outperform single-agent hypothesis generation |
+| 6 | [Nova (2024)](https://arxiv.org/abs/2410.14255) | Iterative planning and external knowledge for diverse LLM ideas |
+| 7 | [Popper (Huang et al., 2025)](https://arxiv.org/abs/2502.09858) | Falsification-based hypothesis validation; Type-I error control, 10x faster than humans |
+
+:::
+
+### The Literature Synthesis Bottleneck
+
+Consider the sheer volume of Maya's literature review task. To map the molecular pathways relevant to her rare autoimmune disorder, she needed to survey over two thousand papers. That meant reading abstracts, skimming methods, cross-referencing citations, and synthesizing findings across studies that used different terminologies and experimental approaches. Six months of her eighteen-month project were consumed by this task alone. And this is not an unusual ratio. Surveys of biomedical researchers consistently find that literature review accounts for 20-40% of total research time, a proportion that has grown steadily as publication rates have accelerated. The biomedical literature alone now exceeds 30 million papers in PubMed, growing by over one million per year.
+
+This literature review bottleneck is precisely the kind of task where retrieval-augmented generation (RAG), the technique of combining search-based retrieval with LLM-based synthesis, should shine. And indeed, the systems built specifically for scientific literature search represent some of the most impressive practical achievements in the AI-for-science field.
+
+[**PaperQA2**]{style="color: #4F46E5;"} ([Skarlinski et al., 2024](https://arxiv.org/abs/2409.13740)) achieved a milestone worth understanding precisely: it demonstrated *superhuman* performance on a scientific literature synthesis benchmark. What does "superhuman" mean here? The researchers created a set of questions about scientific literature (the LitQA2 benchmark) and measured two things: precision (how often the system's answers were correct when it chose to answer) and accuracy (correct answers out of all questions). PaperQA2 achieved superhuman *precision*: 85.2% compared to 73.8% for human researchers ($p = 0.0036$), meaning that when PaperQA2 committed to an answer, it was more reliable than humans. Overall accuracy, however, was not statistically different from humans (66.0% vs. 67.7%, $p = 0.66$), because PaperQA2 was more conservative in which questions it attempted. The human researchers were given *no restrictions*: full internet access, institutional library access, and approximately one week to complete the task, making the comparison especially striking.
+
+The system works through a multi-step RAG agent pipeline: it takes a natural language question, uses a Paper Search tool to generate keyword queries and find relevant papers, then uses a Gather Evidence tool that ranks paper chunks with dense retrieval followed by LLM reranking and contextual summarization (RCS). The RCS step is the key design choice: it injects metadata about each source paper (citation count, journal quality) and transforms raw document chunks into contextual summaries scored for relevance. Finally, a Generate Answer tool synthesizes the top evidence into a cited response. This multi-step agent approach, where the system iteratively searches for different documents and refines its queries, is what distinguishes PaperQA2 from simple RAG systems that retrieve once and generate once.
+
+For Maya, a system like PaperQA2 could have compressed her six-month literature survey into days. Not because it reads faster (though it does), but because it can simultaneously search across thousands of papers, identify relevant passages, and synthesize findings across studies that use different terminology. That cross-referencing work is exactly what consumes most of a human researcher's time.
+
+### From Retrieval to Generation: How AI Agents Propose New Hypotheses
+
+Finding what *has been* discovered is valuable, but the intellectual heart of science is proposing what *might be* discovered: hypothesis generation. Hypothesis generation is where we cross the boundary from Level 2 (analyst) to the aspirations of Level 3 (scientist), and where the challenges become qualitatively different.
+
+[**ResearchAgent**]{style="color: #4F46E5;"} ([Baek et al., 2024](https://arxiv.org/abs/2404.07738)) demonstrated a systematic approach to hypothesis generation that mirrors the structure of academic brainstorming. The system takes as input a single core scientific paper (selected for its importance based on citation count) and expands its context by traversing the paper's citation graph and an entity-centric knowledge store (a co-occurrence matrix of research concepts across papers). It then generates novel research proposals in three structured steps:
+
+1. **Problem identification**: analyzing the limitations, open questions, and "future work" sections of the core paper and its neighbors to identify under-explored research directions.
+2. **Method development**: proposing a novel methodological approach to address the identified problem, drawing on diverse perspectives retrieved from the knowledge graph.
+3. **Experiment design**: specifying concrete experiments, datasets, baselines, and evaluation metrics to test the proposed method.
+
+Critically, it passes these proposals through a set of **ReviewingAgents** that simulate peer review. Each component (problem, method, experiment) is scored on five domain-specific criteria. The problem component is scored on clarity, relevance, originality, feasibility, and significance. The method component is scored on clarity, validity, rigorousness, innovativeness, and generalizability. The experiment component is scored on clarity, validity, robustness, feasibility, and reproducibility.
+
+The proposals are then iteratively refined based on the review feedback, with each revision cycle producing measurably improved hypotheses.
+
+The peer-review refinement step is the key innovation. Without it, LLM-generated hypotheses tend to be either too incremental (slight variations on existing work) or too vague (grand claims without testable experimental designs). The ReviewingAgents provide the "critical friend" that pushes the system toward both greater specificity and greater ambition, much as a research advisor sharpens a graduate student's initially vague ideas into testable hypotheses.
+
+### Multi-Agent Debate: The Power of Collective Artificial Intelligence
+
+ResearchAgent uses a single generator with multiple reviewers. A more radical approach is to use *multiple generators* that debate and refine ideas collectively, creating a marketplace of hypotheses where the best ideas survive competitive scrutiny.
+
+[**Google Co-Scientist**]{style="color: #4F46E5;"} ([Gottweis and Natarajan, 2025](https://research.google/blog/accelerating-scientific-breakthroughs-with-an-ai-co-scientist/)) implements this idea through a system that iteratively generates, evaluates, and refines hypotheses. Built on Gemini 2.0, the Co-Scientist is not a single agent but a *society* of six specialized agents:
+
+1. A **Generation agent** that produces diverse initial hypotheses by exploring different angles of a scientific question
+2. A **Reflection agent** that reviews each hypothesis for internal consistency, physical plausibility, and alignment with known evidence
+3. A **Ranking agent** that compares hypotheses through ranking tournaments (using Elo-style ratings), selecting the most promising candidates
+4. An **Evolution agent** that recombines elements from the top-ranked hypotheses, introduces mutations (novel modifications), and produces a new generation of refined hypotheses
+5. A **Proximity agent** that assesses how close the hypotheses are to established scientific knowledge
+6. A **Meta-review agent** that provides high-level evaluation across the full set of candidates
+
+The evolutionary cycle repeats across multiple rounds, with each generation producing hypotheses that are scored as more novel, more specific, and more experimentally testable than the previous round. The analogy to biological evolution is deliberate. The Co-Scientist applies three evolutionary operators to the space of scientific ideas: variation (generation), selection (ranking tournaments), and inheritance (evolution). The system also incorporates self-play-based scientific debate, where candidate hypotheses argue against each other to stress-test their logic.
+
+The real validation came when hypotheses generated by the Co-Scientist were independently tested in wet-lab experiments. For acute myeloid leukemia (AML), the system proposed specific drug targets that were subsequently confirmed through *in vitro* experiments conducted by collaborating biologists. The Co-Scientist's predictions about which existing drugs might affect the disease's molecular pathways were verified in laboratory cell cultures. The implication is striking: an AI system proposed a biological hypothesis that was confirmed by experiment, all without requiring the AI to have any access to biological materials or laboratory equipment. The intelligence was purely in generating the right hypothesis from the right combination of existing knowledge.
+
+[**VirSci**]{style="color: #4F46E5;"} (Virtual Scientific Collaboration, [Li et al., NeurIPS 2024](https://arxiv.org/abs/2404.11322)) pushed the multi-agent idea further by studying specifically whether *teams* of LLM agents outperform lone agents. The answer was consistently yes: when multiple LLM agents with different "personas" (different system prompts emphasizing different research perspectives) collaborated on hypothesis generation, the resulting ideas were rated as more novel and more feasible by human evaluators. One agent played the role of a methodologist, another a domain expert, a third a skeptic. The collaboration advantage held true even compared to ideas generated by a single agent given the same total compute budget.
+
+The VirSci finding echoes decades of research on human scientific collaboration: diverse perspectives produce better ideas, even when the "perspectives" are simulated.
+
+::: {.exercise-mcq correct="D"}
+
+VirSci found that teams of LLM agents with different "personas" consistently generated better hypotheses than a single agent given the same total compute budget. What is the primary mechanism behind this improvement?
+
+- The multiple agents have access to different training data, so they can cover knowledge gaps that any single model would miss.
+- The debate process allows agents to search the internet for additional evidence that a single agent would not retrieve.
+- Using multiple agents multiplies the effective context window, allowing the system to process more papers simultaneously.
+- Different system prompts cause agents to emphasize different research perspectives (methodology, domain knowledge, skepticism), producing more diverse critiques and recombinations of ideas than a single prompt can elicit.
+
+::: {.feedback-correct}
+Correct. The agents in VirSci share the same underlying LLM and training data. The diversity comes from *prompting*, not from different knowledge bases. One agent acts as a methodologist, another as a domain expert, a third as a skeptic. These different perspectives diversify the hypothesis space through recombination and competitive evaluation.
+:::
+
+::: {.feedback-incorrect}
+Option A is wrong because all agents share the same underlying model and training data; the diversity is in their prompts, not their knowledge. Option B is wrong because VirSci's improvement comes from debate and perspective diversity, not from additional retrieval. Option C is wrong because context window is a property of the model, and running multiple instances does not change any single instance's context length.
+:::
+
+:::
+
+[**Nova**]{style="color: #4F46E5;"} ([Hu et al., 2024](https://arxiv.org/abs/2410.14255)) addressed a different but complementary problem: the tendency of LLMs to generate *similar* hypotheses when asked the same question multiple times. Even with temperature sampling, LLM outputs tend to cluster around a few common themes. Nova combats this through iterative planning and external knowledge retrieval: before generating each new hypothesis, it explicitly retrieves information about topics and approaches *not yet covered* by its previous hypotheses, systematically exploring underrepresented regions of the idea space. The result is a set of hypotheses that is not only individually sound but collectively diverse, covering the problem space more broadly than repeated sampling from a single LLM.
+
+::: {.callout-warning title="Common Misconception: Multi-agent debate eliminates bias in hypothesis generation"}
+Multi-agent systems like Google Co-Scientist and VirSci clearly improve hypothesis quality compared to single-agent approaches. But they do not eliminate fundamental biases. All agents in these systems share the same underlying training data (pre-2024 scientific literature, predominantly in English, skewed toward well-funded research areas). If the training data contains a systematic blind spot (an under-researched drug interaction, a neglected population, a finding published only in non-English journals), then no amount of debate among agents trained on the same data will surface it. Multi-agent debate improves *recombination* and *critical evaluation* of known information but cannot substitute for *genuinely novel information* that is absent from the training corpus.
+
+For Maya's rare disease research, this limitation means AI-generated hypotheses will be biased toward mechanisms studied in more common diseases. She will need to actively supplement the AI's suggestions with domain-specific knowledge from specialist conferences and clinical case reports that may not be well-represented in mainstream literature databases.
+:::
+
+### Hypothesis Validation Before Experiments: Popper's Falsification Framework
+
+Generating hypotheses, even good ones, is only half the challenge. The other half is deciding *which* hypotheses are worth the expensive step of experimental validation. If Maya generates fifty drug repurposing candidates (through her own analysis or with AI assistance), she cannot afford to test all fifty in the lab. Each requires cell cultures, assays, and weeks of bench work. She needs to *filter* the candidates computationally before committing physical resources.
+
+[**Popper**]{style="color: #4F46E5;"} ([Huang et al., 2025](https://arxiv.org/abs/2502.09858)) addresses this filtering problem through a framework explicitly inspired by Karl Popper's philosophy of science: instead of trying to *confirm* hypotheses (which is easy to do spuriously), the system tries to *falsify* them through sequential statistical tests. The name is not accidental. Popper argued that the distinguishing feature of science is not the ability to confirm theories but the ability to *test them in ways that could disprove them.*
+
+Here is how Popper works. Given a hypothesis $h$ about a dataset $\mathcal{D}$ (e.g., "gene X is differentially expressed between disease and control groups"), the system:
+
+1. An **Experiment Design Agent** proposes a falsification experiment: a specific, testable sub-hypothesis that, if disproven, would undermine the main hypothesis
+2. An **Experiment Execution Agent** implements and runs the statistical test, producing a quantified result (an *e-value*, a measure of evidence against the hypothesis)
+3. The system **aggregates evidence** across sequential tests using a running product of e-values, with a mathematically proven guarantee that the overall Type-I error rate stays below a pre-specified threshold ($\alpha \leq 0.05$)
+4. If the aggregated evidence crosses a rejection threshold, the hypothesis is falsified; otherwise, the system proposes a new, different falsification experiment (guided by what previous tests have already probed) and repeats
+
+The sequential testing framework is the key technical contribution. In standard statistical testing, you run one test and get one $p$-value. In Popper's framework, you run tests one at a time and can stop early if the evidence is decisive, while the e-value aggregation mathematically guarantees Type-I error control regardless of when you stop or how many tests you run. The adaptive experiment design is driven by novelty and relevance relative to prior tests, so each new experiment probes a different aspect of the hypothesis. This technique is closely related to *anytime-valid inference*, a modern statistical framework descended from Abraham Wald's sequential analysis of the 1940s.
+
+::: {.exercise-predict correct="C"}
+
+Popper uses sequential falsification to filter hypotheses: it adaptively proposes falsification experiments, tests them one at a time, and aggregates evidence with mathematical Type-I error guarantees. Compared to human scientists performing the same hypothesis validation task, how much faster do you think Popper is?
+
+- About 2x faster, since the main advantage is automated test execution.
+- About 5x faster, since the LLM can design tests faster but still needs comparable computation time.
+- About 10x faster, because the combination of rapid experiment design and sequential falsification avoids wasting time on hypotheses that can be quickly disproved.
+
+::: {.predict-reveal}
+**The answer is C.** Popper was **9.7 times faster** than human scientists while maintaining the same statistical rigor. The speed comes from two compounding sources: (a) the LLM designs falsification experiments much faster than a human; and (b) the sequential framework means most false hypotheses are rejected after only a few cheap tests, avoiding expensive downstream analyses entirely.
+:::
+
+:::
+
+The practical impact is dramatic. On benchmarks spanning six domains (biology, economics, sociology, humanities, engineering, and meta-science), Popper was **9.7 times faster** than human scientists at achieving the same level of hypothesis validation, while maintaining strict statistical rigor. The speed gain comes from two sources: (a) the LLM can design falsification experiments much faster than a human; and (b) the sequential framework avoids wasting compute on hypotheses that can be cheaply disproved.
+
+::: {.callout-note title="Think Hard: Why falsification beats confirmation for AI hypothesis testing"}
+There is a deep reason why Popper's falsification approach is especially important for AI-generated hypotheses, beyond the general philosophical argument for falsificationism. LLMs are *confirmation machines* by training: they are optimized to generate plausible continuations of their input, which means they naturally produce hypotheses that *sound* consistent with the evidence presented to them. If you ask an LLM "Is drug X a good candidate for disease Y?" and provide supporting literature, the LLM will tend to generate confirmatory reasoning. This tendency is not "lying"; it is the natural behavior of a system trained to be helpful and coherent.
+
+Falsification provides the countervailing force: instead of asking "Is this hypothesis consistent with the data?", it asks "Can I find specific evidence that *contradicts* this hypothesis?" This reframing takes advantage of the LLM's strengths (finding relevant information, designing tests) while protecting against its systematic weakness (confirmation bias). For Maya, the practical implication is clear: AI-generated drug repurposing candidates that survive Popper-style falsification are *much* more likely to be worth wet-lab testing than candidates that were only confirmed, because each surviving candidate has been actively challenged and found unfalsifiable by the available data.
+:::
+
+::: {.exercise-mcq correct="B"}
+
+A researcher asks an LLM: "Is drug X a good candidate for treating disease Y?" and provides five supporting papers. The LLM responds: "Yes, the evidence supports this hypothesis." A second researcher uses Popper's falsification framework on the same hypothesis. What is the critical difference?
+
+- The first approach uses a single LLM while Popper uses multiple agents, so Popper has access to more information.
+- The first approach asks whether the hypothesis is *consistent* with the evidence (which LLMs are biased to confirm), while Popper asks whether specific evidence *contradicts* the hypothesis, exploiting the LLM's retrieval strengths while guarding against its confirmation bias.
+- Popper uses statistical tests while the first approach does not, and statistical tests are always more reliable than LLM judgments.
+- The first approach only considers the five provided papers, while Popper searches the entire literature for counterevidence.
+
+::: {.feedback-correct}
+Correct. LLMs are trained to generate plausible, helpful continuations, which creates systematic confirmation bias: given supporting evidence, they naturally produce confirmatory reasoning. Popper reframes the question from "Is this consistent?" to "Can I find evidence that *contradicts* this?" This takes advantage of the LLM's strengths (finding relevant information, designing tests) while protecting against its core weakness.
+:::
+
+::: {.feedback-incorrect}
+Option A is wrong because the critical difference is in the *question framing*, not the number of agents. Option C overstates the case: the key innovation is not statistics per se but the *falsification framing* that determines which tests to run. Option D conflates scope of search with approach: even searching the same corpus, the one asking "what contradicts this?" would produce more reliable filtering.
+:::
+
+:::
+
+### The Full Pipeline: Robin's Integration
+
+Literature search, hypothesis generation, multi-agent refinement, and hypothesis validation are each valuable on their own. But FutureHouse's [**Robin**]{style="color: #4F46E5;"} ([Ghareeb, Chang et al., 2025](https://arxiv.org/abs/2505.13400)) demonstrated what happens when you integrate all of them into a coherent multi-agent pipeline, orchestrated to solve a specific scientific problem end-to-end.
+
+Robin is organized around three specialized agent types, each named after a bird (fitting FutureHouse's avian naming convention):
+
+- **Crow** handles concise literature search and synthesis, built on PaperQA2's RAG architecture. Given a research question, Crow searches the literature, retrieves relevant passages, and synthesizes state-of-the-art knowledge with validated citations.
+- **Falcon** handles deep literature search. Where Crow provides concise summaries, Falcon produces thorough evaluation reports on specific drug candidates or therapeutic approaches, examining the available evidence for or against each candidate.
+- **Finch** handles data analysis, writing and executing Python code to perform statistical analyses, build models, and generate visualizations from experimental data.
+
+These agents collaborate through an orchestration layer that routes tasks to the appropriate specialist, maintains a shared context of the research project's state, and resolves conflicts when different agents produce contradictory information.
+
+The landmark demonstration was in drug repurposing for age-related macular degeneration (AMD), specifically the "dry" form (dAMD), a common eye disease with no approved treatments. Robin autonomously executed the key intellectual steps of scientific discovery:
+
+1. Hypothesized that enhancing retinal pigment epithelium (RPE) phagocytosis could provide therapeutic benefit for dAMD
+2. Searched thousands of papers on dAMD pathways via Crow and Falcon, identifying potential drug targets
+3. Generated hypotheses about existing drugs that might affect these targets, identifying Y-27632 as augmenting RPE phagocytosis
+4. In a second iteration, proposed ripasudil (a ROCK inhibitor already used clinically for glaucoma) as a superior drug repurposing candidate
+5. Designed follow-up RNA-seq analysis (executed by Finch), which revealed upregulation of ABCA1, a critical lipid efflux pump, as a potential mechanism
+
+Human researchers executed only the physical experiments (cell assays, RNA sequencing); all hypotheses, experimental designs, data analyses, and figures were generated autonomously by Robin. The system demonstrated that the LLM judge's top-10 therapeutic candidates showed high concordance with expert preferences, with 7.25 out of 10 matching on average.
+
+For Maya, Robin represents the closest existing system to what she actually needs: something that handles the literature-to-hypothesis pipeline for drug repurposing, with each stage executed by a specialist agent and the results integrated into a coherent research product. The question (which @sec-benchmarks will address) is whether Robin's impressive dAMD demonstration generalizes to other diseases and research questions, or whether it reflects careful engineering for a specific showcase.
+

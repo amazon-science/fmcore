@@ -1,0 +1,204 @@
+## Practical Extensions: Multi-Criteria, Annotator Heterogeneity, Ties, and Context {#sec-practical-extensions}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | Existing: `Ranking Options With Multi-Criteria Pairwise Preferences.md` | BTL + AHP, Saaty's scale, consistency ratio |
+| 2 | Existing: `Ranking TTS Models With Annotator Heterogeneity.md` | Pooled vs. fixed-effects vs. random-effects (GLMM) |
+| 3 | Existing: `3. Modeling Multiple Preference Criteria.md` | Descriptive vs. prescriptive weights, z-score normalization |
+| 4 | Existing: `Bradley-Terry Model Explained - Derivations.md` | Contextual BT, ties, annotator GLMM equations |
+| 5 | [Rao-Kupper (1967) / Davidson (1970)](https://encyclopediaofmath.org/wiki/Paired_comparison_model) | BT extensions for ties |
+
+:::
+
+### Multi-Criteria Preferences: "Best" Has Many Dimensions
+
+Our TTS evaluation has been treating "naturalness" as a single quality dimension. But real evaluations often care about multiple criteria. A TTS engine might score highly on **clarity** (words are easy to understand) but poorly on **warmth** (the voice sounds robotic and cold). Another might be clear and warm but **shrill** at higher volumes.
+
+When annotators evaluate multiple criteria, we need a way to combine per-criterion rankings into an overall ranking. There are two fundamentally different approaches.
+
+#### The Descriptive Approach: Let the Data Decide the Weights
+
+Fit an independent BT model for each criterion $k$, giving per-criterion skill estimates $\hat{\lambda}_i^k$. Then collect a separate set of "overall preference" annotations and use the per-criterion skill differences as features in a logistic regression:
+
+$$
+P(i \succ j \mid \text{Overall}) = \sigma\left(\sum_{k} w_k \cdot (\hat{\lambda}_i^k - \hat{\lambda}_j^k)\right)
+$$ {#eq-multi-criteria-descriptive}
+
+The weights $w_k$ are learned from data. They tell you how much each criterion contributes to overall preference. If $w_{\text{clarity}} = 1.2$ and $w_{\text{warmth}} = 0.4$, the data is telling you that listeners weigh clarity three times more than warmth when forming their overall preference.
+
+This approach is "descriptive" because it discovers what annotators actually care about, rather than imposing what they should care about. The learned weights can reveal surprising priorities: perhaps listeners care more about the absence of shrillness than about positive warmth.
+
+#### The Prescriptive Approach: Impose Business Priorities
+
+Sometimes you do not want to learn the weights from data; you want to set them based on business requirements. Your product team might decide that clarity and warmth are equally important and shrillness should be penalized heavily.
+
+The prescriptive approach:
+
+1. Fit independent BT models per criterion to get $\hat{\lambda}_i^k$.
+2. **Normalize** the scores across criteria. Because different criteria may have different scales (clarity scores range from -2 to 3, warmth from -0.5 to 0.5), z-score normalize each criterion: $z_i^k = (\hat{\lambda}_i^k - \text{mean}_k) / \text{sd}_k$.
+3. **Apply weights** and sum: $\text{Overall}_i = \sum_k w_k \cdot z_i^k$.
+
+The weights can be set by equal weighting ($w_k = 1/K$), ordered weighting (rank-order centroid weights), or **Saaty's Analytic Hierarchy Process (AHP)**. AHP uses pairwise comparisons between *criteria themselves* ("Is clarity more important than warmth? How much more?") scored on a 1-9 scale. The principal eigenvector of the comparison matrix gives the weights. A **consistency ratio** checks whether the pairwise judgments are logically coherent (e.g., if you said clarity > warmth and warmth > shrillness, you should also say clarity > shrillness).
+
+::: {.exercise-mcq correct="B"}
+
+In the descriptive approach to multi-criteria preferences, you learn weights $w_k$ by fitting a logistic regression of per-criterion skill differences against overall preference annotations. The fitted weights turn out to be $w_{\text{clarity}} = 1.2$, $w_{\text{warmth}} = 0.4$, $w_{\text{shrillness}} = -0.9$. What does the negative weight for shrillness tell you?
+
+- The BT model for shrillness failed to converge, so the weight is meaningless.
+- Higher shrillness scores *decrease* the probability of being preferred overall; annotators penalize shrill-sounding engines.
+- Shrillness should be dropped from the model because negative weights indicate multicollinearity.
+- The scale of the shrillness BT model is inverted, so the weight must be flipped to positive before interpretation.
+
+::: {.feedback-correct}
+Correct! The descriptive model is $P(i \succ j \mid \text{Overall}) = \sigma(\sum_k w_k \cdot (\hat{\lambda}_i^k - \hat{\lambda}_j^k))$. A negative $w_{\text{shrillness}}$ means that a *higher* shrillness skill score (i.e., being more shrill) makes the engine *less* likely to be preferred overall. The data reveals that annotators penalize shrillness when forming their overall judgment.
+:::
+
+::: {.feedback-incorrect}
+Not quite. In the logistic regression $\sigma(\sum_k w_k \cdot (\hat{\lambda}_i^k - \hat{\lambda}_j^k))$, each weight $w_k$ multiplies the per-criterion skill difference. A negative weight means the criterion hurts overall preference: the higher engine $i$ scores on shrillness relative to engine $j$, the *less* likely $i$ is to be preferred. This is option B. Option A is wrong because the weight comes from the logistic regression on overall preferences, not from the per-criterion BT fit. Option C confuses negative coefficients with multicollinearity. Option D misunderstands BT's parameterization: the scale is consistent within each criterion.
+:::
+
+:::
+
+### Annotator Heterogeneity: Not All Judges Are Equal
+
+Our 10 annotators do not all agree. Some genuinely prefer different styles. Some are more careful than others. Some click randomly on 10% of trials. Ignoring this heterogeneity introduces bias and overestimates our confidence. There are three approaches, from worst to best.
+
+#### The Pooled Model (Not Recommended)
+
+Ignore annotator identity. Sum all annotations into one win matrix: $w_{ij} = \sum_{k=1}^{K} w_{ij,k}$. Fit a single BT model.
+
+The pooled approach is flawed for three reasons. First, the **"loud rater" problem**: an annotator who provides 500 comparisons dominates one who provides 50, even if the prolific annotator is less reliable. Second, **violated independence**: 100 annotations from one person are not the same as 100 annotations from 100 people. The pooled model treats them identically, producing overconfident standard errors. Third, **information loss**: the pooled model cannot distinguish "all annotators agree this pair is 50/50" from "half always prefer A and half always prefer B." These two situations are very different (genuine tie vs. controversial engine).
+
+#### The Fixed-Effects Model (Too Complex)
+
+Estimate a specific bias $\delta_{ik}$ for every annotator-item combination:
+
+$$
+P_k(i \succ j) = \sigma\left((\lambda_i + \delta_{ik}) - (\lambda_j + \delta_{jk})\right)
+$$
+
+With $C = 20$ engines and $K = 10$ annotators, this model adds $(C-1)(K-1) = 171$ parameters on top of the 19 global skill parameters. The total is 190 parameters, approaching the number of unique pairs (190). The model will overfit badly.
+
+#### The Random-Effects Model (Recommended)
+
+The modern, principled solution treats annotator biases as random variables drawn from a distribution, rather than fixed parameters to estimate:
+
+$$
+\lambda_{ik} = \lambda_i + \epsilon_{ik}, \quad \epsilon_{ik} \sim \mathcal{N}(0, \tau_i^2)
+$$ {#eq-random-effects}
+
+Here $\lambda_i$ is the **global skill** of engine $i$ (what we want), $\epsilon_{ik}$ is the random deviation for annotator $k$ on engine $i$, and $\tau_i^2$ is the **variance component** for engine $i$, which captures how much annotators disagree about that engine.
+
+The resulting model is a **Generalized Linear Mixed Model (GLMM)**. You can fit it with packages like `lme4::glmer` in R or `BradleyTerry2::BTm`. The GLMM estimates both the fixed effects ($\hat{\lambda}_i$, the global ranking) and the variance components ($\hat{\tau}_i^2$, the "controversiality" scores).
+
+The payoff is twofold. First, the global ranking is **robust**: the "loud rater" problem disappears because the model knows that 500 annotations from one person are not 500 independent data points. The standard errors are correct. Second, the variance components are **diagnostic**: if $\hat{\tau}_{\text{Clarity}}^2 \approx 0$, all annotators agree on Clarity's quality. If $\hat{\tau}_{\text{Sonus}}^2$ is large, Sonus is controversial: some annotators love it, others hate it.
+
+::: {.callout-warning title="Common Misconception: Higher reward is always more certain"}
+A common error is to assume that a high BT score means a confident ranking. The pooled model can produce a high $\hat{\lambda}_i$ with a tiny standard error, making it look statistically significant, when in reality the data came from a single prolific annotator with an idiosyncratic preference. The random-effects model catches this because it models the annotator-specific variation, producing larger (and correct) standard errors when annotators disagree.
+:::
+
+::: {.exercise-predict correct="C"}
+
+You have 10 annotators evaluating 20 TTS engines. You plan to model annotator heterogeneity. The fixed-effects model estimates a separate bias $\delta_{ik}$ for every annotator-item pair, which gives $(C-1)(K-1) = 19 \times 9 = 171$ extra parameters. Before reading further: what is the main practical problem with this approach?
+
+- The fixed-effects model cannot produce p-values for the global skill estimates.
+- The fixed-effects model requires annotators to evaluate every possible pair of engines, which is infeasible.
+- The model has nearly as many parameters as unique data points, so it will overfit badly and produce unreliable estimates.
+
+::: {.predict-reveal}
+**The answer is C.** With 20 engines there are $\binom{20}{2} = 190$ unique pairs. The fixed-effects model adds 171 parameters on top of the 19 global skill parameters, totaling 190 parameters, which approaches the number of unique pairs. The model is nearly saturated: it can explain the training data perfectly by memorizing annotator-specific biases rather than learning generalizable skill estimates. The random-effects model solves this by treating annotator biases as draws from a shared distribution $\mathcal{N}(0, \tau_i^2)$, estimating only the variance $\tau_i^2$ per engine instead of a separate $\delta_{ik}$ per annotator-engine combination.
+:::
+
+:::
+
+### Handling Ties: "They Sound the Same"
+
+The standard BT model has no tie mechanism: $P(i \succ j) + P(j \succ i) = 1$. But in many evaluations, annotators genuinely cannot distinguish between two options. Forcing a choice when none exists introduces noise.
+
+There are three approaches:
+
+**Split ties 0.5/0.5.** The simplest approach: treat each tie as half a win for each engine. Add 0.5 to $w_{ij}$ and 0.5 to $w_{ji}$. The method is crude but effective for small numbers of ties.
+
+**Rao-Kupper (1967).** Introduce a threshold $\eta_0 > 1$. A tie occurs when the performance difference is small:
+
+$$
+P(\text{tie}) = P\left(\frac{1}{\eta_0} < \frac{\theta_i}{\theta_j} < \eta_0\right)
+$$
+
+When $\eta_0 = 1$ (no tie zone), this reduces to the standard BT model. Larger $\eta_0$ allows more ties. The model estimates $\eta_0$ from data alongside the $\theta_i$ parameters.
+
+**Davidson (1970).** A different parameterization that adds a separate tie probability proportional to $\sqrt{\theta_i \theta_j}$. Items of similar strength produce more ties than mismatched items. Davidson's model is more widely used in practice because it is easier to estimate.
+
+**Practical recommendation:** Start with the 0.5/0.5 split. If more than 20% of your comparisons are ties, switch to Davidson's model to properly account for them.
+
+::: {.exercise-mcq correct="A"}
+
+In Davidson's (1970) tie model, the tie probability is proportional to $\sqrt{\theta_i \theta_j}$. What does this imply about when ties are most likely?
+
+- Ties are most likely between two high-quality engines of similar strength, and least likely when one engine is much stronger than the other.
+- Ties are equally likely for all pairs, because the square root normalizes for differences in engine strength.
+- Ties are most likely when both engines are low-quality, because $\sqrt{\theta_i \theta_j}$ is smallest when both parameters are small.
+- Ties are most likely between one strong and one weak engine, because the geometric mean balances their scores.
+
+::: {.feedback-correct}
+Correct! The term $\sqrt{\theta_i \theta_j}$ is the geometric mean of the two strength parameters. It is maximized when both $\theta_i$ and $\theta_j$ are large and similar. Two closely-matched, high-quality engines sound nearly identical, so annotators cannot distinguish them. A large strength gap (one high, one low) makes the product smaller and the winner obvious, so ties are rare.
+:::
+
+::: {.feedback-incorrect}
+Not quite. The tie probability is proportional to $\sqrt{\theta_i \theta_j}$, the geometric mean of the two engines' strengths. This quantity is largest when both engines have high, similar strengths (option A). Option B is wrong because the geometric mean is *not* constant across pairs. Option C has the relationship inverted: when both engines are weak, $\sqrt{\theta_i \theta_j}$ is small, not large. Option D is wrong because a large gap between $\theta_i$ and $\theta_j$ reduces the geometric mean relative to their arithmetic mean.
+:::
+
+:::
+
+### Contextual Preferences: Skill Depends on the Input
+
+The most subtle complication is **context dependence**. Engine A might be excellent on news text but terrible on poetry. The annotator's preference depends not just on the engines, but on the *input text* that both engines read.
+
+This context dependence requires making the skill parameter a function of the input. Recall the contextual BT model:
+
+$$
+\lambda_i(x) = \lambda_i + \phi(x)^T \beta_i
+$$ {#eq-contextual-bt}
+
+Here $\lambda_i$ is the **base skill** (the engine's quality on an "average" input), $\phi(x)$ is a feature vector for the input text (e.g., is it a question? how long is it? does it contain numbers?), and $\beta_i$ is a vector of **interaction coefficients** specific to engine $i$. The dot product $\phi(x)^T \beta_i$ is the "bonus" (positive or negative) that engine $i$ receives for this particular input.
+
+The preference probability becomes:
+
+$$
+P(i \succ j \mid x) = \sigma\left((\lambda_i - \lambda_j) + \phi(x)^T(\beta_i - \beta_j)\right)
+$$ {#eq-contextual-bt-prob}
+
+The contextual preference probability is still a logistic regression, just with a larger design matrix. Each row now includes the base $+1/-1$ encoding for the two engines *plus* the feature-weighted interaction terms. You can solve this model with any standard GLM solver.
+
+The results are highly interpretable. If $\hat{\beta}_{\text{Clarity}, \text{is\_question}} = 0.7$, Clarity gets a bonus of 0.7 log-odds when reading questions. If $\hat{\beta}_{\text{Brio}, \text{is\_question}} = -0.4$, Brio is penalized on questions. You can now diagnose specific strengths and weaknesses: "Clarity is the best overall engine, and it is *especially* strong on questions. Brio struggles with questions; we should focus engineering effort there."
+
+::: {.callout-note title="Think Hard: From contextual BT to neural reward models"}
+The contextual BT model in @eq-contextual-bt is a **linear** model: $\lambda_i(x) = \lambda_i + \phi(x)^T \beta_i$. The features $\phi(x)$ must be hand-engineered (is_question, text_length, etc.). But what if the interaction between the input and the engine is nonlinear? What if we cannot anticipate which features matter?
+
+The natural extension is to replace the linear function with a **neural network**: $\lambda_i(x) = f_\theta(x, i)$, where $f_\theta$ takes the raw input $x$ and an engine identifier $i$ and outputs a scalar "reward." The loss function is still BT: $-\log \sigma(f_\theta(x, i) - f_\theta(x, j))$ when $i$ is preferred over $j$. This loss is exactly the **neural reward model** in RLHF.
+
+The conceptual leap from @eq-contextual-bt to the neural reward model is replacing hand-crafted features with learned representations, and replacing per-item parameters with a shared neural architecture. The mathematics (BT loss, logistic sigmoid, MLE) is unchanged. This connection is the bridge to the next section.
+:::
+
+::: {.exercise-order correct="C,A,D,B"}
+
+Arrange these steps in the correct order for building a contextual BT model from scratch:
+
+- Construct a feature vector $\phi(x)$ for each input text (e.g., is_question, text_length, has_numbers).
+- Interpret the fitted $\hat{\beta}_{i,\text{feature}}$ coefficients as engine-specific strengths and weaknesses per input type.
+- Fit standard (non-contextual) BT models to confirm that engine rankings vary across input types.
+- Fit the contextual model $P(i \succ j \mid x) = \sigma((\lambda_i - \lambda_j) + \phi(x)^T(\beta_i - \beta_j))$ using a GLM solver.
+
+::: {.order-feedback}
+**Correct order: C, A, D, B.** You first check whether context matters at all by fitting standard BT models on subsets (e.g., questions vs. statements) and observing that rankings differ (C). Then you define the feature representation $\phi(x)$ for each input (A). Next you fit the contextual model, which estimates base skills $\lambda_i$ and interaction coefficients $\beta_i$ jointly (D). Finally, you interpret the fitted coefficients to diagnose engine-specific strengths and weaknesses (B). Skipping step C risks adding complexity (context features) when the rankings do not actually vary by input type.
+:::
+
+:::
+
+### Transition: The Neural Bridge
+
+We have now covered the full classical toolkit: the BT model (@sec-bradley-terry), its Bayesian alternatives (@sec-bayesian-models), the broader family of ranking methods (@sec-model-landscape), how to collect data (@sec-data-collection), and how to handle real-world complications (this section). Each extension has stayed within the same mathematical family: a logistic function of score differences.
+
+In the final section, we follow this logistic machinery across the bridge from classical preference models to modern LLM alignment. The contextual BT model becomes the neural reward model. The BT loss becomes the reward model training loss. And DPO shows that you can bypass the reward model entirely, training the language model directly on preference data.

@@ -1,0 +1,319 @@
+## Multi-Agent Systems and Scaling Collaboration {#sec-multi-agent}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [Magentic-One (Fourney et al., 2024)](https://arxiv.org/abs/2411.04468) | Orchestrator + specialists; ledger-based planning |
+| 2 | [AutoGen (Wu et al., 2023)](https://arxiv.org/abs/2308.08155) | Multi-agent conversation framework |
+| 3 | [MetaGPT (Hong et al., 2023)](https://arxiv.org/abs/2308.00352) | SOP-based multi-agent software development |
+| 4 | [Multi-agent debate (Du et al., 2023)](https://arxiv.org/abs/2305.14325) | Debate improves factuality and reasoning; ICML 2024 |
+| 5 | [CoALA (Sumers et al., 2023)](https://arxiv.org/abs/2309.02427) | Multi-agent interaction in the CoALA framework |
+| 6 | [Towards a Science of Scaling Agent Systems (Kim et al., 2026)](https://arxiv.org/abs/2512.08296) | 180 configs, 5 architectures, error amplification quantified |
+| 7 | [MAST: Why Do Multi-Agent LLM Systems Fail? (Cemri et al., NeurIPS 2025)](https://arxiv.org/abs/2503.13657) | 14 failure modes, 1600+ traces, systematic MAS failure taxonomy |
+
+:::
+
+### Priya Hits the Wall of Complexity
+
+Priya's single-agent research assistant has grown impressive. It reasons with [ReAct](https://arxiv.org/abs/2210.03629), learns from failures with [Reflexion](https://arxiv.org/abs/2303.11366), and searches Semantic Scholar. It runs Python code and manages its memory with [MemGPT](https://arxiv.org/abs/2310.08560). But she has asked it to do something ambitious: simultaneously find the 20 most-cited papers on RAG from 2023-2025, reproduce three baselines, and write a synthesis.
+
+The agent struggles. Not because any individual capability is lacking, but because the *orchestration* collapses. When the agent is in the middle of debugging a PyTorch training loop, it loses track of which papers it still needs to read. When it switches from coding back to literature search, it forgets the specific error it was debugging. The context window becomes a war zone of half-finished tasks. The agent's attention ping-pongs between objectives without making sustained progress on any of them.
+
+Priya has an idea. What if, instead of one agent trying to do everything, she creates *specialized* agents? A Researcher that finds and summarizes papers. A Coder that reproduces experiments. An Orchestrator that decides who should work on what and synthesizes the results. Each agent can focus on its own domain, with its own tools and its own memory, while the Orchestrator maintains the big picture.
+
+This division-of-labor approach is the [**multi-agent**]{style="color: #B45309;"} pattern, and it is one of the most discussed (and most over-hyped) ideas in the LLM agent field. Let us examine when it actually helps, when it hurts, and what the seminal systems look like.
+
+### Why Multiple Agents? The Division of Labor
+
+The fundamental case for multi-agent systems rests on a simple observation: as the number of tools and the complexity of the task increase, a single agent's reliability degrades. An agent with 5 tools and a 3-step task can usually manage. An agent with 50 tools and a 50-step task faces a combinatorial explosion, raising three hard questions: (a) which tool should it use at each step? (b) How should it handle failures in step 37 that invalidate work from step 12? (c) How does it maintain coherent progress across a task spanning multiple domains (searching the web, editing files, running code, interacting with users)?
+
+Division of labor addresses this by *narrowing each agent's scope*. A Researcher agent does not need to know about code debugging tools. A Coder agent does not need to know about academic search APIs. By specializing, each agent has a smaller action space, a more focused prompt, and a simpler decision problem. The complexity shifts from the agents to the *communication protocol* between them.
+
+But this shift creates new problems. How do agents coordinate? How do they share information? How does the system avoid duplication of effort? And does the overhead of inter-agent communication outweigh the benefits of specialization? These four questions define the multi-agent design space.
+
+### Design Pattern 1: Debate
+
+The simplest multi-agent pattern is [**debate**]{style="color: #B45309;"}: multiple agents independently tackle the same problem and then argue about their answers until they converge. Du et al. ([Du et al., ICML 2024](https://arxiv.org/abs/2305.14325)) showed that multi-agent debate significantly enhances mathematical and strategic reasoning. They tested on arithmetic, grade-school math (GSM8K), and chess move prediction: multiple ChatGPT instances debating their answers over several rounds outperformed single-agent generation, self-reflection, and majority voting on all three tasks. The mechanism is analogous to ensemble methods in machine learning: individual models have uncorrelated errors, and the debate process allows agents with correct answers to "argue out" those with incorrect ones.
+
+The update rule is implicit: each agent generates a response, reads the other agents' responses, and generates a revised response. Over multiple rounds, agents tend to converge toward the correct answer, because agents with wrong answers are persuaded by agents with correct ones. Formally, each agent updates its belief:
+
+$$
+b_i^{t+1} = f(b_i^t, \{r_j^t\}_{j \neq i})
+$$
+
+where $b_i^t$ is agent $i$'s belief at round $t$ and $r_j^t$ is agent $j$'s response.
+
+Debate works best when the task has a *verifiable* correct answer (math, factual claims, logical reasoning), because agents can check each other's work against external evidence. Debate works less well for subjective or creative tasks, where "convergence" might mean that all agents drift toward a bland consensus rather than exploring diverse ideas.
+
+::: {.callout-note title="Think Hard: Under what conditions would a multi-agent debate outperform simply asking a single model to self-critique (Reflexion-style)?"}
+
+At first glance, debate and self-critique look similar: both involve generating a response, evaluating it, and revising. The key difference is whether the critique comes from the *same* model instance or a *different* one.
+
+When a single model self-critiques, it tends to be biased toward its own initial answer. The model generated that answer for a reason, and its self-critique is conditioned on the same knowledge and biases that produced the original response. This self-reinforcement is the "echo chamber" problem: the model is unlikely to catch errors that arise from systematic blind spots.
+
+Multiple agents, especially if they are prompted with different personas or instructions, introduce *cognitive diversity*. Agent A might approach the problem algebraically while Agent B approaches it geometrically. Their errors are less correlated, so debate is more likely to surface mistakes that self-critique would miss.
+
+However, this diversity comes at a cost: 3-7x more tokens, higher latency, and coordination complexity. And if all agents are the same model with the same biases (just different random seeds), the diversity may be illusory. The empirical evidence suggests that debate helps most when agents have genuinely different "perspectives" (different prompts, different tools, or even different underlying models) and when the task has objective success criteria.
+:::
+
+### Design Pattern 2: Role-Playing with Standard Operating Procedures
+
+MetaGPT ([Hong et al., ICLR 2024](https://arxiv.org/abs/2308.00352)) and ChatDev ([Qian et al., 2023](https://arxiv.org/abs/2307.07924)) take a different approach inspired by organizational design. Instead of agents debating as equals, these systems assign structured [**role-playing**]{style="color: #B45309;"} roles (Product Manager, Architect, Engineer, QA Tester) and enforce [**Standard Operating Procedures**]{style="color: #B45309;"} (SOPs) that govern their interactions.
+
+In MetaGPT's software development pipeline, the Product Manager writes a Product Requirements Document (PRD). The Architect reads the PRD and produces a system design. The Engineer reads the design and writes code. The QA Tester reads the code and writes tests. Each role produces a *structured artifact* (PRD, design doc, code, test suite) that serves as a verifiable checkpoint. If the Architect's design is inconsistent with the PRD, the problem is caught before any code is written.
+
+The key insight is that SOPs function as *communication protocols with built-in verification*. Instead of agents passing free-form messages (which can be ambiguous, incomplete, or contradictory), they pass structured documents with expected formats. This standardization drastically reduces coordination failures, because each agent knows exactly what to expect from its predecessors and what to produce for its successors.
+
+ChatDev extends this with explicit *phase transitions*: the waterfall proceeds from Design to Coding to Testing to Documentation, with human-like dialogue between role-playing agents at each phase boundary. The CEO might say to the CTO: "We need to add authentication." The CTO then discusses implementation details with the Programmer, who writes code and hands it to the Tester.
+
+The results are impressive for structured tasks. MetaGPT achieves substantially higher code executability and lower human revision costs compared to ChatDev on a software development benchmark, and both significantly outperform single-agent approaches on multi-file codebases. The SOPs prevent the "context pollution" problem where a single agent accumulates too many responsibilities and starts confusing requirements with implementation details.
+
+### Design Pattern 3: Orchestrated Collaboration
+
+[**Magentic-One**]{style="color: #B45309;"} ([Fourney et al., 2024](https://arxiv.org/abs/2411.04468)), developed at Microsoft Research, represents the most sophisticated [**orchestration**]{style="color: #B45309;"} pattern. It uses a single Orchestrator agent that plans tasks, delegates to specialist agents, and tracks progress via a structured [**ledger**]{style="color: #B45309;"}.
+
+The Orchestrator maintains a ledger at each step:
+
+$$
+L_t = (\text{task}, \text{facts}_t, \text{plan}_t, \text{progress}_t)
+$$ {#eq-magentic-ledger}
+
+The *task* is the overall objective. The *facts* are what the system has learned so far. The *plan* is the current strategy, broken into steps. The *progress* tracks which steps have been completed and their outcomes. At each turn, the Orchestrator updates the ledger and decides which specialist agent should act next.
+
+The system uses four specialist agents: **WebSurfer** (navigates the web using a browser), **FileSurfer** (reads and navigates local files), **Coder** (writes and executes Python code), and **ComputerTerminal** (executes shell commands). Each specialist excels at one thing and has a focused prompt and tool set.
+
+![Magentic-One orchestrator architecture. The Orchestrator maintains a ledger (task, facts, plan, progress) and delegates to specialist agents (WebSurfer, FileSurfer, Coder, ComputerTerminal). Source: Fourney et al. (2024), Figure 1.](LLM and VLM Agentic Systems/images/magentic-one-orchestrator.png){#fig-magentic-one-orchestrator}
+
+![Example Magentic-One task execution showing the Orchestrator directing WebSurfer and Coder agents through a multi-step workflow. Source: Fourney et al. (2024), Figure 2.](LLM and VLM Agentic Systems/images/magentic-one-example.png){#fig-magentic-one-example}
+
+Magentic-One achieves competitive results across multiple benchmarks: it performs on par with or better than other multi-agent systems on GAIA (general AI assistant tasks), WebArena (web navigation), and AssistantBench. Notably, it does this with a modular design where specialist agents can be swapped or upgraded independently.
+
+The comparison with AutoGen ([Wu et al., 2023](https://arxiv.org/abs/2308.08155)) is instructive. AutoGen provides a general-purpose framework for multi-agent conversations, where agents can be arranged in any topology: round-robin, broadcast, hierarchical, or custom. This flexibility is powerful but places the burden of designing the right topology on the developer.
+
+Magentic-One makes an opinionated choice (centralized orchestration) and builds specialized tooling around that choice. The trade-off is flexibility versus reliability: AutoGen can express any multi-agent pattern but may require more tuning. Magentic-One provides a proven pattern that works well out of the box for general-purpose tasks.
+
+### Comparing Multi-Agent Architectures
+
+| System | Year | Topology | Communication Protocol | Strengths | Limitations |
+|---|---|---|---|---|---|
+| Multi-Agent Debate | 2023 | Flat (peer-to-peer) | Free-form arguments | Improves factuality, simple | No role specialization, high token cost |
+| MetaGPT | 2023 | Pipeline (sequential) | Structured artifacts (PRD, design) | Low hallucination, verifiable | Rigid waterfall structure |
+| ChatDev | 2023 | Pipeline with dialogue | Phase-bounded conversations | Natural interaction, flexible | May over-generate dialogue |
+| AutoGen | 2023 | Configurable (any topology) | Conversational messages | Maximum flexibility | Requires careful topology design |
+| Magentic-One | 2024 | Star (central orchestrator) | Ledger + directed messages | Modular, proven on benchmarks | Orchestrator is a single point of failure |
+| CrewAI | 2024 | Configurable with roles | Task-oriented messages | Easy to use, good API | Less proven on research benchmarks |
+
+::: {.callout-warning title="Common Misconception: Multi-agent systems are always better than single-agent systems"}
+
+This belief is perhaps the most consequential misconception in the current field. The hype around multi-agent systems has led many teams to build complex multi-agent architectures for tasks that a well-designed single agent could handle better.
+
+The evidence for multi-agent benefits is mixed. The gains come from *structured communication protocols* (SOPs, ledgers, debate rounds) rather than from having multiple LLM instances per se. A single agent with a well-designed prompt, good tools, and a structured planning step can often match or exceed a multi-agent system on the same task at a fraction of the token cost.
+
+Multi-agent overhead is real: typically 3-7x more tokens than a single-agent approach, because agents must read each other's outputs, coordinate actions, and resolve conflicts. For a task that costs \$0.10 with a single agent, the multi-agent version might cost \$0.50-0.70. On latency-sensitive tasks, the serialized communication between agents adds significant delay.
+
+The strongest case for multi-agent is when the task genuinely requires *different capabilities that cannot coexist in a single context*. Magentic-One's Orchestrator does not have browser access; the WebSurfer does not have a code interpreter. This functional separation avoids the "too many tools" problem where a single agent becomes unreliable because its action space is too large. But if your task needs only 5-10 tools and fits in a single context window, a single well-designed agent is almost always the better choice.
+
+A useful heuristic: **use multi-agent when the *tools* need to be separated** (because they conflict, require different contexts, or are too numerous for a single prompt). Do NOT use multi-agent just because the *task* is complex; complexity is better handled by good planning within a single agent.
+:::
+
+::: {.exercise-mcq correct="C"}
+
+Priya's colleague wants to build a multi-agent system to answer factual Q&A questions from a knowledge base. The task requires a single retrieval call followed by a single generation step, using 3 tools total. Which recommendation is most appropriate?
+
+- A multi-agent debate would improve factuality, since debate always outperforms single-agent approaches on factual tasks.
+- A MetaGPT-style pipeline with Researcher, Writer, and Reviewer roles would catch hallucinations through structured checkpoints.
+- A single well-designed agent is the better choice here, because the task is simple enough that multi-agent coordination overhead would outweigh any benefit.
+- An orchestrated system like Magentic-One would be ideal because the Orchestrator's ledger prevents context pollution.
+
+::: {.feedback-correct}
+Correct. The callout above states the heuristic directly: use multi-agent when the *tools* need to be separated. With only 3 tools and a 2-step task, a single agent's action space is small and manageable. Multi-agent overhead (3-7x more tokens, coordination latency) would degrade performance on a task this simple.
+:::
+
+::: {.feedback-incorrect}
+The key heuristic is: use multi-agent when the *tools* need to be separated (too numerous, conflicting contexts). With only 3 tools and a 2-step workflow, multi-agent adds coordination overhead without genuine benefit. Debate helps on tasks where agents have uncorrelated errors, but a simple retrieval-then-generate pipeline does not need multiple perspectives. C is correct because this task fits comfortably within a single agent's scope.
+:::
+
+:::
+
+```{.d2}
+direction: right
+vars: {
+  d2-config: {
+    layout-engine: elk
+  }
+}
+
+classes: {
+  base: {
+    style: {
+      fill: "white"
+      stroke: "#E5E7EB"
+      stroke-width: 2
+      shadow: true
+      border-radius: 8
+      font-size: 13
+    }
+  }
+  debate: {
+    style: {
+      stroke: "#6366F1"
+      fill: "#EEF2FF"
+      font-color: "#3730A3"
+    }
+  }
+  pipeline: {
+    style: {
+      stroke: "#10B981"
+      fill: "#ECFDF5"
+      font-color: "#065F46"
+    }
+  }
+  star: {
+    style: {
+      stroke: "#F59E0B"
+      fill: "#FFFBEB"
+      font-color: "#92400E"
+    }
+  }
+  container: {
+    style: {
+      fill: "#F9FAFB"
+      stroke: "#D1D5DB"
+      font-color: "#1F2937"
+      font-size: 15
+      bold: true
+    }
+  }
+}
+
+flat: "Flat Debate" {
+  class: [base; container]
+  label.near: top-left
+
+  a1: "Agent A" { class: [base; debate] }
+  a2: "Agent B" { class: [base; debate] }
+  a3: "Agent C" { class: [base; debate] }
+  a1 -> a2: "argue" { style.stroke: "#6366F1" }
+  a2 -> a3: "argue" { style.stroke: "#6366F1" }
+  a3 -> a1: "argue" { style.stroke: "#6366F1" }
+}
+
+pipe: "Pipeline Role-Play" {
+  class: [base; container]
+  label.near: top-left
+
+  pm: "Product\nManager" { class: [base; pipeline] }
+  arch: "Architect" { class: [base; pipeline] }
+  eng: "Engineer" { class: [base; pipeline] }
+  qa: "QA Tester" { class: [base; pipeline] }
+  pm -> arch: "PRD" { style.stroke: "#10B981" }
+  arch -> eng: "Design\nDoc" { style.stroke: "#10B981" }
+  eng -> qa: "Code" { style.stroke: "#10B981" }
+}
+
+orch: "Orchestrated Star" {
+  class: [base; container]
+  label.near: top-left
+
+  o: "Orchestrator\n(Ledger)" { class: [base; star] }
+  ws: "Web\nSurfer" { class: [base; debate] }
+  cd: "Coder" { class: [base; pipeline] }
+  fs: "File\nSurfer" { class: [base; debate] }
+  o -> ws: "delegate" { style.stroke: "#F59E0B" }
+  o -> cd: "delegate" { style.stroke: "#F59E0B" }
+  o -> fs: "delegate" { style.stroke: "#F59E0B" }
+  ws -> o: "report" { style.stroke: "#F59E0B"; style.stroke-dash: 5 }
+  cd -> o: "report" { style.stroke: "#F59E0B"; style.stroke-dash: 5 }
+  fs -> o: "report" { style.stroke: "#F59E0B"; style.stroke-dash: 5 }
+}
+```
+
+### The Empirical Verdict: When Multi-Agent Helps and When It Hurts
+
+Until late 2025, the question of "does multi-agent actually help?" was answered mostly with anecdotes and small-scale comparisons. Two papers changed this by providing the first rigorous empirical evidence.
+
+"Towards a Science of Scaling Agent Systems" ([Kim et al., Google Research + MIT, 2026](https://arxiv.org/abs/2512.08296)) tested 180 agent configurations across 5 architectures (Single-Agent, Independent MAS, Centralized MAS, Decentralized MAS, Hybrid MAS). The study spanned 3 LLM families (GPT-5, Gemini 2.5, Claude 4) and 4 benchmarks. The results put hard numbers on what the field had only suspected:
+
+| Architecture | Parallelizable tasks (Finance) | Sequential tasks (PlanCraft) | Web navigation |
+|---|---|---|---|
+| Single Agent (baseline) | 0% (reference) | 0% (reference) | 0% (reference) |
+| Centralized MAS | **+80.8%** | **-50.3%** | +0.2% |
+| Decentralized MAS | +74.5% | -41.5% | **+9.2%** |
+| Hybrid MAS | +73.1% | -39.1% | +4.7% |
+| Independent MAS | +57.0% | **-70.1%** | -35.0% |
+
+The central finding: multi-agent systems do *not* uniformly outperform single agents. The benefit is entirely task-dependent. On parallelizable financial reasoning tasks (where different agents can independently analyze revenue, costs, and market trends, then synthesize), centralized MAS improved performance by 80.8%. On sequential planning tasks (where each step depends on the previous step), *every* multi-agent variant degraded performance by 39-70%.
+
+::: {.exercise-predict correct="A"}
+
+The Google scaling paper measured how much multi-agent systems amplify errors compared to a single agent. Independent MAS (where agents cannot cross-check each other) and Centralized MAS (where an orchestrator verifies outputs) were both tested. Before reading on, predict: how do the error amplification factors compare?
+
+- Independent MAS amplifies errors far more (roughly 4x worse) than Centralized MAS, because without cross-checking, mistakes propagate unchecked.
+- Both architectures amplify errors by roughly the same factor, because the underlying LLM error rate is the bottleneck, not the architecture.
+- Centralized MAS actually amplifies errors more, because the orchestrator introduces an additional point of failure that compounds with agent errors.
+
+::: {.predict-reveal}
+**The answer is A.** Independent MAS amplified errors by 17.2x compared to a single agent, while Centralized MAS contained amplification to 4.4x. The orchestrator's verification step catches many errors before they propagate, but even with verification, multi-agent systems still amplify errors compared to a single agent. The 4x difference between 17.2x and 4.4x shows that *cross-checking matters enormously*, but does not eliminate the problem.
+:::
+
+:::
+
+The mechanism behind the degradation is **error amplification**. Independent MAS amplified errors by 17.2x: when agents cannot cross-check each other's work, mistakes propagate and compound. Centralized MAS contained amplification to 4.4x through orchestrator verification, but even centralized architectures still amplified errors compared to a single agent.
+
+The paper's predictive model (cross-validated $R^2 = 0.524$) correctly predicts the optimal architecture for 87% of held-out configurations, suggesting that the right choice is predictable from task properties.
+
+"Why Do Multi-Agent LLM Systems Fail?" (MAST, [Cemri et al., NeurIPS 2025](https://arxiv.org/abs/2503.13657)) complements the Google study by examining *how* multi-agent systems fail. The authors annotated 1,600+ execution traces from 7 popular MAS frameworks and identified 14 failure modes across 3 categories:
+
+**Category 1: System Design Failures** (pre-execution). Disobeying task specifications (11.8%), step repetitions (15.7%), failing to recognize task completion (12.4%), context loss (2.8%). These design failures stem from poor agent role definitions and workflow design, not from LLM limitations. A simple intervention (improving agent role specifications in ChatDev) yielded a +9.4% success rate improvement with the same model.
+
+**Category 2: Inter-Agent Coordination Failures** (execution). Proceeding on wrong assumptions instead of seeking clarification (6.8%), task derailment (7.4%), mismatches between reasoning and action (13.2%), ignoring other agents' input (1.9%). These coordination failures demand what the authors call "social reasoning": the ability to model other agents' informational needs.
+
+**Category 3: Verification Failures** (post-execution). No or incomplete verification (8.2%), incorrect verification (9.1%), premature termination (6.2%). Systems with explicit verifiers (MetaGPT, ChatDev) show fewer total failures, but a verifier alone is not sufficient: adding a high-level objective verification step to ChatDev yielded a +15.6% task success improvement.
+
+::: {.exercise-mcq correct="B"}
+
+The MAST taxonomy identifies 14 failure modes across 3 categories. An agent system receives a task specification asking it to "generate a REST API with exactly 5 endpoints," but the system generates 8 endpoints and marks the task as complete. Which MAST failure category does this fall under?
+
+- Inter-Agent Coordination Failure, because the agents failed to communicate the requirement correctly between roles.
+- System Design Failure, because the system disobeyed the task specification before any coordination could compensate.
+- Verification Failure, because a proper verifier would have caught the mismatch between 5 requested and 8 generated endpoints.
+- This is not a multi-agent failure; it is a single-agent reasoning error.
+
+::: {.feedback-correct}
+Correct. "Disobeying task specifications" is explicitly listed under Category 1: System Design Failures (11.8% of all failures). The error occurs because the agent role definition or workflow design does not enforce adherence to the specification. While a verifier *could* catch this downstream, the root cause is that the system's design failed to constrain the agent's behavior to the specification.
+:::
+
+::: {.feedback-incorrect}
+The root cause is that the system disobeyed the task specification (generate exactly 5 endpoints, not 8). MAST classifies this under Category 1: System Design Failures, which are pre-execution problems stemming from poor agent role definitions and workflow design. B is correct. While a verifier could catch this (Category 3), the MAST taxonomy assigns failures to their *root cause*, not to the checkpoint that could have caught them. The simple intervention of improving agent role specifications yielded +9.4% success rate, confirming this is a design-level issue.
+:::
+
+:::
+
+::: {.callout-note title="Think Hard: The error amplification paradox, why do more agents make things worse on sequential tasks?"}
+
+The Google scaling paper reveals a counterintuitive finding: adding agents to sequential tasks degrades performance by up to 70%. Why?
+
+Consider a PlanCraft task (crafting an item in a game). A single agent solves it in 3 turns: look up the recipe, gather materials, craft. A centralized MAS decomposes this into subtasks for different agents. Agent 1 researches the recipe (redundant, since lookup is instantaneous). Agent 2 checks inventory (redundant, since state is visible). Agent 3 executes crafting (the only necessary step). The decomposition generates substantial coordination messages for tasks requiring only a few execution steps, consuming the token budget on coordination rather than reasoning.
+
+This is the *tool-coordination trade-off*: under fixed computational budgets, the tokens spent on inter-agent coordination are tokens *not* spent on actual problem-solving. When the task is simple and sequential, this trade-off is catastrophically bad. When the task is complex and parallelizable, the trade-off is favorable, because coordination unlocks genuine information gains.
+
+The practical rule emerging from this research: use multi-agent architectures *only* when the task naturally decomposes into independent subtasks that benefit from parallel execution. For sequential reasoning chains, a single well-designed agent almost always wins.
+:::
+
+::: {.exercise-order correct="C,A,D,B"}
+
+You are deciding whether to use a multi-agent architecture for a new task. Based on the evidence from the Google scaling paper and the MAST taxonomy, put these decision steps in the correct order:
+
+- Check whether the subtasks require genuinely different tool sets or contexts that cannot coexist in a single prompt.
+- Select the topology (centralized vs. decentralized vs. independent) based on whether subtasks need cross-checking.
+- Analyze the task structure: is it parallelizable (independent subtasks) or sequential (each step depends on the previous)?
+- If tools must be separated, determine whether an orchestrator's verification overhead is justified by the error amplification reduction (4.4x vs. 17.2x).
+
+::: {.order-feedback}
+The correct order is **C, A, D, B**. First, you analyze the task structure (C), because the Google scaling paper shows that sequential tasks are *always* degraded by multi-agent approaches (-39% to -70%). If the task is sequential, stop: use a single agent. If parallelizable, check whether tool separation is genuinely needed (A), the key heuristic from the misconception callout. Only if tools must be separated do you evaluate the orchestrator trade-off (D), comparing Independent MAS (17.2x error amplification) vs. Centralized MAS (4.4x). Finally, you select the specific topology (B) once all these decisions are made.
+:::
+
+:::
+
+Multi-agent systems are a powerful tool for managing complexity, but they are not a silver bullet. The Google and MAST papers transform vague design intuitions into quantified principles. As we will see in the next section, the benchmarks provide a sobering reality check on all of these agent approaches.

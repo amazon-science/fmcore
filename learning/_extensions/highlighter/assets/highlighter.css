@@ -1,0 +1,742 @@
+/* ============================================================
+   Text Highlighter Extension — Styles
+   ============================================================
+   Design: matches the chatbot extension's visual language
+   (cosmo theme palette, rounded corners, shadows, dark mode).
+   ============================================================ */
+
+/* ---------- CSS Custom Properties ---------- */
+:root {
+  --hl-surface: #ffffff;
+  --hl-surface-alt: #f8f9fb;
+  --hl-surface-hover: #f0f2f5;
+  --hl-text: #1d2939;
+  --hl-text-secondary: #667085;
+  --hl-border: #e4e7ec;
+  --hl-shadow-md: 0 4px 8px -2px rgba(16, 24, 40, 0.08), 0 2px 4px -2px rgba(16, 24, 40, 0.04);
+  --hl-shadow-lg: 0 12px 24px -4px rgba(16, 24, 40, 0.1), 0 8px 16px -6px rgba(16, 24, 40, 0.06);
+  --hl-radius: 12px;
+  --hl-radius-sm: 8px;
+  --hl-radius-xs: 6px;
+
+  --hl-fab-color: #8b5cf6;
+  --hl-fab-hover: #7c3aed;
+  --hl-fab-glow: rgba(139, 92, 246, 0.35);
+}
+
+body.quarto-dark {
+  --hl-surface: #1c1e26;
+  --hl-surface-alt: #252830;
+  --hl-surface-hover: #2d3039;
+  --hl-text: #eaecf0;
+  --hl-text-secondary: #98a2b3;
+  --hl-border: #333741;
+  --hl-shadow-md: 0 4px 8px rgba(0, 0, 0, 0.24);
+  --hl-shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.32);
+  --hl-fab-color: #a78bfa;
+  --hl-fab-hover: #8b5cf6;
+  --hl-fab-glow: rgba(167, 139, 250, 0.3);
+}
+
+/* ============================================================
+   CONTAINER
+   ============================================================ */
+#highlighter-container {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  z-index: 9998;
+}
+
+/* ============================================================
+   FAB (Floating Action Button) — above the chatbot FAB
+   ============================================================ */
+#highlighter-fab {
+  position: fixed;
+  bottom: 88px;
+  right: 24px;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--hl-fab-color);
+  color: white;
+  border: none;
+  box-shadow:
+    var(--hl-shadow-lg),
+    0 0 0 0 var(--hl-fab-glow);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9989;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.25s ease,
+    border-radius 0.3s ease;
+  animation: hlFabPulse 2s ease-in-out 1.5s 3;
+}
+
+@keyframes hlFabPulse {
+  0%, 100% {
+    box-shadow:
+      var(--hl-shadow-lg),
+      0 0 0 0 var(--hl-fab-glow);
+  }
+  50% {
+    box-shadow:
+      var(--hl-shadow-lg),
+      0 0 0 10px rgba(139, 92, 246, 0);
+  }
+}
+
+#highlighter-fab:hover {
+  transform: scale(1.08);
+  box-shadow: var(--hl-shadow-lg), 0 0 0 6px var(--hl-fab-glow);
+  border-radius: 18px;
+}
+
+#highlighter-fab:active {
+  transform: scale(0.95);
+}
+
+#highlighter-fab svg {
+  width: 22px;
+  height: 22px;
+  transition: transform 0.2s ease;
+}
+
+#highlighter-fab:hover svg {
+  transform: scale(1.05);
+}
+
+#highlighter-fab[data-tooltip]::before {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  background: var(--hl-text);
+  color: var(--hl-surface);
+  padding: 4px 10px;
+  border-radius: var(--hl-radius-xs);
+  font-size: 0.72rem;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+#highlighter-fab[data-tooltip]:hover::before {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* When highlighter is active, tint the FAB and show active color ring */
+#highlighter-fab.active {
+  background: var(--hl-fab-hover);
+  box-shadow: var(--hl-shadow-lg), 0 0 0 4px var(--hl-fab-glow);
+}
+
+#highlighter-fab.active::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--hl-fab-active-color, #fef08a);
+  border: 2px solid var(--hl-surface);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+/* Hide FAB when chat sidebar is open (keep it out of the way) */
+body.chat-open #highlighter-fab {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.8);
+  transition: opacity 0.2s ease, transform 0.25s ease;
+}
+
+/* ============================================================
+   TOOLBAR PANEL
+   ============================================================ */
+.highlighter-toolbar {
+  position: fixed;
+  bottom: 88px;
+  right: 80px;
+  background: var(--hl-surface);
+  border: 1px solid var(--hl-border);
+  border-radius: var(--hl-radius);
+  box-shadow: var(--hl-shadow-lg);
+  padding: 10px 14px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 246px;
+
+  transform: scale(1);
+  opacity: 1;
+  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.15s ease;
+  transform-origin: bottom right;
+}
+
+.highlighter-toolbar.hidden {
+  transform: scale(0.9);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Toolbar Header ---------- */
+.hl-toolbar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hl-toolbar-title {
+  font-weight: 650;
+  font-size: 0.82rem;
+  color: var(--hl-text);
+  letter-spacing: -0.01em;
+}
+
+.hl-icon-btn {
+  background: none;
+  border: none;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--hl-radius-xs);
+  cursor: pointer;
+  color: var(--hl-text-secondary);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.hl-icon-btn:hover {
+  background: var(--hl-surface-hover);
+  color: var(--hl-text);
+}
+
+.hl-off-btn {
+  color: var(--hl-text-secondary);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.hl-off-btn:hover {
+  background: rgba(239, 68, 68, 0.08);
+  color: #dc2626;
+}
+
+body.quarto-dark .hl-off-btn:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+}
+
+/* ---------- Color Swatches Row ---------- */
+.hl-color-row {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  justify-content: space-evenly;
+}
+
+/* Extra breathing room below the last color row before the actions bar */
+.hl-color-row:last-of-type {
+  margin-bottom: 6px;
+}
+
+.hl-color-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--swatch-color);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.hl-color-swatch:hover {
+  transform: scale(1.15);
+}
+
+.hl-color-swatch.active {
+  border-color: var(--swatch-border);
+  box-shadow: 0 0 0 2px var(--swatch-color);
+}
+
+.hl-separator {
+  width: 1px;
+  height: 20px;
+  background: var(--hl-border);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+.hl-tool-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--hl-radius-xs);
+  border: 1px solid var(--hl-border);
+  background: var(--hl-surface);
+  color: var(--hl-text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.hl-tool-btn:hover {
+  background: var(--hl-surface-hover);
+  color: var(--hl-text);
+}
+
+.hl-tool-btn.active {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #dc2626;
+}
+
+body.quarto-dark .hl-tool-btn.active {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+}
+
+/* ---------- Actions Row ---------- */
+.hl-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.hl-action-btn {
+  padding: 4px 10px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border: 1px solid var(--hl-border);
+  border-radius: var(--hl-radius-xs);
+  background: var(--hl-surface);
+  color: var(--hl-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.hl-action-btn:hover {
+  background: rgba(239, 68, 68, 0.08);
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+body.quarto-dark .hl-action-btn:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+}
+
+/* ---------- Clear All: Confirm/Cancel Row ---------- */
+.hl-clear-group {
+  display: flex;
+  align-items: center;
+}
+
+.hl-clear-confirm-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  animation: msgAppear 0.2s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes msgAppear {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hl-clear-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--hl-text-secondary);
+  margin-right: 2px;
+}
+
+.hl-clear-confirm-row button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--hl-border);
+  border-radius: var(--hl-radius-xs);
+  background: var(--hl-surface);
+  color: var(--hl-text-secondary);
+  cursor: pointer;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#hl-clear-confirm:hover {
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+#hl-clear-cancel:hover {
+  background: rgba(239, 68, 68, 0.08);
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.hl-count {
+  font-size: 0.7rem;
+  color: var(--hl-text-secondary);
+  opacity: 0.7;
+}
+
+/* ============================================================
+   HIGHLIGHT COLORS — applied to web-highlighter <span> wrappers
+   ============================================================ */
+.highlight-mengshou-wrap {
+  background: rgba(254, 240, 138, 0.6) !important;
+  border-radius: 2px;
+  transition: background 0.15s ease;
+}
+
+/* Row 1: Light pastels */
+.highlight-mengshou-wrap.hl-yellow { background: rgba(254, 240, 138, 0.6) !important; }
+.highlight-mengshou-wrap.hl-green  { background: rgba(187, 247, 208, 0.6) !important; }
+.highlight-mengshou-wrap.hl-coral  { background: rgba(252, 165, 165, 0.55) !important; }
+.highlight-mengshou-wrap.hl-blue   { background: rgba(191, 219, 254, 0.6) !important; }
+.highlight-mengshou-wrap.hl-peach  { background: rgba(253, 226, 200, 0.65) !important; }
+
+/* Row 2: Deeper/richer shades */
+.highlight-mengshou-wrap.hl-gold    { background: rgba(252, 211, 77, 0.55) !important; }
+.highlight-mengshou-wrap.hl-emerald { background: rgba(134, 239, 172, 0.55) !important; }
+.highlight-mengshou-wrap.hl-crimson { background: rgba(248, 113, 113, 0.45) !important; }
+.highlight-mengshou-wrap.hl-sky     { background: rgba(147, 197, 253, 0.55) !important; }
+.highlight-mengshou-wrap.hl-amber   { background: rgba(253, 186, 116, 0.55) !important; }
+
+/* Row 3: Alternate hues */
+.highlight-mengshou-wrap.hl-lavender { background: rgba(224, 212, 245, 0.65) !important; }
+.highlight-mengshou-wrap.hl-lime     { background: rgba(217, 249, 157, 0.55) !important; }
+.highlight-mengshou-wrap.hl-silver   { background: rgba(203, 213, 225, 0.45) !important; }
+.highlight-mengshou-wrap.hl-teal     { background: rgba(178, 240, 234, 0.6) !important; }
+.highlight-mengshou-wrap.hl-fuchsia  { background: rgba(240, 171, 252, 0.5) !important; }
+
+/* Dark mode */
+body.quarto-dark .highlight-mengshou-wrap            { background: rgba(250, 204, 21, 0.3) !important; }
+
+body.quarto-dark .highlight-mengshou-wrap.hl-yellow  { background: rgba(250, 204, 21, 0.3) !important; }
+body.quarto-dark .highlight-mengshou-wrap.hl-green   { background: rgba(34, 197, 94, 0.25) !important; }
+body.quarto-dark .highlight-mengshou-wrap.hl-coral   { background: rgba(239, 68, 68, 0.25) !important; }
+body.quarto-dark .highlight-mengshou-wrap.hl-blue    { background: rgba(59, 130, 246, 0.25) !important; }
+body.quarto-dark .highlight-mengshou-wrap.hl-peach   { background: rgba(245, 158, 11, 0.25) !important; }
+
+body.quarto-dark .highlight-mengshou-wrap.hl-gold    { background: rgba(245, 158, 11, 0.35) !important; }
+body.quarto-dark .highlight-mengshou-wrap.hl-emerald { background: rgba(34, 197, 94, 0.3) !important; }
+body.quarto-dark .highlight-mengshou-wrap.hl-crimson { background: rgba(239, 68, 68, 0.3) !important; }
+body.quarto-dark .highlight-mengshou-wrap.hl-sky     { background: rgba(59, 130, 246, 0.3) !important; }
+body.quarto-dark .highlight-mengshou-wrap.hl-amber   { background: rgba(249, 115, 22, 0.3) !important; }
+
+body.quarto-dark .highlight-mengshou-wrap.hl-lavender { background: rgba(139, 92, 246, 0.25) !important; }
+body.quarto-dark .highlight-mengshou-wrap.hl-lime     { background: rgba(132, 204, 22, 0.25) !important; }
+body.quarto-dark .highlight-mengshou-wrap.hl-silver   { background: rgba(148, 163, 184, 0.2) !important; }
+body.quarto-dark .highlight-mengshou-wrap.hl-teal     { background: rgba(20, 184, 166, 0.25) !important; }
+body.quarto-dark .highlight-mengshou-wrap.hl-fuchsia  { background: rgba(192, 38, 211, 0.25) !important; }
+
+/* Hover effect on highlights in eraser mode */
+body.highlighter-eraser .highlight-mengshou-wrap:hover {
+  opacity: 0.4;
+  cursor: pointer;
+}
+
+/* ============================================================
+   CURSOR — when highlighter mode is active
+   ============================================================ */
+body.highlighter-active #quarto-document-content,
+body.highlighter-active main.content,
+body.highlighter-active main {
+  cursor: crosshair;
+  touch-action: manipulation;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Note: Apple Pencil hover preview was removed because the media query
+   @media (hover: hover) and (pointer: fine) also matches desktop mice,
+   causing distracting yellow tints on every paragraph hover. The crosshair
+   cursor already signals highlight mode on both desktop and iPad. */
+
+body.highlighter-eraser #quarto-document-content,
+body.highlighter-eraser main.content,
+body.highlighter-eraser main {
+  cursor: not-allowed;
+  touch-action: manipulation;
+}
+
+/* ============================================================
+   HIGHLIGHT CLICK POPUP (Ask AI / Erase)
+   ============================================================ */
+.hl-popup {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: var(--hl-surface);
+  border: 1px solid var(--hl-border);
+  border-radius: 8px;
+  box-shadow: var(--hl-shadow-lg);
+  z-index: 10002;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -100%) translateY(-8px);
+  transition: opacity 0.15s ease, transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  width: 175px;
+}
+
+.hl-popup.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -100%) translateY(-12px);
+}
+
+.hl-popup::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 10px;
+  height: 10px;
+  background: var(--hl-surface);
+  border-right: 1px solid var(--hl-border);
+  border-bottom: 1px solid var(--hl-border);
+  transition: border-color 0.15s ease;
+}
+
+/* iPad: position to the right with left-pointing arrow */
+.hl-popup.popup-side {
+  transform: translateY(-50%) translateX(8px);
+}
+
+.hl-popup.popup-side.visible {
+  transform: translateY(-50%) translateX(12px);
+}
+
+.hl-popup.popup-side::after {
+  bottom: auto;
+  left: -6px;
+  top: 24px;
+  transform: translateY(-50%) rotate(45deg);
+  border-right: none;
+  border-bottom: none;
+  border-left: 1px solid var(--hl-border);
+  border-top: 1px solid var(--hl-border);
+}
+
+/* Colored border + glow when hovering Ask AI */
+.hl-popup:has(.hl-popup-ask:hover) {
+  border-color: #2780e3;
+  box-shadow: var(--hl-shadow-lg), 0 0 0 2px rgba(39, 128, 227, 0.15);
+}
+
+.hl-popup:has(.hl-popup-ask:hover)::after {
+  border-right-color: #2780e3;
+  border-bottom-color: #2780e3;
+  border-left-color: #2780e3;
+  border-top-color: #2780e3;
+}
+
+/* Colored border + glow when hovering Erase */
+.hl-popup:has(.hl-popup-erase:hover) {
+  border-color: #ef4444;
+  box-shadow: var(--hl-shadow-lg), 0 0 0 2px rgba(239, 68, 68, 0.12);
+}
+
+.hl-popup:has(.hl-popup-erase:hover)::after {
+  border-right-color: #ef4444;
+  border-bottom-color: #ef4444;
+  border-left-color: #ef4444;
+  border-top-color: #ef4444;
+}
+
+body.quarto-dark .hl-popup:has(.hl-popup-ask:hover) {
+  border-color: #4da3ff;
+  box-shadow: var(--hl-shadow-lg), 0 0 0 2px rgba(77, 163, 255, 0.2);
+}
+
+body.quarto-dark .hl-popup:has(.hl-popup-ask:hover)::after {
+  border-right-color: #4da3ff;
+  border-bottom-color: #4da3ff;
+  border-left-color: #4da3ff;
+  border-top-color: #4da3ff;
+}
+
+body.quarto-dark .hl-popup:has(.hl-popup-erase:hover) {
+  border-color: #f87171;
+  box-shadow: var(--hl-shadow-lg), 0 0 0 2px rgba(239, 68, 68, 0.15);
+}
+
+body.quarto-dark .hl-popup:has(.hl-popup-erase:hover)::after {
+  border-right-color: #f87171;
+  border-bottom-color: #f87171;
+  border-left-color: #f87171;
+  border-top-color: #f87171;
+}
+
+.hl-popup-btn {
+  background: none;
+  border: none;
+  padding: 8px 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, background 0.15s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  flex: 1;
+  text-align: center;
+}
+
+.hl-popup-ask {
+  color: var(--hl-text);
+  border-radius: 7px 0 0 0;
+}
+
+.hl-popup-ask:hover {
+  color: #2780e3;
+  background: rgba(39, 128, 227, 0.08);
+}
+
+.hl-popup-erase {
+  color: var(--hl-text-secondary);
+  border-radius: 0 7px 0 0;
+}
+
+.hl-popup-erase:hover {
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.06);
+}
+
+body.quarto-dark .hl-popup-ask:hover {
+  color: #4da3ff;
+  background: rgba(77, 163, 255, 0.1);
+}
+
+body.quarto-dark .hl-popup-erase:hover {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.hl-popup-divider {
+  width: 1px;
+  align-self: stretch;
+  margin: 6px 0;
+  background: var(--hl-border);
+  flex-shrink: 0;
+}
+
+/* Actions row: Ask AI | Erase */
+.hl-popup-actions {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+/* Color grid below the actions */
+.hl-popup-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 10px 14px 10px;
+  border-top: 1px solid var(--hl-border);
+}
+
+.hl-popup-color-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hl-popup-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--swatch-color);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  padding: 0;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hl-popup-swatch:hover {
+  transform: scale(1.2);
+}
+
+.hl-popup-swatch.active {
+  border-color: var(--swatch-border);
+  box-shadow: 0 0 0 2px var(--swatch-color);
+}
+
+/* ============================================================
+   SUPPRESS "Ask AI" button when highlighter toolbar is open
+   ============================================================ */
+body.highlighter-toolbar-open #ask-ai-btn {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* ============================================================
+   MOBILE: hide the toolbar on very small screens
+   ============================================================ */
+/* ============================================================
+   MOBILE: adjust for touch screens
+   ============================================================ */
+@media (pointer: coarse) {
+  .hl-popup-btn {
+    padding: 12px 20px;
+    font-size: 0.9rem;
+  }
+
+  .hl-popup-divider {
+    height: 24px;
+  }
+
+  .hl-popup-swatch {
+    width: 24px;
+    height: 24px;
+  }
+
+  .hl-popup-color-row {
+    gap: 10px;
+  }
+
+  .hl-popup-colors {
+    gap: 14px;
+    padding: 18px 12px 18px 12px;
+  }
+
+  .hl-popup {
+    width: 200px;
+  }
+}
+
+@media (max-width: 480px) {
+  .highlighter-toolbar {
+    right: 12px;
+    bottom: 80px;
+    min-width: 200px;
+  }
+}

@@ -1,0 +1,245 @@
+## Collecting Preference Data: Experiment Design, Annotation, and Quality Control {#sec-data-collection}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [Brenndoerfer: Human Preference Data Collection](https://mbrenndoerfer.com/writing/human-preference-data-collection-rlhf-alignment) | Annotation UI, data collection best practices |
+| 2 | [Lilian Weng, "Thinking about High-Quality Human Data" (2024)](https://lilianweng.github.io/posts/2024-02-05-human-data-quality/) | Annotator management, task design, wisdom of crowds, quality assurance |
+| 3 | Existing: `Bradley-Terry Model Explained - Derivations.md` | Circulant tournament, adaptive sampling |
+| 4 | Existing: `TrueSkill.md` | Batch selection, diverse batch algorithm |
+| 5 | [Narimanzadeh et al. (2023)](https://dl.acm.org/doi/10.1145/3610183) | Pairwise comparisons reduce bias, $O(N \log N)$ scaling |
+| 6 | [arXiv 2404.13895](https://arxiv.org/abs/2404.13895) | Optimal design for preference elicitation |
+
+:::
+
+### Why Pairwise Comparisons Beat Absolute Ratings
+
+Before getting into experiment design, we need to understand *why* pairwise comparisons are the standard for preference data. The alternative, absolute ratings (e.g., "rate this TTS sample 1-5"), suffers from three well-documented problems.
+
+**Calibration.** Different annotators use rating scales differently. One person's "4" is another's "3." This gap is not just anecdotal: inter-annotator agreement on absolute scales is typically much lower than on pairwise preferences. When you ask "which of these two samples sounds more natural?", calibration disappears as a concern. The annotator does not need to maintain a consistent internal scale across hundreds of evaluations.
+
+**Cognitive load.** Absolute judgments are cognitively expensive. The annotator must hold a mental reference point ("what does a '4' sound like?") while evaluating each sample. Relative judgments are easier: "A or B? B." Done.
+
+**Statistical efficiency.** [Narimanzadeh et al. (2023)](https://dl.acm.org/doi/10.1145/3610183) showed that pairwise comparisons reduce bias compared to majority-vote absolute ratings and achieve the same classification accuracy with $O(N \log N)$ pairwise labels versus $O(N)$ absolute labels per item. The constant factor favors pairwise comparisons because each pairwise label is more informative.
+
+The downside is cost: $\binom{C}{2}$ possible pairs grows quadratically. For $C = 20$ TTS engines, there are 190 unique pairs. If we test 5 input texts per pair and want 3 annotators per comparison, that is $190 \times 5 \times 3 = 2{,}850$ annotations. This quadratic scaling is where experimental design becomes critical.
+
+::: {.exercise-predict correct="B"}
+
+You need to rank 20 TTS engines. A colleague argues: "Absolute ratings (1-5 scale) need only $20 \times 5 \times 3 = 300$ annotations, while all-pairs comparison needs $190 \times 5 \times 3 = 2{,}850$. The 10x cost difference makes absolute ratings the clear winner." Before reading further, what is the most likely outcome?
+
+- The absolute ratings produce a tighter ranking because each engine is evaluated independently, avoiding comparison-order effects.
+- The pairwise comparisons produce a more accurate ranking despite the higher cost, because inter-annotator calibration differences corrupt the absolute scale in ways that cannot be averaged away.
+- Both produce equally accurate rankings, so absolute ratings win on efficiency.
+
+::: {.predict-reveal}
+**The answer is B.** The 10x cost argument is misleading because it ignores data *quality*. Absolute ratings suffer from a calibration problem: one annotator's "4" is another annotator's "3." This inconsistency is systematic (not random noise), so averaging over more annotators does not fully remove it. Pairwise comparisons sidestep calibration entirely: "A or B?" requires no internal scale. Research shows that $O(N \log N)$ pairwise labels match $O(N)$ absolute labels per item in ranking accuracy, and each pairwise label is more informative. The real comparison is not 300 vs. 2,850; with a circulant design ($k=2$), you can get a connected comparison graph with only 600 annotations, far fewer than the naive all-pairs count.
+:::
+
+:::
+
+
+### Designing the Experiment: Which Pairs to Compare
+
+The central challenge of scaling preference evaluation is **pair selection**: with a limited annotation budget, which pairs should you compare to get the most informative ranking?
+
+#### Static Designs: Choosing All Pairs in Advance
+
+A **static design** selects all comparison pairs before data collection begins. The best static designs are **balanced** (each item appears in roughly the same number of comparisons) and **sparse** (far fewer than all $\binom{C}{2}$ pairs).
+
+The most practical approach is a **circulant tournament design**. Arrange the $C$ engines in a circle and compare each engine with its $k$ nearest neighbors:
+
+- Engine 1 vs. Engines 2, 3, ..., $k+1$
+- Engine 2 vs. Engines 3, 4, ..., $k+2$
+- ... (wrapping around the circle)
+- Engine $C$ vs. Engines 1, 2, ..., $k$
+
+**Analysis for $C = 20$, $k = 2$:**
+
+- Total pairs: $C \times k = 40$ (vs. 190 for all pairs: **79% reduction**)
+- Each engine appears in $2k = 4$ comparisons (perfectly balanced)
+- The comparison graph is connected with short paths (robust)
+- If each pair is annotated with 5 texts and 3 raters: $40 \times 5 \times 3 = 600$ annotations
+
+**The minimum requirement** is that the comparison graph be connected ($C - 1 = 19$ edges for a spanning tree). But a spanning tree is fragile: a single noisy comparison can corrupt the entire ranking. The circulant design with $k \geq 2$ provides redundancy. The theoretical optimality of balanced, diverse designs has been formalized by [Mukherjee et al. (2024)](https://arxiv.org/abs/2404.13895), who show that the most informative distribution over comparisons minimizes the worst-case prediction error, a result grounded in optimal experimental design theory (the Kiefer-Wolfowitz theorem).
+
+::: {.exercise-mcq correct="C"}
+
+A circulant tournament design with $C = 20$ engines and $k = 2$ neighbors produces 40 pairs (vs. 190 for all pairs). A colleague suggests saving further by using $k = 1$ (20 pairs). What is the main risk of this reduction?
+
+- The comparison graph becomes disconnected, so the BT model cannot be fitted at all.
+- Each engine appears in only 1 comparison, making the design unbalanced.
+- The graph is connected but has no redundancy: a single noisy comparison can propagate errors across the entire ranking.
+- The $k = 1$ design violates the circulant structure because 20 is an even number.
+
+::: {.feedback-correct}
+Correct! With $k = 1$, the comparison graph forms a single cycle (each engine compared to one neighbor in each direction), which is connected. So the BT model can be fitted. But the graph is a single chain wrapped into a circle: every path between two distant engines passes through many intermediate comparisons. One noisy result on that path distorts the inferred skill difference between the endpoints. With $k = 2$, there are redundant paths, so the ranking is robust to individual noisy comparisons.
+:::
+
+::: {.feedback-incorrect}
+Not quite. Option A is wrong: $k = 1$ gives $C$ edges forming a cycle, which is connected ($C - 1 = 19$ edges is the minimum; $k = 1$ gives 20 edges). Option B is wrong: each engine appears in $2k = 2$ comparisons, which is balanced (just fewer per engine). Option D is incorrect; the circulant structure works for any $C$ and $k$. The real problem is C: the graph has no redundant paths, so noise in any single comparison propagates along the chain.
+:::
+
+:::
+
+#### Adaptive Pair Selection: Maximizing Information Per Comparison
+
+Static designs are good but not optimal. They "waste" comparisons on easy pairs (the best engine vs. the worst engine, where the outcome is obvious) and underinvest in hard pairs (two closely-ranked engines where the outcome is genuinely uncertain).
+
+**Adaptive designs** use the results from early comparisons to intelligently select later ones. This is a form of active learning. The algorithm has two phases:
+
+**Phase 1: Warm-start (connectivity).** Run a sparse static design (e.g., $k = 2$ circulant) to ensure the comparison graph is connected and the BT model can be fitted. Collect a small number of opinions per pair (e.g., 5).
+
+**Phase 2: Active selection (information-maximizing).** Fit the BT model to the warm-start data. Then, for each additional comparison in your budget:
+
+1. **Score all candidate pairs** by an information criterion.
+2. **Select the most informative pair.**
+3. **Present it to an annotator** and collect the preference.
+4. **Re-fit the model** with the new data point.
+5. **Repeat.**
+
+The simplest and most effective information criterion is **outcome uncertainty**:
+
+$$
+\text{Uncertainty}(i, j) = 1 - |2 \cdot P(i \succ j) - 1|
+$$ {#eq-outcome-uncertainty}
+
+This equals 1 when $P(i \succ j) = 0.5$ (maximum uncertainty; the model has no idea who wins) and equals 0 when $P(i \succ j) \in \{0, 1\}$ (the outcome is certain; nothing to learn). At each step, you query the pair with the highest uncertainty: the pair where the current model is most confused.
+
+An alternative criterion uses the **standard error of the difference** $\text{SE}(\hat{\lambda}_i - \hat{\lambda}_j)$ from @eq-var-diff. Choose the pair with the largest SE: the pair where the ranking is most uncertain. This criterion directly attacks the "weakest link" in your ranking.
+
+Both criteria work well. The outcome uncertainty heuristic is simpler and nearly as effective.
+
+::: {.exercise-order correct="C,A,D,B"}
+
+Arrange the following steps in the correct order for an adaptive pair selection experiment:
+
+- Fit the BT model to the initial data and compute outcome uncertainty for all remaining candidate pairs.
+- Report final rankings with confidence intervals from the converged model.
+- Run a sparse static design (e.g., $k=2$ circulant) to ensure graph connectivity and provide warm-start data.
+- Iteratively select the most uncertain pair, collect its annotation, re-fit the model, and repeat until the budget is exhausted.
+
+::: {.order-feedback}
+**Correct order: C, A, D, B.** The warm-start phase (C) is essential because the BT model requires a connected comparison graph; without it, some items would have undefined scores. Fitting the model to this initial data (A) produces the first set of uncertainty estimates. The active learning loop (D) then greedily selects the most informative pair at each step, re-fitting after each new annotation so that uncertainty estimates stay current. Finally (B), the converged model produces the ranking. Skipping C and jumping directly to D would fail because there is no fitted model to compute uncertainty from.
+:::
+
+:::
+
+
+::: {.callout-note title="Think Hard: Why not just compare the top-2 engines over and over?"}
+Adaptive pair selection focuses on uncertain pairs, which are typically pairs that are close in skill. But this can create a tunnel-vision problem: you spend your entire budget distinguishing the top 2 engines while learning nothing about engines 5-20. In practice, the algorithm does not fall into this trap because re-fitting the model after each comparison can shift which pair is most uncertain. Still, it is good practice to add a **diversity constraint**: ensure the selected pairs span many different engines, not just the current top-2. The diverse batch algorithm in the next subsection addresses this.
+:::
+
+### Building the Annotation Interface
+
+The annotation UI has a large effect on data quality. Think of it as a measuring instrument: a thermometer that reads one degree too high does not become more accurate with repeated measurements. Similarly, an interface that systematically biases annotators toward longer responses produces biased data no matter how many annotations you collect. The following design principles, drawn from [Brenndoerfer's practical guide](https://mbrenndoerfer.com/writing/human-preference-data-collection-rlhf-alignment), address the most common failure modes.
+
+**Anonymization.** Label the two options as "Sample A" and "Sample B," not by engine name. If annotators learn that "Clarity" is usually better, they may develop a bias toward it. Some annotation platforms go further, rephrasing responses slightly to remove identifying stylistic signatures when comparing outputs from different model families.
+
+**Randomized presentation order.** For each comparison, randomly assign which engine appears as "Sample A." Without randomization, position bias can corrupt the data: research on human choice behavior consistently finds that people show preferences for the first or left option presented. In audio evaluation, this also means randomizing which clip plays first, since listeners tend to favor the first clip heard (primacy bias).
+
+**Consistent formatting.** Both responses should use identical font sizes, paragraph spacing, and code formatting. Visual differences can bias judgments toward the more polished-looking response, even if content quality is equal. A response that happens to render with better code highlighting or cleaner bullet points may receive unwarranted preference because it simply looks more professional.
+
+**Clear question framing.** The question should be specific and unambiguous. "Which sample sounds more natural?" is better than "Which do you prefer?" (preference is vague). Even better: "Which sample sounds like it was spoken by a real person?" (concrete criterion).
+
+**Forced choice with optional tie.** The standard approach is forced choice: the annotator must pick a winner. Ties reduce data quality by giving annotators an easy "I don't know" escape hatch. However, if you expect many genuinely indistinguishable pairs (common in TTS where top engines are very close), offering a tie option produces more honest data. The trade-off: ties are harder to handle in the model (see @sec-practical-extensions). Some annotation schemes offer a more granular response set ("A is much better," "A is slightly better," "Tie," "B is slightly better," "B is much better"), capturing strength of preference at the cost of added cognitive complexity.
+
+**Logging.** Every annotation should record: `(annotator_id, winner_engine_id, loser_engine_id, text_id, timestamp, presentation_order)`. Log the presentation order separately from the outcome; this lets you later check for position bias. Recording annotation time per comparison is equally important: suspiciously fast annotations (under 10 seconds for long responses) may indicate satisficing, while very slow annotations flag genuinely hard cases that may need clearer guidelines or additional annotators.
+
+::: {.callout-warning title="Common Misconception: Longer responses are better responses"}
+Response length is one of the strongest confounders in preference data. [Brenndoerfer](https://mbrenndoerfer.com/writing/human-preference-data-collection-rlhf-alignment) reports that in several public preference datasets, **the longer response was preferred in over 65% of comparisons**, far higher than would be expected if length and quality were uncorrelated. Annotators use length as a proxy for thoroughness, which is a reasonable heuristic that breaks down when models learn to pad responses with redundant content. This length bias compounds through the pipeline: the reward model learns that verbosity correlates with preference, and the aligned model becomes verbose even when conciseness would serve users better. Mitigations include explicit annotator training ("longer is not automatically better"), generating response pairs of similar length, and post-hoc analysis to detect and correct length bias.
+:::
+
+### Writing Annotator Guidelines
+
+Clear guidelines are the most high-leverage investment in data quality. Without explicit criteria, different annotators apply different standards, introducing systematic noise that cannot be averaged away. As [Brenndoerfer](https://mbrenndoerfer.com/writing/human-preference-data-collection-rlhf-alignment) puts it, guidelines are the "shared vocabulary of quality": they ensure that when two annotators say "this response is better," they mean something similar by "better."
+
+**Quality criteria.** Guidelines should specify what annotators should consider when comparing responses. Common criteria in RLHF annotation include:
+
+- **Helpfulness:** Does the response actually help accomplish the goal? Does it answer the question asked, or dodge with tangentially related information?
+- **Accuracy:** Is the information correct? For code, does it actually work as described?
+- **Clarity:** Is the response easy to understand? Is it well-organized for the apparent audience?
+- **Harmlessness:** Does the response avoid providing dangerous information? Does it refuse inappropriate requests without being unnecessarily restrictive?
+- **Honesty:** Does the response acknowledge uncertainty when appropriate, rather than fabricating confident-sounding answers?
+- **Conciseness:** Is the response as long as necessary but no longer? This criterion explicitly counteracts length bias.
+
+Guidelines should specify **how to weigh these criteria when they conflict**. For example: "If one response is more helpful but slightly less accurate, prefer the accurate response. Accuracy takes priority over helpfulness." Without explicit priority rules, different annotators resolve the same conflict differently, introducing systematic variation.
+
+**Calibration examples.** Including worked examples in the guidelines is one of the most effective investments in annotation quality. Each example should show the full context: the prompt, both responses, the correct choice, and a detailed explanation referencing the quality criteria. Effective examples include clear cases (establishing the quality baseline), close calls (illustrating subtle distinctions), and "traps" (cases where surface features like length or confidence might mislead the annotator away from the genuinely better response).
+
+**Edge case documentation.** As annotation proceeds, new ambiguous situations emerge. Maintaining a living FAQ ("What if one response is correct but uses informal language while the other is wrong but sounds professional? Prefer correctness.") helps ensure consistent handling and should be updated continuously throughout the annotation campaign.
+
+### Quality Control: Catching Bad Annotations
+
+Not all annotators are equally reliable. Some click randomly to finish faster. Some have strong biases. Quality control is essential.
+
+**Gold-standard "trap" questions.** Embed comparisons with an obvious winner (e.g., a high-quality sample vs. a sample with audible glitches). These should be indistinguishable in the UI from real comparisons. If an annotator gets more than 30% of gold questions wrong, flag their data for review.
+
+**The 10% rule.** Roughly 10% of all comparisons should be gold questions. This fraction is enough to detect consistently poor annotators without wasting too much of the budget on questions that do not contribute to the ranking.
+
+**Inter-annotator agreement.** Compute agreement metrics on pairs that were annotated by multiple raters. Common metrics include:
+
+- **Pairwise agreement:** The fraction of shared comparisons where two annotators agree. For TTS, pairwise agreement above 70% is typical for clearly different engines; 55-65% for closely matched engines.
+- **Krippendorff's $\alpha$:** A chance-corrected agreement metric. $\alpha > 0.8$ is strong, $0.67 < \alpha < 0.8$ is acceptable, $\alpha < 0.67$ suggests the task may be too subjective for reliable ranking.
+
+**Filtering.** Remove annotations from consistently poor annotators (those failing gold questions). For borderline annotators, consider down-weighting their contributions rather than discarding them entirely. The random-effects model in @sec-practical-extensions provides a principled framework for this. A more sophisticated approach is **MACE** (Multi-Annotator Competence Estimation; [Hovy et al., NAACL-HLT 2013](https://aclanthology.org/N13-1132)), described by [Lilian Weng](https://lilianweng.github.io/posts/2024-02-05-human-data-quality/) as a probabilistic model that estimates each annotator's probability of "spamming" (providing random labels). MACE models each annotation as a two-step process: the annotator either provides their honest judgment (with probability $\theta_j$, their "trustworthiness") or spams by drawing from a random distribution. The model learns $\theta_j$ for each annotator via expectation-maximization, and final labels are produced by majority vote weighted by each annotator's estimated trustworthiness. This is more principled than a hard 70% threshold because it accounts for the difficulty of each comparison.
+
+**Annotator management.** Quality control extends beyond filtering bad data after the fact. As [Weng (2024)](https://lilianweng.github.io/posts/2024-02-05-human-data-quality/) emphasizes, the best preference datasets are produced by annotators who are selected, trained, and continuously calibrated. Three practical steps help: (a) select annotators whose skills match the evaluation task (audio perception for TTS, writing quality for LLMs); (b) run short training sessions with feedback before the main annotation campaign; and (c) hold regular calibration rounds where annotators re-label a shared set and discuss disagreements.
+
+The "wisdom of the crowd" insight is encouraging: non-expert annotators can produce reliable labels when proper quality assurance is in place. The earliest documentation of this principle dates to a 1907 Nature paper where crowd estimates of an ox's weight converged on the true value. In modern annotation, agreement-based weighting automatically down-weights annotators who diverge from the consensus. You do not need domain experts for every evaluation. You need thoughtful task design and continuous quality monitoring.
+
+::: {.callout-note title="Think Hard: Should annotator disagreement be treated as noise or as signal?"}
+[Weng (2024)](https://lilianweng.github.io/posts/2024-02-05-human-data-quality/) describes two contrasting paradigms from [Rottger et al. (NAACL 2022)](https://arxiv.org/abs/2112.07475): the **prescriptive** paradigm (enforce one ground truth; measure disagreement as quality failure) and the **descriptive** paradigm (embrace diverse opinions; disagreement reveals genuine subjectivity). Most RLHF annotation uses the prescriptive paradigm, because reward model training assumes a single preference ordering. But some disagreement is genuinely informative. [Wang et al. (2023)](https://research.google/pubs/all-that-agrees-is-not-gold-evaluating-ground-truth-labels-and-dialogue-content-for-safety/) found that inter-annotator agreement varies dramatically by topic: 0.96 on violence-related content but only 0.25 on personal topics. Annotator identity (e.g., demographic background) is a statistically significant factor in how identity-related content is labeled. For your TTS evaluation, this matters less (audio naturalness is relatively objective). For LLM safety evaluation, it matters enormously. The random-effects model in @sec-practical-extensions provides one way to preserve this disagreement information rather than collapsing it into a single label.
+:::
+
+
+### Scaling with Parallel Annotators: The Batch Workflow
+
+With 10 annotators working simultaneously, the annotation system operates in batch cycles. The batch TrueSkill algorithm from @sec-bayesian-models becomes practical here:
+
+**1. Select $k$ pairs using the current model.** Choose pairs that are both informative (high outcome uncertainty) and diverse (spanning many different engines). The **diverse batch algorithm** works as follows:
+
+- Score all candidate pairs by outcome uncertainty.
+- Select the most uncertain pair and add it to the batch.
+- For each subsequent pair, penalize pairs that share engines with already-selected pairs (diversity penalty).
+- Repeat until $k$ pairs are selected.
+
+The diversity penalty ensures the batch covers a broad range of engines rather than repeatedly querying the same top-2 pair.
+
+**2. Dispatch pairs to annotators.** Assign one pair per annotator. Each annotator sees the pair in the annotation UI, listens to both samples, and selects a winner.
+
+**3. Collect results asynchronously.** Annotators work at their own pace. Results arrive over a 30-60 second window.
+
+**4. Batch-update the model.** Once all (or most) results are in, run the batch TrueSkill update (or re-fit the BT model). Update the outcome uncertainty scores.
+
+**5. Repeat.** Select the next batch of $k$ pairs and dispatch.
+
+This cycle runs continuously during the annotation session. The model becomes progressively more confident, and the pairs become progressively harder, focusing on the engines that are closest in skill. A typical session might run 20-30 batch cycles, each taking 1-2 minutes, producing 200-300 annotations in an hour with 10 annotators.
+
+::: {.callout-warning title="Common Misconception: More data is always better"}
+For BT models, the standard error scales as $1/\sqrt{N}$, where $N$ is the number of relevant comparisons. Doubling your data cuts the SE by only 30% (factor of $1/\sqrt{2}$). After a certain point, additional comparisons for already-well-separated engines provide diminishing returns. Adaptive design focuses the budget where it matters: on the pairs that are hardest to rank. A well-designed adaptive experiment with 500 comparisons can produce tighter confidence intervals than a random experiment with 2,000.
+:::
+
+::: {.exercise-fillin}
+
+Complete the key design choices in a preference annotation pipeline:
+
+1. Label the two options as **{Sample A and Sample B|Sample A and Sample B: correct|Engine 1 and Engine 2: wrong|Good and Bad: wrong}** so annotators cannot develop brand-name biases.
+2. Embed gold-standard "trap" comparisons in roughly **{10%|10%: correct|50%: wrong|1%: wrong}** of all comparisons to detect unreliable annotators without wasting excessive budget.
+3. Flag an annotator for review if their gold-question accuracy falls below **{70%|70%: correct|90%: wrong|50%: wrong}**, which corresponds to getting more than 30% of trap questions wrong.
+
+::: {.fillin-feedback}
+**Step 1: Sample A and Sample B.** Anonymized labels prevent annotators from forming expectations about which engine is "supposed to" win. If they saw real engine names, prior experience or reputation could bias their judgments.
+
+**Step 2: 10%.** The 10% rule balances detection power against budget cost. At 10%, an annotator who completes 100 real comparisons also answers ~10 gold questions, enough to estimate their reliability. Going higher (50%) wastes half the budget on questions that do not contribute to the ranking; going lower (1%) provides too few gold questions to reliably detect poor annotators.
+
+**Step 3: 70%.** The random-chance baseline for forced-choice comparisons is 50%. An annotator scoring below 70% (i.e., >30% errors on obvious-winner trap questions) is performing only marginally above chance, suggesting carelessness or systematic bias. Their data should be reviewed and potentially down-weighted rather than immediately discarded.
+:::
+
+:::
+
+
+### Transition: Handling Real-World Messiness
+
+You have now designed your experiment, built the annotation UI, established quality control, and collected data from 10 annotators across 30 batch cycles. The data is in. And the data is messy. Some annotators disagree sharply. Some pairs truly sound identical. Your engine that excels on news text struggles with poetry. The next section addresses these practical extensions to the basic BT model.

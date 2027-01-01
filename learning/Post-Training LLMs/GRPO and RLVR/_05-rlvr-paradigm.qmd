@@ -1,0 +1,154 @@
+## The RLVR Paradigm {#sec-rlvr}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [DeepSeek-R1](https://arxiv.org/abs/2501.12948) | RLVR at scale: math, code, and reasoning verification |
+| 2 | [DeepSeekMath](https://arxiv.org/abs/2402.03300) | Outcome and process supervision, rule-based rewards |
+| 3 | [Dr. GRPO](https://arxiv.org/abs/2503.20783) | Rule-based verifiers eliminate reward model errors |
+| 4 | [DAPO](https://arxiv.org/abs/2503.14476) | Integer-only answer transformation for robust verification |
+
+:::
+
+Now that we understand the GRPO algorithm and its variants, let us zoom out to the broader question: *where does the reward signal come from?* This question defines the distinction between RLHF (Reinforcement Learning from Human Feedback) and [**RLVR**]{style="color: #047857;"} (Reinforcement Learning with Verifiable Rewards). GRPO works equally well with either paradigm; the reward source is independent of the optimization algorithm. But the choice of reward paradigm fundamentally shapes what the model can learn, how cheaply it can learn, and how safely it can be deployed.
+
+### RLHF vs. RLVR: Two Reward Paradigms
+
+In **RLHF**, human annotators compare model outputs and provide preference judgments ("Output A is better than Output B"). These preferences train a neural *reward model*, and RL then optimizes the policy to maximize this learned reward. RLHF has been the dominant paradigm for alignment of general-purpose LLMs (ChatGPT, Claude, Gemini) because many desirable properties of conversational AI (helpfulness, safety, tone, accuracy of summaries) are subjective and difficult to capture with rules.
+
+In **RLVR**, the reward comes from a deterministic verifier that checks whether the model's output is correct. No human annotation is needed. No reward model is trained. The verifier is cheap, scalable, and, critically, *accurate*: there is no gap between the verifier's judgment and "true" quality, because the verifier *is the ground truth* for the specific task.
+
+| Aspect | RLHF | RLVR |
+|---|---|---|
+| **Reward source** | Learned reward model (neural network) | Deterministic verifier (programmatic) |
+| **Human annotation** | Required (expensive, slow) | Not required |
+| **Reward accuracy** | Approximate (reward model errors) | Exact (for well-defined tasks) |
+| **Reward hacking** | Major concern | Minimal (verifier is ground truth) |
+| **Task scope** | Subjective tasks (helpfulness, safety) | Objective tasks (math, code, SQL, structured output) |
+| **Cost to scale** | Linear in annotation volume | Near-zero marginal cost |
+| **KL regularization** | Essential (prevents reward model exploitation) | Optional (Dr. GRPO drops it entirely) |
+
+For Ava's SQL task, RLVR is the natural choice. Correctness is objective: either the SQL returns the right results or it does not. There is no need for human annotators to judge SQL quality, and there is no risk of reward model errors leading the model astray. This objectivity is the key practical insight: **for any task where you can write a programmatic verifier, RLVR is strictly preferred over RLHF** because it is cheaper, more accurate, and eliminates [**reward hacking**]{style="color: #E11D48;"}.
+
+::: {.exercise-mcq correct="C"}
+
+A team is building an LLM-powered system that converts natural language instructions into API calls with specific JSON schemas. Each API call can be validated automatically against the schema and tested against expected outputs. Which reward paradigm should they use?
+
+- RLHF, because API call generation requires understanding nuanced user intent that only human annotators can judge
+- A hybrid approach combining RLHF for format correctness and RLVR for semantic correctness
+- RLVR, because both schema validity and output correctness can be checked programmatically without human judgment
+- RLHF with a large reward model, because the diversity of API calls makes rule-based verification impractical
+
+::: {.feedback-correct}
+Correct! API call generation with JSON schemas is a textbook RLVR task. Schema validity can be checked with `jsonschema`, required fields can be verified programmatically, and output correctness can be tested against expected results. The key criterion is not whether the task is "mathematical" but whether you can write a function $R(q, o) \in \{0, 1\}$ that reliably evaluates outputs without human judgment.
+:::
+
+::: {.feedback-incorrect}
+Not quite. The correct answer is **RLVR**. The question describes a task where both schema validity and output correctness can be checked programmatically (JSON schema validation + expected output comparison). RLVR applies to *any* verifiable task, not just math problems. When a deterministic verifier can evaluate outputs, RLVR is strictly preferred over RLHF because it is cheaper, more accurate, and immune to reward hacking.
+:::
+
+:::
+
+### Why RLVR Changes the KL Regularization Calculus
+
+::: {.exercise-predict correct="B"}
+
+Before reading further: in RLHF, KL regularization prevents the policy from drifting too far from the reference model (which would cause reward hacking). In RLVR, the reward comes from a deterministic verifier that is always accurate. Do you think KL regularization is still needed?
+
+- Yes, KL regularization is equally important in RLVR because without it the policy will overfit to the training questions
+- It is no longer needed to prevent reward hacking, but it can still help preserve output diversity and general capabilities
+
+::: {.predict-reveal}
+**The answer is B.** In RLHF, the reward model's predictions become unreliable when the policy drifts far from the reference distribution, so KL regularization is essential to prevent reward hacking. In RLVR, the verifier's accuracy is distribution-independent (a SQL query is correct or not, regardless of how "unusual" it looks), so KL regularization is not needed for reward safety. Teams like Dr. GRPO set $\beta = 0$ with equal or better performance. However, KL regularization can still serve as an implicit regularizer that prevents the model from collapsing to a narrow set of rewarded outputs, preserving diversity and general-purpose capabilities.
+:::
+
+:::
+
+In RLHF, KL regularization (the $\beta D_{KL}[\pi_\theta \| \pi_{ref}]$ term in GRPO's objective) plays a crucial role. The reward model was trained on data generated by the reference policy $\pi_{ref}$. If the policy drifts too far from $\pi_{ref}$, it enters a region of the output space where the reward model's predictions are unreliable. The policy may find "reward hacks": outputs that score highly according to the reward model but are actually low-quality. KL regularization prevents this distributional shift.
+
+In RLVR, this concern evaporates. The verifier's accuracy does not depend on the distribution of outputs; it checks correctness regardless of how the output was generated. A SQL query is either correct or not, no matter how different the query style is from the reference policy's typical outputs. This distribution-independence means KL regularization is no longer necessary for preventing reward exploitation. The Dr. GRPO team set $\beta = 0$ and reported equal or better performance, saving the memory and compute cost of maintaining a reference model.
+
+KL regularization still has value even in RLVR settings, however. The KL term acts as an implicit regularizer that prevents the model from collapsing to a narrow set of rewarded outputs, preserving diversity and general-purpose capabilities. Whether to use KL regularization depends on your goal: keep the KL term if you want the model to remain "general," or drop it if you want aggressive specialization for a specific task.
+
+![Reward hacking during RL training: when a reward model is used, the learned reward score may increase even as actual task performance (e.g. CodeForces rating) decreases, indicating that the model is exploiting weaknesses in the reward model rather than genuinely improving. RLVR with verifiable rewards avoids this failure mode because the verifier is the ground truth. Source: DeepSeek-AI (2025), Appendix.](GRPO and RLVR/images/reward-hacking.png){#fig-reward-hacking}
+
+::: {.callout-warning title="Common Misconception: RLVR only works for math"}
+Early RLVR demonstrations focused on mathematical reasoning (DeepSeekMath, DeepSeek-R1), which created the impression that verifiable rewards require mathematical problems with clean answers. In reality, RLVR applies to any task where correctness can be checked programmatically. SQL execution, code testing, JSON schema validation, API response format checking, regex matching, data transformation verification: all of these are "verifiable" tasks that benefit from RLVR. The key requirement is not that the task be mathematical, but that you can write a function $R(q, o) \in \{0, 1\}$ (or a multi-level score) that reliably evaluates outputs without human judgment.
+:::
+
+### Designing Verifiable Reward Functions
+
+The [**verifier**]{style="color: #047857;"} is the single most important engineering decision in an RLVR pipeline. A poorly designed verifier leads to one of two failure modes: **reward sparsity** (the reward is too strict, and the model cannot find any rewarded outputs to learn from) or **reward hacking** (the reward captures a proxy for quality rather than quality itself, and the model exploits the gap).
+
+Let us explore reward design through several task types that Ava might encounter.
+
+**Task 1: SQL generation.** This is Ava's primary task. The obvious verifier is execution-based: run the generated SQL against the database and compare the results to a gold standard. But a binary correct/incorrect signal can be too sparse if the model is far from producing correct SQL. A [**multi-signal reward function**]{style="color: #047857;"} works better:
+
+| Signal | Value | What it rewards |
+|---|---|---|
+| **Execution correctness** | +1.0 if output matches gold | Correct semantics |
+| **Valid SQL syntax** | +0.2 if SQL parses without errors | Basic format compliance |
+| **Schema adherence** | +0.1 if all referenced tables/columns exist | Structural awareness |
+| **No runtime error** | +0.1 if SQL executes without crashing | Execution robustness |
+| **Format compliance** | +0.1 if output is wrapped in `\`\`\`sql` blocks | Output formatting |
+
+The total reward ranges from 0 to 1.5, offering partial credit for outputs that are structurally sound but semantically wrong. This multi-signal design creates a richer gradient landscape where the model can learn incrementally.
+
+::: {.exercise-fillin}
+
+Ava's team now wants to add RLVR training for a **JSON API response generation** task. Following the same multi-signal pattern as the SQL reward table, complete the missing reward signal:
+
+1. **Schema validity**: +0.2 if the output parses as valid JSON and matches the API's response schema
+2. {B|A: +0.5 if the JSON contains more than 3 fields|B: +1.0 if all field values match the expected API response|C: +0.3 if the JSON is indented and human-readable}
+3. **Required fields present**: +0.1 if all required fields specified in the schema are present
+4. **Format compliance**: +0.1 if the output is wrapped in a JSON code block
+
+::: {.fillin-feedback}
+**Correct: B.** The primary reward signal must be semantic correctness: whether the field *values* match the expected output, analogous to "execution correctness" in the SQL table. Option A rewards output size (not quality), which would cause the model to stuff extra fields. Option C rewards formatting aesthetics, which is already partially captured by "format compliance." Following the dominance principle, the correctness signal (+1.0) must be the largest reward component.
+:::
+
+:::
+
+**Task 2: Code generation.** Similar to SQL, but with test cases. The verifier runs the generated code against a suite of unit tests in a sandboxed environment. The reward can be the fraction of tests passed: 3 out of 5 tests passing yields a reward of 0.6. Sandboxing is critical because the model might generate code that runs arbitrary system commands, modifies the environment, or enters an infinite loop. Tools like Code Sandbox, Docker containers, or restricted Python environments are standard.
+
+**Task 3: Structured output (JSON, XML, YAML).** Many LLM applications require outputs in a specific format. The verifier validates the output against a schema. For JSON, this might use a library like `jsonschema` in Python. The reward can combine three signals: schema compliance (does it parse?), field completeness (are all required fields present?), and value validation (are the values within expected ranges?).
+
+**Task 4: Mathematical reasoning.** The verifier checks whether the final answer matches the gold answer. DAPO's approach is instructive: they transform problems so that answers are always integers, which are easy to verify with exact matching. More complex verifiers use symbolic math libraries (SymPy) to check equivalence of mathematical expressions, handling cases where the model's answer is correct but in a different form ($\frac{1}{2}$, $0.5$, and $50\%$ are all equivalent). Tools like Math-Verify (from HuggingFace) encode these equivalence rules.
+
+### Multi-Signal Rewards: Design Principles
+
+When combining multiple reward signals, four principles help avoid pitfalls:
+
+1. **Monotonicity**: Partially correct outputs must always receive *more* reward than completely wrong outputs. If a syntactically valid but semantically wrong SQL query receives the same reward as random text, the model cannot learn the intermediate skills.
+
+2. **Dominance of the primary signal**: The correctness signal must dominate the auxiliary signals. If format compliance (+0.2) is worth more than partial correctness (+0.1), the model may learn to produce beautifully formatted but incorrect outputs.
+
+3. **No exploitable shortcuts**: Every auxiliary signal must be necessary for correctness, not just correlated with it. If you reward "the output contains SQL keywords," the model will generate outputs stuffed with keywords but no actual query structure.
+
+4. **Stability under optimization**: The reward function should not create degenerate optima. A common failure is rewarding output length (longer = better), which causes the model to generate endless repetitions.
+
+::: {.exercise-mcq correct="B"}
+
+A team designs a multi-signal reward for code generation: +1.0 for passing all unit tests, +0.3 for valid syntax, +0.5 for "code contains at least 3 function definitions," and +0.1 for format compliance. After 5,000 training steps, the model produces syntactically correct code with many small stub functions that pass no tests. Which design principle is violated?
+
+- Monotonicity, because partially correct code is receiving less reward than completely wrong code
+- No exploitable shortcuts, because "contains at least 3 function definitions" is a proxy correlated with good code that the model can exploit without actually solving the task
+- Dominance of the primary signal, because the correctness signal (+1.0) is not large enough relative to the auxiliary signals
+- Stability under optimization, because the reward function creates degenerate optima with infinite repetition
+
+::: {.feedback-correct}
+Correct! The "+0.5 for at least 3 function definitions" signal is a shortcut: it correlates with well-structured code in human-written programs, but the model can exploit it by generating trivial stub functions (`def f(): pass`) without actually solving the problem. The model earns 0.3 (syntax) + 0.5 (stubs) + 0.1 (format) = 0.9 without passing a single test. The "no exploitable shortcuts" principle requires that every auxiliary signal be *necessary* for correctness, not merely correlated with it.
+:::
+
+::: {.feedback-incorrect}
+Not quite. The correct answer is **No exploitable shortcuts**. The model found a way to earn 0.9 reward (syntax + stubs + format) without passing any tests. The "+0.5 for at least 3 function definitions" signal is the exploitable shortcut: it is correlated with good code structure but not necessary for correctness. The model can satisfy it trivially with empty stub functions. Dominance of the primary signal is not the issue here (correctness at +1.0 is already the largest component); the problem is that the auxiliary signal is gameable.
+:::
+
+:::
+
+::: {.callout-note title="Think Hard: When is RLVR *not* appropriate?"}
+RLVR requires a verifiable reward, which means you need two things: (1) a ground truth to compare against, and (2) a deterministic way to check the model's output. This requirement fails for three categories of tasks. First, tasks where quality is inherently subjective (creative writing, summarization, open-ended conversation). Second, tasks where ground truth does not exist (novel problem solving where you do not know the answer). Third, tasks where verification is as hard as generation (theorem proving where checking a proof is as computationally expensive as generating one). For these tasks, RLHF remains the appropriate paradigm.
+
+There is also a middle ground: tasks where you can verify *some* aspects of quality (format, factuality of specific claims) but not all (overall coherence, style). For these hybrid tasks, combining RLVR for verifiable aspects and RLHF for subjective aspects may be optimal.
+:::

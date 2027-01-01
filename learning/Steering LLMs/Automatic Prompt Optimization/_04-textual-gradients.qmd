@@ -1,0 +1,242 @@
+## Textual Gradients: Backpropagation in Natural Language {#sec-textual-gradients}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [ProTeGi (EMNLP 2023)](https://arxiv.org/abs/2305.03495) | First textual gradient method, beam search |
+| 2 | [TextGrad (NeurIPS 2024)](https://arxiv.org/abs/2406.07496) | PyTorch-like textual backpropagation |
+| 3 | [TRACE (NeurIPS 2024)](https://arxiv.org/abs/2406.16218) | OPTO framework, execution trace optimization |
+| 4 | [Feedback Descent (Lee & Finn, ICLR 2026 sub)](https://arxiv.org/abs/2511.07919) | Pairwise textual feedback with accumulated rationale history |
+| 5 | [Directional Feedback (Nie et al., 2024)](https://arxiv.org/abs/2405.16434) | Formal taxonomy: directional vs non-directional feedback |
+
+:::
+
+### The Missing Direction
+
+The generate-and-select methods of @sec-first-wave share a fundamental limitation: their feedback is a scalar. OPRO knows that a triage prompt scored 78%, but not that it failed specifically because it lacks instructions about neurological symptoms, or that the word "carefully" in the prompt is doing more work than the word "evaluate." A scalar is a point on a number line. What we want is a direction: a signal that tells the optimizer not just "how much" but "which way."
+
+In neural network training, this direction comes from the gradient $\nabla_\theta \mathcal{L}$: a vector pointing toward the steepest increase in loss, whose negative gives the steepest decrease. Each component of the gradient tells you how much to adjust a specific weight. Prompt optimization cannot compute this gradient (the search space is discrete, the objective is non-differentiable), but it can compute something that serves a similar function: a natural language critique explaining what went wrong and how to fix it. This is the textual gradient.
+
+### The Gradient Problem and Three Solutions
+
+Before looking at the algorithms, it helps to see the full range of approaches to the gradient problem. Three families have emerged, each with different trade-offs:
+
+1. **Soft prompt optimization**: Bypass the problem entirely by working in continuous embedding space. Optimize $\mathbf{c} \in \mathbb{R}^{d \times L}$ using standard backpropagation: $\mathbf{c}^* = \arg\min_{\mathbf{c}} \mathbb{E}[\ell(f(x; \mathbf{c}), y)]$. This works because $\mathbf{c}$ is continuous and differentiable. But it requires model weight access and produces uninterpretable prompts (a sequence of embedding vectors that no human can read). Covered in detail in @sec-applications.
+
+2. **Shortcut gradients**: Compute approximate gradients on discrete prompts by exploiting model internals. GReaTer ([Das et al., 2024](https://arxiv.org/abs/2412.09722)) computes task loss over intermediate reasoning steps. GCG ([Zou et al., 2023](https://arxiv.org/abs/2307.15043)) uses token-level gradients to identify which positions and replacements are best. PEZ ([Wen et al., NeurIPS 2023](https://arxiv.org/abs/2302.03668)) projects from continuous to discrete space. All require white-box model access.
+
+3. **Textual gradients**: Replace numerical gradients entirely with natural language feedback from an LLM. No model access needed, produces human-readable output, works through API calls. This is the focus of this section.
+
+The progression from soft prompts to shortcut gradients to textual gradients mirrors a trade-off between optimization fidelity and practical accessibility. Soft prompts have the best optimization properties (real gradients, continuous space) but the worst practical properties (need model weights, uninterpretable output). Textual gradients flip this: the optimization signal is approximate and informal, but the method works with any API and produces prompts humans can read, understand, and modify.
+
+### ProTeGi: The Pioneer
+
+ProTeGi ([Pryzant et al., EMNLP 2023](https://arxiv.org/abs/2305.03495)) introduced the core idea. The algorithm has three stages, run iteratively with beam search:
+
+**Stage 1: Gradient generation.** Take a minibatch of training examples and run the current prompt $\rho^{(k)}$. Collect the failures (examples where the model gave the wrong answer). Feed these failures to an LLM and ask: "What is wrong with this prompt? Why did it fail on these examples?" The LLM's critique is the textual gradient $g^{(k)}$.
+
+For our triage system, ProTeGi might show the LLM three misclassified tickets and the current prompt, and receive: "The prompt does not mention repeat contacts or escalation history, which are key indicators of urgency. It also lacks guidance on financial impact assessment."
+
+**Stage 2: Gradient application.** Feed the textual gradient and the current prompt to an editor LLM: "Here is the prompt and its weaknesses. Rewrite the prompt to address these issues." The editor produces candidate prompts $\{p'_{ij}\}$ that move in the "opposite semantic direction" of the critique. Multiple edits are generated per gradient for diversity.
+
+**Stage 3: Monte Carlo exploration.** Paraphrase each candidate to explore the local neighborhood: "Rewrite this prompt in a different way while preserving its meaning." This produces additional candidates $\{p''_{ijk}\}$ for local search.
+
+![ProTeGi: the textual gradient pipeline. A minibatch of training examples generates failures, which are critiqued to produce "gradients" (natural language feedback), which guide prompt editing in the "opposite semantic direction." Source: Pryzant et al. (2023), Figure 1.](Automatic Prompt Optimization/images/protegi-pipeline.png){#fig-protegi-pipeline}
+
+![ProTeGi's gradient descent analogy. Left: standard gradient descent on a loss surface, where the gradient points toward steepest ascent and the update moves in the opposite direction. Right: textual gradient descent, where natural language critiques play the role of gradients and prompt edits play the role of parameter updates. Source: Pryzant et al. (2023).](Automatic Prompt Optimization/images/protegi-gradient-analogy.png){#fig-protegi-gd}
+
+The beam search maintains $b$ parallel optimization paths (beam width), and a UCB-based bandit algorithm allocates evaluation budget across candidates (see @sec-math-ucb for a review of multi-armed bandits and UCB):
+
+$$
+p_i \leftarrow \arg\max_p \left\{ Q_t(p) + c \sqrt{\frac{\log t}{N_t(p)}} \right\}
+$$ {#eq-protegi-ucb}
+
+where $Q_t(p)$ is the estimated quality of prompt $p$, $N_t(p)$ is the number of times it has been evaluated, and $c$ controls exploration vs. exploitation. This is the same UCB1 formula used in multi-armed bandits: the first term exploits known-good prompts, the second explores under-evaluated ones.
+
+ProTeGi improved the initial prompt by up to 31% (on the Jailbreak detection task), with an average 15.3% improvement across four tasks and 8.2% over RL baselines. The optimization curves typically peaked around 3 steps, suggesting diminishing (and sometimes negative) returns from excessive iteration.
+
+::: {.exercise-mcq correct="C"}
+
+ProTeGi uses a UCB-based bandit (see @eq-protegi-ucb) to allocate evaluation budget across candidate prompts. The UCB formula includes an exploration term $c \cdot \sqrt{\ln t\, /\, N_t(p)}$. What happens to the optimizer's behavior if this exploration term is removed (i.e., candidates are selected purely by estimated quality $Q_t(p)$)?
+
+- The optimizer converges faster because it wastes no budget on unpromising candidates
+- The optimizer produces identical results because beam search already provides sufficient diversity
+- The optimizer may lock onto a candidate that looked good in early evaluations (by chance) and never discover that a less-evaluated candidate is actually superior
+- The optimizer fails entirely because $Q_t(p)$ is undefined without the exploration term
+
+::: {.feedback-correct}
+Correct! Without the exploration term, selection is purely exploitative: the candidate with the highest current $Q_t(p)$ always wins. But early quality estimates are noisy (based on few samples), so a prompt that happened to score well on its first evaluation monopolizes future budget. A genuinely better prompt that scored average on its first try never gets re-evaluated. This is the classic exploitation-without-exploration failure of greedy selection in multi-armed bandits: the UCB term ensures under-evaluated candidates get a chance to prove themselves.
+:::
+
+::: {.feedback-incorrect}
+Removing exploration does not speed up convergence or leave results unchanged. Without the exploration bonus $\sqrt{\ln t\, /\, N_t(p)}$, the optimizer greedily picks whichever candidate has the highest estimated quality. Since early estimates are based on few evaluations and therefore noisy, the optimizer can permanently lock onto a lucky-but-mediocre candidate while starving a genuinely superior one of evaluation budget. The exploration term prevents this by giving under-evaluated candidates a selection bonus.
+:::
+
+:::
+
+::: {.callout-warning title="Common Misconception: Textual gradients are actual mathematical gradients"}
+This misconception is the most important one in the field. Numerical gradients have precise mathematical properties: linearity ($\nabla(f+g) = \nabla f + \nabla g$), the chain rule ($\nabla(f \circ g) = (\nabla f) \cdot (\nabla g)$), and they live in the same space as the parameters (so subtraction is well-defined).
+
+Textual gradients have none of these properties. "The prompt lacks neurological symptom keywords" cannot be added to "the prompt is too verbose" in any meaningful algebraic sense. Textual gradients are best understood as *critiques* that provide qualitative directional information. They tell you *roughly which way to go*, not *exactly how far to move in each dimension*. Because textual gradients lack the mathematical structure of real gradients, textual gradient methods require careful step-size control (GPO's cosine decay), candidate diversity (beam search), and evaluation-based selection.
+:::
+
+
+### TextGrad: A Full Backpropagation Framework
+
+TextGrad ([Yuksekgonul et al., NeurIPS 2024](https://arxiv.org/abs/2406.07496)) generalized ProTeGi's idea into a systematic framework modeled explicitly on PyTorch. The analogy runs deep:
+
+| Numerical Gradient Descent | Textual Gradient Descent |
+|---|---|
+| **Variables**: tensors $\theta \in \mathbb{R}^n$ | **Variables**: text strings $v \in \Sigma^*$ |
+| **Functions**: differentiable ops (matmul, ReLU) | **Functions**: LLM calls, code execution |
+| **Loss**: scalar $\mathcal{L} \in \mathbb{R}$ | **Loss**: LLM-generated evaluation (TextLoss) |
+| **Gradients**: $\nabla_\theta \mathcal{L} \in \mathbb{R}^n$ | **Gradients**: natural language critiques |
+| **Chain rule**: $\partial \mathcal{L}/\partial \theta = (\partial \mathcal{L}/\partial z) \cdot (\partial z/\partial \theta)$ | **Chain rule**: recursive LLM feedback propagation |
+| **Update**: $\theta \leftarrow \theta - \alpha \nabla \mathcal{L}$ | **Update**: LLM rewrites variable using critique |
+
+The chain rule is where the analogy becomes both most powerful and most strained. For a computation graph with variable $v$ and its successors, TextGrad computes:
+
+$$
+\frac{\partial \mathcal{L}}{\partial v} = \bigcup_{w \in \text{Succ}(v)} \nabla_f\left(v, w, \frac{\partial \mathcal{L}}{\partial w}\right)
+$$ {#eq-textgrad-chain}
+
+In practice, $\nabla_f(v, w, \partial\mathcal{L}/\partial w)$ is an LLM call: "Here is variable $v$, here is the output $w$ that depends on it, and here are the criticisms of $w$: $\{\partial\mathcal{L}/\partial w\}$. Explain how to improve $v$." The gradients are *concatenated* (the $\cup$ in the equation), not added, because text concatenation is the closest analogue of vector addition available in natural language.
+
+The TGD (Textual Gradient Descent) optimizer then applies the update:
+
+$$
+x_\text{new} = \text{TGD.step}\left(x, \frac{\partial \mathcal{L}}{\partial x}\right) \triangleq \text{LLM}\left(\text{"Criticisms on } \{x\}\text{: } \left\{\frac{\partial \mathcal{L}}{\partial x}\right\}\text{. Produce improved } \{x\}\text{."}\right)
+$$ {#eq-tgd-update}
+
+For our triage system in a compound pipeline (symptom extractor $\to$ urgency classifier), TextGrad would:
+
+1. Run the full pipeline on a batch of tickets
+2. Evaluate the final classifications using a TextLoss ("Are these urgency labels correct? What went wrong?")
+3. Propagate the critique backward through the classifier to the extractor, asking at each step: "Given the downstream failure, how should this component's prompt be improved?"
+4. Update each prompt using the accumulated critiques
+
+::: {.exercise-predict correct="B"}
+
+TextGrad's analogy table maps numerical gradient descent onto textual gradient descent component by component. One mapping: the numerical chain rule ($\partial \mathcal{L}/\partial \theta = (\partial \mathcal{L}/\partial z) \cdot (\partial z/\partial \theta)$) becomes recursive LLM feedback propagation. Before reading the results below, predict: when GPO later tested whether LLM self-reflection (a form of backward critique propagation) helps optimization, what did they find?
+
+- Reflection helps significantly because the LLM can identify the root cause of failures and provide targeted fixes
+- Reflection actually hurts performance because the LLM's causal reasoning introduces inaccurate assumptions that mislead the optimizer
+- Reflection helps for simple tasks but hurts for complex multi-step pipelines
+
+::: {.predict-reveal}
+**The answer is B.** GPO's ablation showed that removing reflection improved results from the initial prompt by up to 31%, compared to approximately 29% with reflection enabled. The textual chain rule asks the LLM to reason backward through causal chains ("how should criticisms of the output translate into criticisms of the input?"), but at each step the LLM can misattribute failures, generate vague feedback, or confabulate plausible-sounding but incorrect explanations. These errors compound through the pipeline. Numerical backpropagation avoids this because the chain rule is mathematically exact; textual backpropagation has no such guarantee.
+:::
+
+:::
+
+TextGrad's results are impressive: GPQA (graduate-level science QA) improved from 51.0% to 55.0%, surpassing the best reported GPT-4 result of 53.6%. LeetCode Hard pass rate went from 26% (zero-shot) to 36% (5 iterations), surpassing Reflexion's 31% with fewer iterations and no few-shot examples. On prompt optimization specifically, TextGrad achieved 91.9% on Object Counting, surpassing DSPy's 84.9%.
+
+TextGrad also supports techniques from numerical optimization: **batch optimization** (process multiple examples and aggregate critiques, analogous to minibatch SGD), **constrained optimization** (add natural language constraints like "keep the response under 100 words"), and **momentum** (show the optimizer previous versions of the variable to track the optimization trajectory).
+
+
+::: {.callout-note title="Think Hard: Does the textual chain rule actually work like the numerical chain rule?"}
+The numerical chain rule is exact: $\frac{\partial \mathcal{L}}{\partial x} = \frac{\partial \mathcal{L}}{\partial z} \cdot \frac{\partial z}{\partial x}$ computes the precise sensitivity of $\mathcal{L}$ to $x$ through intermediate variable $z$. The textual chain rule asks an LLM to "explain how criticisms of the output should translate into criticisms of the input." This approximation depends entirely on the LLM's ability to reason about causal chains.
+
+Several things can go wrong: (a) the LLM might attribute failures to the wrong component; (b) it might generate vague feedback that loses specificity at each propagation step; and (c) it might introduce biases from its training data. GPO found that LLM self-reflection actually *hurts* optimization: removing reflection yielded up to +31% improvement from the initial prompt, compared to approximately +29% with reflection enabled on their benchmark. LLMs are imperfect critics, and the textual chain rule accumulates errors in a way that numerical backpropagation does not.
+
+TextGrad's empirical success may owe more to the quality of modern LLMs as critics (GPT-4 is a good feedback generator) than to the mathematical properties of the framework.
+:::
+
+### TRACE: Execution Traces as Optimization Signal
+
+TRACE ([Cheng et al., NeurIPS 2024](https://arxiv.org/abs/2406.16218)) pushed the textual gradient idea one step further by formalizing it as OPTO (Optimization with Trace Oracle). The key insight: execution traces carry richer signal than input-output pairs alone.
+
+The OPTO framework is defined as a tuple $(\Theta, \omega, T)$:
+
+- $\Theta$: the parameter space (can be heterogeneous: prompts, code, hyperparameters)
+- $\omega$: problem context (invariant information about the task)
+- $T$: a **trace oracle** that returns $\tau = (f, g)$ where $g$ is a DAG (the execution trace) and $f$ is feedback on the output
+
+The execution trace $g$ is the crucial addition. When an LLM pipeline fails, the trace shows exactly which steps were executed, what each step produced, and where the failure originated. The optimizer does not need to guess which component failed; it can read the trace.
+
+TRACE provides two Python primitives to build computation graphs automatically:
+
+- **`node`**: Wraps Python objects as computational graph nodes. Nodes can be marked as trainable (parameters to optimize).
+- **`@bundle`**: A decorator that turns methods into operators in the computation graph, recording their docstrings and source code.
+
+The **OptoPrime** algorithm converts the minimal subgraph connecting parameters to the output into pseudo-code, then prompts an LLM with a ReAct-CoT (Chain of Thought) approach to reason about the execution and suggest parameter updates. Because the optimizer sees the actual execution steps (not just the final result), it can make more targeted updates.
+
+The architectural distinction from TextGrad is important. TextGrad propagates natural language critiques edge-by-edge through the computation graph, requiring one LLM call per edge in the backward pass. TRACE takes a fundamentally different approach: OptoPrime reads the *entire minimal subgraph* as pseudo-code in a single LLM call, reasoning about the execution holistically rather than decomposing feedback into per-edge critiques.
+
+Cost follows from this architectural difference. TRACE uses one LLM call per optimization step regardless of graph depth. TextGrad's cost scales with the number of edges. For a pipeline with five chained components, TextGrad needs five backward calls; TRACE needs one. TRACE explicitly argues that it subsumes TextGrad's approach: any computation graph that TextGrad can optimize, TRACE can optimize too, because the execution trace captures strictly more information than the backward pass.
+
+The trade-off is context window pressure. TRACE's single-call approach requires the optimizer LLM to process the full subgraph pseudo-code in one prompt, which can strain the context window for complex graphs. TextGrad's per-edge calls are each smaller but add up to more total LLM compute.
+
+![TRACE applied to MetaWorld robot controller optimization, demonstrating that the OPTO framework generalizes beyond NLP to arbitrary computational workflows. Source: Cheng et al. (2024).](Automatic Prompt Optimization/images/trace-metaworld.png){#fig-trace-metaworld}
+
+TRACE's subgraph propagation has complexity $O(WN^2 \log N)$ in time and $O(WN)$ in space, where $N$ is the number of nodes and $W$ is the maximum degree. This is more expensive than standard neural network backpropagation, reflecting the richer information being propagated through execution traces rather than just numerical gradients.
+
+TRACE's applicability extends well beyond NLP: the same framework optimizes LLM prompts, robot controllers, and numerical optimization hyperparameters. This breadth motivated GEPA's "optimize_anything" API (@sec-frameworks), which extends execution-trace-guided optimization to an even wider range of problems.
+
+::: {.exercise-fillin}
+
+Complete TRACE's key advantage over ProTeGi and TextGrad by filling in the missing component:
+
+1. ProTeGi shows the optimizer the current prompt and a minibatch of **failures** (input-output pairs where the model gave the wrong answer)
+2. TextGrad shows the optimizer the current variable and **critiques** propagated backward from the loss through the computation graph
+3. TRACE shows the optimizer the current parameters and a {B|A: scalar loss value summarizing overall pipeline performance|B: full execution trace (a DAG recording which steps ran, what each produced, and how data flowed between components)|C: ranked list of candidate parameter updates generated by beam search}
+
+::: {.fillin-feedback}
+**Correct: B.** The execution trace is TRACE's key innovation. When an LLM pipeline fails, ProTeGi knows *that* it failed and *on which examples*. TextGrad additionally knows *which component* to blame (via backward propagation). TRACE goes further: it shows *exactly what happened at each step*, allowing the optimizer to read the trace like a debugger reads a stack trace. Option A describes scalar feedback (the generate-and-select paradigm). Option C describes a search mechanism, not an observation.
+:::
+
+:::
+
+### The Gradient Taxonomy
+
+To close this section, here is the full spectrum of gradient-like methods for prompt optimization, arranged by the trade-offs they make:
+
+| Approach | Gradient Type | Model Access | Interpretable? | Example |
+|---|---|---|---|---|
+| Soft prompts | Real numerical gradients | Full weight access | No (embedding vectors) | CoOp, CoCoOp |
+| Shortcut gradients | Approximate numerical | White-box (embeddings) | Partially (discrete tokens) | GCG, PEZ, GReaTer |
+| Textual gradients | LLM-generated critiques | Black-box (API only) | Yes (natural language) | ProTeGi, TextGrad, TRACE |
+
+The field has converged on textual gradients as the most practical paradigm for API-based LLM optimization. They work with any model (no weight access), produce interpretable output (the critiques themselves are readable), and provide richer signal than scalars. The cost is that textual gradients are approximate, noisy, and depend on the quality of the critic LLM. But in practice, this trade-off has proven favorable: TextGrad with GPT-4 as the critic outperforms methods with more precise optimization signals on many benchmarks.
+
+::: {.exercise-order correct="C,A,B,D"}
+
+Arrange the four gradient-like methods in order from **most precise optimization signal** to **most practical accessibility** (i.e., least model access required, most interpretable output):
+
+- A: Shortcut gradients (GCG, PEZ): approximate numerical gradients computed from embeddings, white-box access
+- B: Textual gradients (ProTeGi, TextGrad): LLM-generated natural language critiques, API-only access
+- C: Soft prompts (CoOp, CoCoOp): real numerical gradients over continuous embeddings, full weight access
+- D: Execution-trace textual gradients (TRACE): natural language critiques augmented with computation DAGs, API-only access
+
+::: {.order-feedback}
+**Correct order: C, A, B, D.** Soft prompts (C) have the most precise signal (true gradients in continuous space) but require full model weights and produce uninterpretable embedding vectors. Shortcut gradients (A) approximate real gradients using token-level embeddings, requiring white-box access but producing discrete (partially readable) tokens. Textual gradients (B) replace numerical signals with natural language critiques, needing only API access and producing human-readable output. TRACE (D) adds execution traces to textual gradients, providing the richest practical information (critique + detailed computation history) while still requiring only API access. The progression trades optimization fidelity for practical accessibility.
+:::
+
+:::
+
+
+The transition from scalar feedback (OPRO: "this prompt scored 78%") to directional feedback (TextGrad: "this prompt fails on neurological symptoms; it should mention stroke indicators and time-sensitivity") was the first major qualitative leap in prompt optimization. Feedback Descent ([Lee & Finn, ICLR 2026 submission](https://arxiv.org/abs/2511.07919)) pushes this further by accumulating pairwise comparative feedback across iterations, maintaining a buffer of explanations from all previous comparisons rather than conditioning only on the latest critique. Where TextGrad propagates feedback edge-by-edge through the computation graph (requiring $O(n)$ LLM calls for $n$ edges), Feedback Descent uses a single evaluator-editor loop that compares the current best artifact against a new candidate, explaining *why* one is better. The accumulated rationale history $\mathcal{R}$ grows across iterations, so the editor sees not just the current failure but the full trajectory of what has been tried. The theoretical result is striking: under standard assumptions, Feedback Descent achieves dimension-independent convergence, while zeroth-order methods that use only scalar feedback require evaluations exponential in the problem's dimensionality. On prompt optimization benchmarks, Feedback Descent achieves competitive performance with GEPA (the current state of the art) while outperforming GRPO by substantial margins. On molecular design, it identifies molecules surpassing the 99.9th percentile of a 260,000-compound database with 3.8x fewer evaluation calls than RL. We cover Feedback Descent in greater depth in @sec-pipeline, where its pipeline-level feedback accumulation becomes particularly valuable.
+
+Nie et al.'s [formal analysis of directional feedback](https://arxiv.org/abs/2405.16434) provides the theoretical backbone for this entire section. They classify natural language feedback into *directional* (analogous to first-order gradient information, telling the optimizer *which direction* to change) and *non-directional* (identifying relevant attributes but not the direction of change). Their experiments confirm what the progression from OPRO to TextGrad suggests: LLMs are especially capable of optimization when given directional feedback. The taxonomy maps precisely onto the chapter's feedback richness spectrum: scalar scores (no feedback), non-directional text ("the temperature is not quite right"), and directional text ("the prompt needs more neurological symptom keywords").
+
+::: {.exercise-mcq correct="B"}
+
+Nie et al. classify natural language feedback into directional and non-directional. A prompt optimizer receives the feedback: "The prompt is not handling billing cases well." According to this taxonomy, how should this feedback be classified, and what would a directional version look like?
+
+- This is directional feedback because it identifies billing cases as the failure mode; no improvement is needed
+- This is non-directional feedback because it identifies the relevant attribute (billing cases) but not the direction of change; a directional version would be "Add explicit instructions about checking for repeated charges and escalation history when billing keywords appear"
+- This is scalar feedback because it can be converted to a binary score (handles billing well = 1, does not = 0)
+- This is directional feedback because it implies the prompt should be changed; non-directional feedback would say nothing about billing cases
+
+::: {.feedback-correct}
+Correct! "The prompt is not handling billing cases well" identifies *what* is failing (billing cases) but not *how* to fix it. This is non-directional: it tells the optimizer which attribute matters, but not which direction to move. A directional version would specify the concrete change: "Add instructions about repeated charges, escalation history, and financial impact assessment for billing-related tickets." Nie et al.'s experiments show that LLMs optimize dramatically better with directional feedback, which is why ProTeGi and TextGrad generate specific critiques ("add neurological symptom keywords") rather than vague assessments ("the prompt is not good enough").
+:::
+
+::: {.feedback-incorrect}
+The key distinction is whether the feedback specifies *which direction* to change. "Not handling billing cases well" identifies the failing attribute but not the fix. Compare: "Add explicit instructions about checking for repeated charges" tells the optimizer exactly what to add. The first is non-directional (what, but not how); the second is directional (what and how). Scalar feedback would be just a number (78%) with no text at all.
+:::
+
+:::
+
+The next section explores a parallel branch, one that gains power not from richer feedback but from maintaining diverse *populations* of candidates and combining their strengths.

@@ -1,0 +1,627 @@
+## The Mechanics of Bayesian Updating {#sec-bayesian-updating}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [Probabilitycourse.com Ch9.1.1](https://www.probabilitycourse.com/chapter9/9_1_1_prior_and_posterior.php) | Prior/posterior derivation |
+| 2 | [Gregory Gundersen, "Conjugacy in Bayesian Inference" (2019)](https://gregorygundersen.com/blog/2019/03/16/conjugacy/) | Beta-Binomial derivation, sequential updating |
+| 3 | [MIT 18.05 Lec 12](https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/) | Bayesian updating worked examples |
+| 4 | [Stephen Tu, "Dirichlet-Multinomial and Dirichlet-Categorical" (2014)](https://stephentu.github.io/writeups/dirichlet-conjugate-prior.pdf) | Dirichlet conjugacy derivation |
+| 5 | [Evan Miller, "Ranking Items With Star Ratings" (2014)](https://www.evanmiller.org/ranking-items-with-star-ratings.html) | Dirichlet prior for star ratings |
+| 6 | [District Data Labs, "Computing a Bayesian Estimate of Star Rating Means" (2014)](https://districtdatalabs.silvrback.com/computing-a-bayesian-estimate-of-star-rating-means) | Bayesian star rating estimation |
+
+:::
+
+You now know the philosophical motivation behind Bayesian inference: prior beliefs plus data produce updated beliefs. But knowing the philosophy is not the same as being able to *do* it. This section is purely mechanical. By the end, you will be able to take a prior distribution, combine it with observed data through a likelihood function, and compute the resulting posterior distribution step by step. You will work through two concrete examples: the return rate (Beta-Binomial) and the star rating distribution (Dirichlet-Categorical). The two derivations share the same structure; only the specific distributions change.
+
+Recall our goal: we want to compute the probability that the headphones' population return rate is below 15%. To get that number, we first need the *posterior distribution* over the return rate. This section shows you exactly how to compute that posterior, one algebraic step at a time. Then we repeat the same recipe for star ratings, showing that the Bayesian updating machinery is structurally identical for both.
+
+We will work through every step using concrete numbers. No steps are skipped. If you can follow the arithmetic here, you can apply Bayesian updating to any conjugate model.
+
+### The Three Ingredients
+
+Every Bayesian update requires exactly three components:
+
+1. A *prior distribution* $p(\theta)$, which encodes your beliefs about the parameter $\theta$ before seeing any data.
+2. A *likelihood function* $p(x \mid \theta)$, which tells you how probable the observed data $x$ would be if the parameter had a particular value $\theta$.
+3. A *posterior distribution* $p(\theta \mid x)$, which is the output: your updated belief about $\theta$ after seeing the data.
+
+Bayes' theorem connects these three quantities:
+
+$$
+p(\theta \mid x) = \frac{p(x \mid \theta) \, p(\theta)}{p(x)}
+$$ {#eq-bayes-theorem-updating}
+
+The denominator $p(x) = \int p(x \mid \theta) \, p(\theta) \, d\theta$ is called the *marginal likelihood* or the *evidence*. The evidence is a single number (not a function of $\theta$) that ensures the posterior integrates to 1. We will return to it shortly, but first, let us set up the product rating example with concrete numbers.
+
+**The return rate scenario.** You are evaluating a pair of wireless headphones on Amazon. The parameter $\theta$ represents the product's population return rate: the probability that any given buyer returns the product. From your experience with similar electronics, you believe the return rate is likely low but not negligible. You encode this belief as a Beta(2, 12) prior, which has a mean of about 0.143 and concentrates most of its mass between 0.03 and 0.30. Then you look at the product's data and find that 3 of 20 buyers returned the headphones. The question is: what should you now believe about $\theta$?
+
+**The prior: Beta(2, 12).** The Beta distribution with parameters $\alpha = 2$ and $\beta = 12$ has the probability density function
+
+$$
+p(\theta) = \frac{\theta^{\alpha - 1}(1 - \theta)^{\beta - 1}}{B(\alpha, \beta)} = \frac{\theta^{1}(1 - \theta)^{11}}{B(2, 12)},
+$$
+
+where $B(2, 12)$ is the Beta function, a normalizing constant that ensures the density integrates to 1. The shape concentrates mass near low values of $\theta$ (between about 0.05 and 0.25), encoding your belief that most products in this price range have low return rates.
+
+**The likelihood: Binomial(20, 3).** Given a particular return rate $\theta$, the probability of observing exactly 3 returns out of 20 buyers follows the Binomial distribution:
+
+$$
+p(x \mid \theta) = \binom{20}{3} \theta^{3} (1 - \theta)^{17}.
+$$
+
+The binomial coefficient $\binom{20}{3}$ counts the number of ways to choose which 3 of the 20 buyers return the product. This coefficient does not depend on $\theta$. When we multiply the prior by the likelihood, this constant factor will cancel out during normalization. So for the purpose of finding the posterior, the likelihood is proportional to $\theta^{3}(1 - \theta)^{17}$.
+
+### The Recipe: Multiply and Normalize
+
+The core of Bayesian updating is a two-step recipe: multiply the prior by the likelihood, then normalize so the result integrates to 1. Let us execute this recipe for our product.
+
+**Step 1: Multiply prior by likelihood.** We need the product $p(x \mid \theta) \cdot p(\theta)$. Dropping all constants that do not depend on $\theta$ (which we write using the proportionality symbol $\propto$, meaning "equal up to a multiplicative constant"):
+
+$$
+p(x \mid \theta) \cdot p(\theta) \propto \theta^{3}(1 - \theta)^{17} \cdot \theta^{1}(1 - \theta)^{11} = \theta^{4}(1 - \theta)^{28}.
+$$
+
+Here is the key observation. The prior contributed $\theta^{1}$ (from $\theta^{\alpha - 1} = \theta^{2-1}$) and $(1 - \theta)^{11}$ (from $(1-\theta)^{\beta - 1} = (1-\theta)^{12-1}$). The likelihood contributed $\theta^{3}$ and $(1 - \theta)^{17}$. Multiplying these together, the exponents add: $3 + 1 = 4$ for $\theta$, and $17 + 11 = 28$ for $(1 - \theta)$.
+
+**Step 2: Recognize the posterior's form.** The product $\theta^{4}(1 - \theta)^{28}$ has the same functional form as a Beta distribution. A Beta distribution with parameters $\alpha' = 5$ and $\beta' = 29$ has density proportional to $\theta^{\alpha' - 1}(1 - \theta)^{\beta' - 1} = \theta^{4}(1 - \theta)^{28}$. Since the Beta distribution integrates to 1 by definition, we can immediately write:
+
+$$
+p(\theta \mid x) = \text{Beta}(\theta \mid 5, 29).
+$$
+
+No integration required. The normalizing constant is simply $B(5, 29)$, the Beta function evaluated at 5 and 29.
+
+**Step 3: Verify the update rule.** The posterior parameters follow a clean pattern. The prior was Beta($\alpha, \beta$) = Beta(2, 12). The data gave $k = 3$ returns out of $n = 20$ buyers. The posterior is Beta($\alpha + k, \beta + n - k$) = Beta($2 + 3, 12 + 20 - 3$) = Beta(5, 29). This pattern holds for any Beta prior combined with Binomial data:
+
+$$
+\text{Beta}(\alpha, \beta) + \text{Binomial}(n, k) \longrightarrow \text{Beta}(\alpha + k, \, \beta + n - k).
+$$ {#eq-beta-binomial-update}
+
+The update rule in @eq-beta-binomial-update says: add the number of successes (returns, in this case) to $\alpha$, and add the number of non-returns to $\beta$. That is the entire computation. The prior parameters $\alpha$ and $\beta$ can be interpreted as "pseudo-counts" from a hypothetical previous experiment: $\alpha - 1$ prior returns and $\beta - 1$ prior non-returns. The data contributes $k$ real returns and $n - k$ real non-returns. The posterior combines both.
+
+::: {.exercise-fillin}
+
+You are running an A/B test for a website button color. Your prior for the click-through rate of button B is Beta(5, 45), reflecting a belief that the rate is around 10%. You then observe 200 visitors, and 30 of them click.
+
+1. The prior is Beta(5, 45), so the prior pseudo-sample size is 5 + 45 = 50.
+2. The data has k = 30 clicks out of n = 200 visitors.
+3. The posterior alpha is: prior alpha + clicks = {B|A: 200|B: 35|C: 50}
+4. The posterior beta is: prior beta + non-clicks = {B|A: 170|B: 215|C: 245}
+5. The full posterior is therefore Beta(35, 215), with a mean of 35/250 = 0.14.
+
+::: {.fillin-feedback}
+**Step 3: B (35).** The posterior alpha equals the prior alpha (5) plus the number of clicks (30), giving 5 + 30 = 35.
+
+**Step 4: B (215).** The posterior beta equals the prior beta (45) plus the number of non-clicks (200 - 30 = 170), giving 45 + 170 = 215.
+
+The posterior Beta(35, 215) has a mean of 0.14, which sits between the prior mean of 0.10 and the MLE of 30/200 = 0.15. With 200 real observations against 50 pseudo-observations, the data carries about 80% of the weight.
+:::
+
+:::
+
+### The Normalizing Constant: Why You Can (Usually) Ignore It
+
+So far, we have been dropping constants and working with the proportionality symbol $\propto$. But what about the denominator $p(x)$ in Bayes' theorem? You might expect the denominator to be a headache. The computation is nontrivial, but there is good news: for conjugate models like the Beta-Binomial, you never need to compute it directly.
+
+The denominator $p(x)$ in Bayes' theorem requires computing an integral:
+
+$$
+p(x) = \int_0^1 p(x \mid \theta) \, p(\theta) \, d\theta = \int_0^1 \binom{20}{3} \theta^{3}(1-\theta)^{17} \cdot \frac{\theta^{1}(1-\theta)^{11}}{B(2,12)} \, d\theta.
+$$
+
+The integral above is the *hard part* of Bayesian inference. For the Beta-Binomial case, the integral has a closed-form solution involving the Beta function. But for more complex models (high-dimensional parameters, non-conjugate priors), the integral becomes analytically intractable. Computing the normalizing constant is the reason algorithms like Markov Chain Monte Carlo (MCMC) and Variational Inference exist.
+
+The critical insight is that the normalizing constant does not depend on $\theta$. It is a fixed number. So if you only care about the *shape* of the posterior (which tells you where $\theta$ is likely to be), you can work with the unnormalized product:
+
+$$
+p(\theta \mid x) \propto p(x \mid \theta) \cdot p(\theta).
+$$
+
+The $\propto$ shortcut (from "proportional to," meaning equal up to a multiplicative constant) is the single most useful trick in applied Bayesian computation. Once you recognize the shape of the unnormalized product (in our case, a Beta distribution), you can read off the normalizing constant from the known formula for that distribution.
+
+### Point Estimates from the Posterior
+
+The posterior Beta(5, 29) is a full distribution over $\theta$. But sometimes you need a single number: a point estimate. Three natural candidates exist: the MLE, the MAP estimate, and the posterior mean.
+
+**Maximum Likelihood Estimate (MLE).** The MLE ignores the prior entirely and maximizes only the likelihood. For Binomial data, the MLE is simply the observed proportion:
+
+$$
+\hat{\theta}_{\text{MLE}} = \frac{k}{n} = \frac{3}{20} = 0.150.
+$$
+
+**Maximum A Posteriori (MAP) estimate.** The MAP estimate is the mode of the posterior, the value of $\theta$ where the posterior density is highest. For a Beta($\alpha', \beta'$) distribution with $\alpha' > 1$ and $\beta' > 1$:
+
+$$
+\hat{\theta}_{\text{MAP}} = \frac{\alpha' - 1}{\alpha' + \beta' - 2} = \frac{5 - 1}{5 + 29 - 2} = \frac{4}{32} = 0.125.
+$$
+
+**Posterior mean.** The expected value of $\theta$ under the posterior distribution. For a Beta($\alpha', \beta'$) distribution:
+
+$$
+E[\theta \mid x] = \frac{\alpha'}{\alpha' + \beta'} = \frac{5}{5 + 29} = \frac{5}{34} \approx 0.147.
+$$
+
+The three estimates, side by side:
+
+| Estimate | Formula | Value |
+|---|---|---|
+| MLE | $k / n$ | 0.150 |
+| MAP | $(\alpha + k - 1) / (\alpha + k + \beta + n - k - 2)$ | 0.125 |
+| Posterior mean | $(\alpha + k) / (\alpha + k + \beta + n - k)$ | 0.147 |
+
+The MLE of 0.150 is the raw sample return rate. The posterior mean of 0.147 is pulled slightly below 0.150 toward the prior mean of 0.143, because the Beta(2, 12) prior places mass near low return rates. The MAP of 0.125 is lower still because the mode of a skewed Beta distribution sits below the mean. With a different prior (say, Beta(1, 1), the uniform distribution), the MAP would equal the MLE exactly.
+
+### The Precision-Weighted Average: A General Principle
+
+The posterior mean of 5/34 $\approx$ 0.147 sits between the prior mean (0.143) and the MLE (0.150). The placement is not a coincidence. A clean formula explains exactly where the posterior mean lands, and it reveals something important about how data and prior knowledge compete for influence.
+
+The posterior mean in the Beta-Binomial case can be rewritten as a *convex combination* of the prior mean and the MLE:
+
+$$
+E[\theta \mid x] = \frac{\alpha + k}{\alpha + \beta + n} = \underbrace{\frac{\alpha + \beta}{\alpha + \beta + n}}_{\text{weight on prior}} \cdot \underbrace{\frac{\alpha}{\alpha + \beta}}_{\text{prior mean}} + \underbrace{\frac{n}{\alpha + \beta + n}}_{\text{weight on data}} \cdot \underbrace{\frac{k}{n}}_{\text{MLE}}.
+$$
+
+The posterior mean always sits between the prior mean and the MLE. How close it lands to each depends on the relative "sample sizes": the prior contributes $\alpha + \beta$ pseudo-observations, and the data contributes $n$ real observations. When $n$ is large relative to $\alpha + \beta$, the posterior mean tracks the MLE. When $n$ is small, the prior dominates.
+
+This property is not specific to the Beta-Binomial model. The posterior mean is a precision-weighted average of the prior mean and the MLE whenever the prior and likelihood are conjugate. The weight on the prior is $(\alpha + \beta) / (\alpha + \beta + n)$, and the weight on the data is $n / (\alpha + \beta + n)$. As [Sosa et al. (arXiv, 2025)](https://arxiv.org/abs/2512.05883) put it, the posterior expectation is always a linear (convex) combination of the prior expectation and the sample mean, with the balance determined by the prior pseudo-sample size and the actual sample size.
+
+The *linear Bayes* property generalizes far beyond the Beta-Binomial. [Diaconis and Ylvisaker (Annals of Statistics, 1979)](https://doi.org/10.1214/aos/1176344611) showed that the same convex-combination formula holds for every model in the *natural exponential family* (the family that includes Binomial, Normal, Poisson, Exponential, and Gamma, among others) with a conjugate prior. You will see the same pattern for the Normal-Normal model in @sec-conjugate-priors and for the Poisson-Gamma model.
+
+The Diaconis-Ylvisaker result gives you a powerful mental model. Every Bayesian point estimate reflects a balance between the data and the prior, and the balance always shifts toward the data as the sample size grows.
+
+::: {.exercise-mcq correct="A"}
+
+A product has a Beta(10, 40) prior (prior mean = 0.20, pseudo-sample size = 50) for its return rate. You observe 5 returns out of 100 buyers (MLE = 0.05). Without computing the exact posterior mean, which range must it fall in?
+
+- Between 0.05 and 0.20, closer to 0.05
+- Between 0.05 and 0.20, closer to 0.20
+- Exactly at 0.05 because the data sample is larger than the prior
+- Below 0.05 because the prior and data both suggest a low return rate
+
+::: {.feedback-correct}
+The posterior mean is a precision-weighted average of the prior mean (0.20) and the MLE (0.05), so it must lie between them. The data contributes 100 real observations and the prior contributes 50 pseudo-observations, so the data carries weight 100/150 approximately equal to 0.67 and the prior carries weight 50/150 approximately equal to 0.33. Since the data has more weight, the posterior mean will be closer to the MLE of 0.05. (The exact posterior mean is (10 + 5) / (50 + 100) = 15/150 = 0.10.)
+:::
+
+::: {.feedback-incorrect}
+The posterior mean is always a convex combination (weighted average) of the prior mean and the MLE: it must lie between them, never outside. The weights depend on the ratio of prior pseudo-observations to real observations. Here, the prior contributes 50 pseudo-observations and the data contributes 100 real observations. The data therefore carries about two-thirds of the weight, pulling the posterior mean closer to the MLE of 0.05 than to the prior mean of 0.20.
+:::
+
+:::
+
+### Visualizing the Update
+
+The following plot shows all three distributions: the Beta(2, 12) prior, the (normalized) Binomial likelihood, and the Beta(5, 29) posterior. You can see how the posterior sits between the prior and the likelihood, combining information from both.
+
+```{python}
+#| output: false
+#| error: true
+#| warning: false
+import warnings
+warnings.filterwarnings("ignore")
+import numpy as np
+import pandas as pd
+import hvplot.pandas
+import holoviews as hv
+from scipy import stats
+hv.extension('bokeh')
+
+hvplot_opts = dict(width=750, height=450, grid=True)
+hv_opts = dict(
+    show_grid=True,
+    default_tools=['hover', 'save', 'pan', 'box_zoom', 'reset', 'wheel_zoom'],
+    active_tools=['pan'],
+)
+
+theta = np.linspace(0.001, 0.999, 500)
+
+prior = stats.beta.pdf(theta, 2, 12)
+
+raw_likelihood = stats.binom.pmf(3, 20, theta)
+likelihood_normalized = raw_likelihood / np.trapz(raw_likelihood, theta)
+
+posterior = stats.beta.pdf(theta, 5, 29)
+
+df = pd.DataFrame({
+    'θ': np.tile(theta, 3),
+    'Density': np.concatenate([prior, likelihood_normalized, posterior]),
+    'Distribution': (
+        ['Prior: Beta(2, 12)'] * len(theta)
+        + ['Likelihood (normalized)'] * len(theta)
+        + ['Posterior: Beta(5, 29)'] * len(theta)
+    ),
+})
+
+final_plot = df.hvplot.line(
+    x='θ', y='Density', by='Distribution',
+    **hvplot_opts,
+    xlabel='θ (return rate)',
+    ylabel='Density',
+    title='Bayesian Update: Prior × Likelihood → Posterior',
+    line_width=2.5,
+    color=['#6366F1', '#F59E0B', '#10B981'],
+).opts(**hv_opts)
+```
+
+```{python}
+#| label: fig-prior-likelihood-posterior
+#| fig-cap: "The prior Beta(2, 12) reflects our initial belief that the return rate is low (around 14%). The normalized likelihood concentrates around the observed proportion 3/20 = 0.15. The posterior Beta(5, 29) combines both, landing between the prior and the data."
+#| echo: false
+#| warning: false
+from bokeh.io import output_notebook, show
+import holoviews as hv
+output_notebook(hide_banner=True)
+show(hv.render(final_plot, backend='bokeh'))
+```
+
+Notice how the posterior Beta(5, 29) is much narrower than the Beta(2, 12) prior. The prior was spread between about 0.03 and 0.30; after seeing 20 data points, the posterior concentrates between about 0.05 and 0.29, with its peak near the MAP estimate of 0.125. This narrowing reflects information gained from the data. With more data, the posterior would continue to narrow, and the influence of the prior would diminish.
+
+### The Bayesian Update Cycle
+
+Bayesian updating is not a one-time procedure. The process is a cycle. The posterior from one round of data collection becomes the prior for the next round. The property is called *sequential updating*, and it is one of the most practically useful features of the Bayesian framework.
+
+```{.d2}
+# =========================================================================
+# 1. LAYOUT CONFIGURATION
+# =========================================================================
+direction: right
+vars: {
+  d2-config: {
+    layout-engine: elk
+  }
+}
+
+# =========================================================================
+# 2. DESIGN SYSTEM (6 Semantic Classes)
+# =========================================================================
+classes: {
+  base: {
+    style: {
+      fill: "white"
+      stroke: "#E5E7EB"
+      stroke-width: 2
+      shadow: true
+      border-radius: 8
+      font-size: 14
+    }
+  }
+  input: {
+    style: {
+      stroke: "#6366F1"
+      fill: "#EEF2FF"
+      font-color: "#3730A3"
+    }
+  }
+  process: {
+    style: {
+      stroke: "#10B981"
+      fill: "#ECFDF5"
+      font-color: "#065F46"
+    }
+  }
+  output: {
+    style: {
+      fill: "#3B82F6"
+      stroke: "#1D4ED8"
+      font-color: "white"
+    }
+  }
+  highlight: {
+    style: {
+      stroke: "#F43F5E"
+      fill: "#FFF1F2"
+      font-color: "#BE123C"
+      stroke-width: 3
+    }
+  }
+}
+
+# =========================================================================
+# 3. CONTENT
+# =========================================================================
+prior: {
+  class: [base; input]
+  label: "   Prior p(θ)   "
+}
+
+data: {
+  class: [base; input]
+  label: "  Data arrives  "
+}
+
+multiply: {
+  class: [base; process]
+  label: " Prior × Likelihood "
+}
+
+normalize: {
+  class: [base; process]
+  label: "   Normalize   "
+}
+
+posterior: {
+  class: [base; output]
+  label: "  Posterior p(θ|x)  "
+}
+
+next: {
+  class: [base; highlight]
+  label: " Becomes new Prior "
+}
+
+prior -> multiply: " "
+data -> multiply: " "
+multiply -> normalize: " "
+normalize -> posterior: " "
+posterior -> next: " "
+next -> prior: " " {
+  style: {
+    stroke-dash: 5
+    stroke: "#F43F5E"
+  }
+}
+```
+
+**Our headphones, round two.** After the first batch of 20 buyers, your belief about $\theta$ is captured by the posterior Beta(5, 29). Now suppose 10 more people buy the headphones and 1 of them returns the product. The posterior from round one becomes the prior for round two. Applying the update rule from @eq-beta-binomial-update:
+
+$$
+\text{Beta}(5, 29) + \text{Binomial}(10, 1) \longrightarrow \text{Beta}(5 + 1, \, 29 + 10 - 1) = \text{Beta}(6, 38).
+$$
+
+The new posterior Beta(6, 38) has a mean of $6/44 \approx 0.136$ and is even more concentrated than Beta(5, 29). Each round of data sharpens the estimate.
+
+Here is the beautiful part: you get the same answer whether you update sequentially (first with 20 buyers, then with 10) or all at once (with all 30 buyers in a single batch). Starting from the original Beta(2, 12) prior, combine all 30 observations: $3 + 1 = 4$ returns and $17 + 9 = 26$ non-returns.
+
+$$
+\text{Beta}(2, 12) + \text{Binomial}(30, 4) \longrightarrow \text{Beta}(2 + 4, \, 12 + 30 - 4) = \text{Beta}(6, 38).
+$$
+
+The same Beta(6, 38). The order in which you process the data does not matter. The *order invariance* property means you can update your beliefs as data streams in, one observation at a time if needed. You never need to worry about batch boundaries.
+
+### Watching Uncertainty Collapse: Sequential Updating Visualized
+
+The algebra above proves that sequential updating works. But the real power of the idea is visceral: you can *watch* the posterior narrow as data arrives. The following plot shows the prior and four successive posteriors, each incorporating more data. The return rate is held constant at approximately 15% across all batches (so the proportion of returns in each batch is roughly the same).
+
+```{python}
+#| output: false
+#| error: true
+#| warning: false
+import warnings
+warnings.filterwarnings("ignore")
+import numpy as np
+import pandas as pd
+import hvplot.pandas
+import holoviews as hv
+from scipy import stats
+hv.extension('bokeh')
+
+hvplot_opts = dict(width=750, height=450, grid=True)
+hv_opts = dict(
+    show_grid=True,
+    default_tools=['hover', 'save', 'pan', 'box_zoom', 'reset', 'wheel_zoom'],
+    active_tools=['pan'],
+)
+
+theta = np.linspace(0.001, 0.60, 500)
+
+stages = [
+    ("Prior: Beta(2, 12)", 2, 12),
+    ("n=20: Beta(5, 29)", 5, 29),
+    ("n=30: Beta(6, 38)", 6, 38),
+    ("n=50: Beta(10, 54)", 10, 54),
+    ("n=100: Beta(17, 97)", 17, 97),
+]
+
+rows = []
+for label, a, b in stages:
+    pdf_vals = stats.beta.pdf(theta, a, b)
+    for t, d in zip(theta, pdf_vals):
+        rows.append({"θ": t, "Density": d, "Stage": label})
+
+df_seq = pd.DataFrame(rows)
+
+sequential_plot = df_seq.hvplot.line(
+    x='θ', y='Density', by='Stage',
+    **hvplot_opts,
+    xlabel='θ (return rate)',
+    ylabel='Density',
+    title='Sequential Bayesian Updating: Uncertainty Collapses as Data Arrives',
+    line_width=2.5,
+).opts(**hv_opts)
+```
+
+```{python}
+#| label: fig-sequential-updating
+#| fig-cap: "As data accumulates, the posterior narrows dramatically. The prior Beta(2, 12) is spread across a wide range. After 20 buyers, the posterior concentrates. After 100 buyers, the distribution is a narrow spike near θ ≈ 0.15. Each curve uses the previous posterior as its prior, demonstrating the Bayesian update cycle."
+#| echo: false
+#| warning: false
+from bokeh.io import output_notebook, show
+import holoviews as hv
+output_notebook(hide_banner=True)
+show(hv.render(sequential_plot, backend='bokeh'))
+```
+
+The message is unmistakable: uncertainty collapses as evidence accumulates. The Beta(2, 12) prior spreads mass across $[0.03, 0.30]$. After just 20 buyers, the posterior already concentrates substantially. After 100 buyers, the distribution is a narrow spike near $\theta \approx 0.15$, and the prior's influence has essentially vanished. This is the Bayesian update cycle in action.
+
+::: {.exercise-order correct="D,B,A,C"}
+
+You are computing the posterior for the headphones star rating distribution using the Dirichlet-Categorical model. Arrange these steps in the correct order:
+
+- Recognize that the product has the form of a Dirichlet density and read off the updated parameters
+- Write the Categorical likelihood as the product of each star-level probability raised to its observed count
+- Compute the posterior predictive probability for the next rating using the posterior mean
+- Specify a Dirichlet(1,1,1,1,1) prior over the five star-level probabilities
+
+::: {.order-feedback}
+**Correct order: D, B, A, C.**
+
+1. **Specify the Dirichlet prior** (D): Before seeing data, you encode your beliefs. Dirichlet(1,1,1,1,1) is uniform over the simplex.
+2. **Write the Categorical likelihood** (B): Each rating is a draw from Cat(p1,...,p5). The joint likelihood is the product of probabilities raised to their counts.
+3. **Recognize the Dirichlet form** (A): Multiplying the prior by the likelihood gives a product of the same form as a Dirichlet, with updated parameters alpha_k + n_k.
+4. **Compute the posterior predictive** (C): Once you have the posterior Dirichlet, the predictive probability for the next rating is the posterior mean for each category.
+:::
+
+:::
+
+::: {.callout-note title="Think Hard"}
+
+You have a Beta(1, 1) prior (uniform over $[0, 1]$) and observe 0 successes in 10 trials. The MLE is $\hat{\theta}_{\text{MLE}} = 0/10 = 0$. What is the posterior mean? Why is this different, and which answer is more useful?
+
+**Answer.** Applying the update rule: Beta$(1, 1)$ + Binomial$(10, 0)$ $\rightarrow$ Beta$(1 + 0, 1 + 10 - 0)$ = Beta$(1, 11)$. The posterior mean is $1 / (1 + 11) = 1/12 \approx 0.083$, not 0.
+
+The MLE says the success probability is exactly zero. That estimate is almost certainly wrong; you just had bad luck (or a small sample). A probability of exactly zero would mean success is *impossible*, a very strong claim from just 10 trials. The Bayesian posterior mean of 0.083 incorporates the prior belief that some nonzero probability exists and gives a more cautious estimate. This regularization effect (the prior pulling extreme estimates toward more moderate values) is one of the key practical benefits of Bayesian estimation, especially in small-sample settings where the MLE can be misleading.
+
+:::
+
+### The Same Recipe for Star Ratings: Dirichlet-Categorical
+
+The Beta-Binomial update handled the return rate, a binary quantity with a single probability parameter $\theta \in [0,1]$. But the headphones have 20 star ratings distributed across five levels: {2 one-star, 1 two-star, 2 three-star, 5 four-star, 10 five-star}. Each rating is a draw from the set {1, 2, 3, 4, 5}. The unknown parameter is now a probability vector $\mathbf{p} = (p_1, p_2, p_3, p_4, p_5)$ on the 4-dimensional simplex $\Delta^4$, where $p_k$ is the population probability that a random buyer gives a $k$-star rating.
+
+The Dirichlet distribution is the conjugate prior for this Categorical likelihood. As [Stephen Tu (2014)](https://stephentu.github.io/writeups/dirichlet-conjugate-prior.pdf) shows, the Dirichlet is the multi-dimensional generalization of the Beta, just as the Categorical is the generalization of the Bernoulli. The Beta-Binomial pair we just worked through is the $K = 2$ special case.
+
+**The prior: Dirichlet(1, 1, 1, 1, 1).** We start with a uniform Dirichlet prior, which assigns equal prior probability to every possible distribution over star ratings. As [Evan Miller (2014)](https://www.evanmiller.org/ranking-items-with-star-ratings.html) explains, this choice is equivalent to "adding a single virtual vote for each star rating in order to get the party started." The Dirichlet PDF is:
+
+$$
+p(\mathbf{p}) = \frac{\Gamma(\sum_{k=1}^{K} \alpha_k)}{\prod_{k=1}^{K} \Gamma(\alpha_k)} \prod_{k=1}^{K} p_k^{\alpha_k - 1},
+$$
+
+where $\mathbf{p} \in \Delta^{K-1}$ (the simplex). With $\boldsymbol{\alpha} = (1,1,1,1,1)$, the density is proportional to $\prod_{k=1}^{5} p_k^{0} = 1$: a constant over the simplex.
+
+**The likelihood: Categorical counts.** Each of the 20 ratings is a draw from $\text{Cat}(p_1, \ldots, p_5)$. Let $n_k$ be the count of $k$-star ratings: $n_1 = 2, n_2 = 1, n_3 = 2, n_4 = 5, n_5 = 10$. The likelihood of all 20 ratings (assuming independence) is:
+
+$$
+p(\text{data} \mid \mathbf{p}) \propto \prod_{k=1}^{5} p_k^{n_k} = p_1^{2} \, p_2^{1} \, p_3^{2} \, p_4^{5} \, p_5^{10}.
+$$
+
+**Multiply and recognize.** Now multiply the prior by the likelihood, exactly as we did for the Beta-Binomial:
+
+$$
+p(\mathbf{p} \mid \text{data}) \propto \underbrace{\prod_{k=1}^{5} p_k^{\alpha_k - 1}}_{\text{Dirichlet prior}} \cdot \underbrace{\prod_{k=1}^{5} p_k^{n_k}}_{\text{Categorical likelihood}} = \prod_{k=1}^{5} p_k^{\alpha_k + n_k - 1}.
+$$
+
+The exponents add, exactly as they did in the Beta-Binomial case. The posterior is a Dirichlet distribution with updated parameters:
+
+$$
+\text{Dir}(\alpha_1, \ldots, \alpha_K) + \text{counts}\;(n_1, \ldots, n_K) \longrightarrow \text{Dir}(\alpha_1 + n_1, \ldots, \alpha_K + n_K).
+$$ {#eq-dirichlet-categorical-update}
+
+For our headphones: $\text{Dir}(1,1,1,1,1) + (2,1,2,5,10) \longrightarrow \text{Dir}(3, 2, 3, 6, 11)$. The posterior concentration parameter for category $k$ is just the prior parameter plus the observed count. The recipe is structurally identical to the Beta-Binomial: add counts to parameters.
+
+**Posterior mean.** The posterior mean for the probability of star level $k$ is:
+
+$$
+E[p_k \mid \text{data}] = \frac{\alpha_k + n_k}{\sum_{j=1}^{K} (\alpha_j + n_j)} = \frac{\alpha_k + n_k}{\alpha_0 + N},
+$$
+
+where $\alpha_0 = \sum \alpha_k = 5$ (the prior pseudo-count total) and $N = 20$ (the number of ratings). Computing for each star level:
+
+| Star Level | Prior $\alpha_k$ | Observed $n_k$ | Posterior $\alpha_k'$ | Posterior Mean $E[p_k]$ |
+|---|---|---|---|---|
+| 1 star | 1 | 2 | 3 | 3/25 = 0.12 |
+| 2 stars | 1 | 1 | 2 | 2/25 = 0.08 |
+| 3 stars | 1 | 2 | 3 | 3/25 = 0.12 |
+| 4 stars | 1 | 5 | 6 | 6/25 = 0.24 |
+| 5 stars | 1 | 10 | 11 | 11/25 = 0.44 |
+
+The Bayesian posterior estimates that 44% of all buyers would give five stars, 24% would give four stars, and only 12% would give one star. Compare these posteriors with the raw sample proportions: 10/20 = 50% five-star, 5/20 = 25% four-star, 2/20 = 10% one-star. The Dirichlet prior pulled each proportion slightly toward the uniform (1/5 = 20%), smoothing the raw counts. With more data, the smoothing effect would diminish.
+
+The following bar chart makes the Dirichlet smoothing effect visually concrete. For each star level, the raw sample proportion sits next to the Bayesian posterior mean. The uniform prior pulls every proportion toward 20%: categories above 20% get pulled down, and categories below 20% get pulled up.
+
+```{python}
+#| output: false
+#| error: true
+#| warning: false
+import warnings
+warnings.filterwarnings("ignore")
+import numpy as np
+import pandas as pd
+import hvplot.pandas
+import holoviews as hv
+hv.extension('bokeh')
+
+hvplot_opts = dict(width=750, height=420, grid=True)
+hv_opts = dict(
+    show_grid=True,
+    default_tools=['hover', 'save', 'pan', 'box_zoom', 'reset', 'wheel_zoom'],
+    active_tools=['pan'],
+)
+
+star_levels = ['1 star', '2 stars', '3 stars', '4 stars', '5 stars']
+raw_proportions = [2/20, 1/20, 2/20, 5/20, 10/20]
+posterior_means = [3/25, 2/25, 3/25, 6/25, 11/25]
+
+df_stars = pd.DataFrame({
+    'Star Level': star_levels * 2,
+    'Proportion': raw_proportions + posterior_means,
+    'Estimate': ['Raw sample proportion'] * 5 + ['Bayesian posterior mean'] * 5,
+})
+
+star_plot = df_stars.hvplot.bar(
+    x='Star Level', y='Proportion', by='Estimate',
+    **hvplot_opts,
+    xlabel='Star Level',
+    ylabel='Proportion',
+    title='Dirichlet Smoothing: Raw Proportions vs. Bayesian Posterior Means',
+    color=['#6366F1', '#10B981'],
+    rot=0,
+).opts(**hv_opts)
+
+uniform_line = hv.HLine(0.20).opts(
+    color='#F43F5E', line_dash='dashed', line_width=2,
+)
+
+star_plot_final = (star_plot * uniform_line)
+```
+
+```{python}
+#| label: fig-star-rating-smoothing
+#| fig-cap: "The Dirichlet(1,1,1,1,1) prior smooths raw sample proportions toward the uniform (1/5 = 0.20, dashed red line). Five-star ratings drop from 50% to 44%; one-star ratings rise from 10% to 12%. The prior adds one pseudo-count per category, pulling extreme proportions toward the center."
+#| echo: false
+#| warning: false
+from bokeh.io import output_notebook, show
+import holoviews as hv
+output_notebook(hide_banner=True)
+show(hv.render(star_plot_final, backend='bokeh'))
+```
+
+**Posterior predictive.** What star rating will the next buyer give? The posterior predictive probability for category $k$ is elegantly simple:
+
+$$
+P(\tilde{x} = k \mid \text{data}) = \frac{\alpha_k'}{\sum_{j=1}^{K} \alpha_j'} = E[p_k \mid \text{data}].
+$$
+
+The posterior predictive equals the posterior mean. The next buyer has a 44% chance of giving five stars, a 24% chance of four stars, and so on.
+
+::: {.callout-note title="Think Hard: Why does the Dirichlet-Categorical ignore star ordering?"}
+
+Look at the update rule in @eq-dirichlet-categorical-update. The rule treats the five star levels as unordered categories: "1 star" and "5 stars" are as unrelated as "red" and "blue." The Dirichlet distribution does not encode any notion that 5 > 4 > 3 > 2 > 1. If you relabeled the categories in any order, the posterior would be the same.
+
+For some questions, the unordered treatment is fine. If you want $P(p_5 > 0.40)$, the ordering does not matter. But if you want to compute the posterior distribution of the *average* rating $\bar{r} = \sum_k k \cdot p_k$, you are using the ordering implicitly, and a model that respects the ordinal structure could be more efficient. We return to this limitation in @sec-computational-methods, where an ordinal regression model respects the ordering but requires MCMC because it has no conjugate posterior.
+
+:::
+
+::: {.exercise-mcq correct="C"}
+
+The headphones have star rating data: {2 one-star, 1 two-star, 2 three-star, 5 four-star, 10 five-star}. Using a Dirichlet(1,1,1,1,1) prior, the posterior mean for five-star ratings is 11/25 = 0.44, while the raw sample proportion is 10/20 = 0.50. Why is the posterior mean lower than the sample proportion?
+
+- The Dirichlet prior assumes five-star ratings are rare and penalizes high values
+- The posterior mean uses the MAP estimate, which is always lower than the sample proportion
+- The uniform Dirichlet prior adds one pseudo-count to each category, pulling all proportions toward 1/5 = 0.20
+- The normalizing constant in Bayes' theorem reduces all posterior probabilities relative to the sample proportions
+
+::: {.feedback-correct}
+The Dirichlet(1,1,1,1,1) prior adds one pseudo-observation to each of the five categories. This is equivalent to smoothing: before any real data, each category has one virtual vote. The posterior mean for category $k$ is $(\alpha_k + n_k) / (\alpha_0 + N) = (1 + n_k) / (5 + 20)$. The denominator 25 is larger than the sample size 20, and the numerator includes the extra pseudo-count. This pulls every proportion toward the uniform 1/5 = 0.20: categories with more than 20% of the data get pulled down, and categories with less than 20% get pulled up. As data accumulates, this smoothing effect diminishes.
+:::
+
+::: {.feedback-incorrect}
+The Dirichlet(1,1,1,1,1) prior is actually *uniform*: it does not favor or penalize any category. The key is that it adds one pseudo-count to each category. The posterior mean formula is $(\alpha_k + n_k) / (\alpha_0 + N)$, where $\alpha_0 = 5$ pseudo-counts and $N = 20$ real observations. The five extra pseudo-counts in the denominator dilute the sample proportions toward the uniform distribution (1/5 = 0.20 per category). Categories above 20% in the sample get pulled down; categories below 20% get pulled up. This is the Dirichlet's smoothing effect.
+:::
+
+:::
+
+### What You Have Learned
+
+You now have a complete mechanical procedure that works for two different data types. For binary data (returns), the Beta-Binomial update adds return counts to the Beta parameters. For categorical data (star ratings), the Dirichlet-Categorical update adds category counts to the Dirichlet parameters. In both cases, the recipe is identical: multiply the prior by the likelihood, collect exponents, and recognize the result as a distribution from the same family. Along the way, you learned how to extract three kinds of point estimates (MLE, MAP, posterior mean), saw that the posterior from one experiment becomes the prior for the next, and computed the posterior predictive for both cases.
+
+A natural question arises now that you can compute posteriors by hand for two conjugate families: are there conjugate families for the other three headphones quantities (counts and continuous data)? And how should you choose the prior in the first place? The next section answers both questions by presenting all five conjugate families in parallel.

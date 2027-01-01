@@ -1,0 +1,273 @@
+## Multi-Objective Prompt Optimization {#sec-multi-objective}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [EMO-Prompts (2024)](https://arxiv.org/abs/2401.09862) | First NSGA-II/SMS-EMOA for prompts |
+| 2 | [MORL-Prompt (2024)](https://arxiv.org/abs/2402.11711) | Objective collapse, HVI/product rewards |
+| 3 | [MOPO (2024)](https://arxiv.org/abs/2412.12948) | Three-layer architecture, NSGA-II |
+| 4 | [ParetoPrompt (Zhao et al., ICLR 2025)](https://openreview.net/forum?id=HGCk5aaSvE) | RL on Pareto front via dominance preference |
+| 5 | [GEPA (ICLR 2026)](https://arxiv.org/abs/2507.19457) | Pareto candidate selection, per-instance fronts |
+| 6 | [SAMMO (Microsoft, 2024)](https://arxiv.org/abs/2404.02319) | Structure-aware multi-objective optimization |
+
+:::
+
+### When One Metric Is Not Enough
+
+Every method we have discussed so far optimizes a single number: accuracy, F1, pass rate. But real-world prompts serve multiple masters. Our support ticket triage system must be:
+
+- **Accurate**: correctly classify urgency levels
+- **Safe**: never under-triage a critical case (a customer mentioning chest pain while asking about health insurance must be flagged high-urgency regardless of the billing context)
+- **Concise**: produce responses short enough for agents to read quickly during peak hours
+
+These objectives conflict. A prompt that maximizes accuracy tends to be verbose (adding caveats, exceptions, and detailed criteria). A prompt optimized for conciseness strips away exactly the safety-relevant nuances that prevent missed critical cases. Optimizing accuracy alone, you achieve 88% accuracy but produce 500-token responses and miss 6 safety-critical cases. Optimizing safety alone, you flag everything as high-urgency (100% safety, 40% accuracy). There is no single prompt that is best on all three dimensions.
+
+This is the multi-objective optimization problem, and it requires a fundamentally different set of tools.
+
+### Multi-Objective Optimization Foundations
+
+Before examining the prompt-specific methods, let us build the mathematical foundations. Think about buying a car. You want to minimize cost and maximize fuel efficiency. Some cars are cheap but gas-guzzling. Others are fuel-efficient but expensive. A few are both cheap and efficient. The set of cars where you cannot improve one criterion without worsening the other is the **Pareto front**.
+
+Formally, given $m \geq 2$ objective functions $f_1, \ldots, f_m$ to maximize, a solution $a$ **Pareto-dominates** another solution $b$ (written $a \succ b$) if and only if (see @sec-math-pareto for the formal definition and a worked example):
+
+$$
+\forall i: f_i(a) \geq f_i(b) \quad \text{and} \quad \exists j: f_j(a) > f_j(b)
+$$ {#eq-pareto-dominance}
+
+Solution $a$ is at least as good as $b$ on every objective, and strictly better on at least one. A solution is **Pareto-optimal** if no other solution dominates it. The set of all Pareto-optimal solutions is the **Pareto front**.
+
+The **hypervolume indicator** $H(S)$ measures the quality of a solution set $S$ by computing the volume of the objective space dominated by $S$ and bounded by a reference point:
+
+$$
+H(S) = \Lambda\left(\left\{q \in \mathbb{R}^m \mid \exists p \in S: q \leq p \;\text{and}\; p_\text{ref} \leq q\right\}\right)
+$$ {#eq-hvi}
+
+A larger hypervolume means the solution set covers more of the objective space, indicating both better individual solutions and greater diversity.
+
+**Three classical approaches** to multi-objective optimization:
+
+1. **Weighted sum scalarization**: $F(p) = \sum_i w_i f_i(p)$. Reduce to single-objective by weighting. Simple but fundamentally limited: it can only find solutions on *convex* regions of the Pareto front. If the front is concave (which is common), entire regions of optimal solutions are invisible to scalarization. Different weight vectors find different solutions, but not all Pareto-optimal solutions can be reached by any weight combination.
+
+2. **Epsilon-constraint**: Maximize $f_j(p)$ subject to $f_i(p) \geq \epsilon_i$ for all $i \neq j$. More flexible than scalarization but requires choosing constraint thresholds.
+
+3. **Evolutionary multi-objective (NSGA-II)**: The dominant approach (see @sec-math-nsga2 for a detailed walkthrough). NSGA-II sorts the population into non-dominated fronts (Rank 1 = Pareto-optimal, Rank 2 = dominated only by Rank 1, etc.), then within each front uses **crowding distance** to maintain diversity:
+
+$$
+I[i]_\text{distance} = \sum_{m=1}^{M} \frac{f_m[i+1] - f_m[i-1]}{f_m^\text{max} - f_m^\text{min}}
+$$ {#eq-crowding}
+
+Solutions with higher crowding distance are in sparser regions of the front and are preferred for selection, encouraging the population to spread across the entire Pareto front rather than clustering at one point.
+
+::: {.exercise-predict correct="C"}
+
+Before reading about MORL-Prompt's results, consider: a team uses RL to optimize prompts for three objectives (content preservation, style accuracy, sentiment) by training with the **average** of the three reward functions. Predict: what happens to the balance across objectives?
+
+- All three objectives improve roughly equally, because averaging gives each objective equal weight in the gradient
+- The weakest objective improves the most, because the optimizer focuses on the largest gap between current and maximum reward
+- One objective dominates while the others are sacrificed, because the objective with the strongest reward signal captures most of the gradient, pulling the optimizer away from the others
+
+::: {.predict-reveal}
+**The answer is C.** This is MORL-Prompt's central finding: **objective collapse**. When rewards are averaged, the objective with the strongest gradient signal dominates the optimization. On style transfer, the Average method achieved 79.25% on style but only 19.56% on content. Style's reward signal was stronger, so the optimizer sacrificed content to push style higher. Averaging *appears* fair (equal weights), but in practice the gradients are not equal in magnitude, so one objective monopolizes the updates.
+:::
+
+:::
+
+
+### Gradient Conflicts and Why They Matter
+
+When objectives conflict, their optimization "directions" (whether numerical or textual gradients) point in opposing directions. The gradient cosine similarity between objectives $i$ and $j$ is:
+
+$$
+\cos(\varphi_{ij}) = \frac{\mathbf{g}_i \cdot \mathbf{g}_j}{\|\mathbf{g}_i\| \|\mathbf{g}_j\|}
+$$
+
+When $\cos(\varphi_{ij}) < 0$, the objectives actively interfere. In our triage system, improving accuracy-focused phrasing (adding detailed diagnostic criteria) pulls in the opposite direction from improving conciseness (removing words). The "perfect storm" of destructive interference requires three conditions: (a) conflicting gradient directions, (b) magnitude imbalance (one objective dominates the update), and (c) high curvature (small changes cause large objective swings). All three are present in prompt optimization.
+
+The **Multiple Gradient Descent Algorithm (MGDA)** finds the minimum-norm vector in the convex hull of per-objective gradients, representing the direction that improves all objectives simultaneously (or harms the least) (see @sec-math-mgda for the formal definition and geometric interpretation):
+
+$$
+\mathbf{d}^* = \arg\min_{\mathbf{d}} \|\mathbf{d}\|^2 \quad \text{s.t.} \quad \mathbf{d} \in \text{conv}(\mathbf{g}_1, \ldots, \mathbf{g}_m)
+$$ {#eq-mgda}
+
+MGDA is used in MORL-Prompt's multi-objective RL formulation. In prompt optimization with textual gradients, the analogous operation would be asking the LLM to "synthesize critiques from all objectives into a single improvement direction that does not sacrifice any objective." This synthesis is implicitly what multi-objective prompt methods attempt.
+
+### EMO-Prompts: Classical MOEAs Meet Prompting
+
+EMO-Prompts ([Baumann & Kramer, 2024](https://arxiv.org/abs/2401.09862)) was the first to apply classical multi-objective evolutionary algorithms (NSGA-II and SMS-EMOA) to prompt optimization. The test-bed: generating text with conflicting emotional tones (e.g., express both love and anger, or joy and fear, in the same text).
+
+The population consisted of 10 parent prompts, with 20 offspring per generation. The LLM (Llama 2 7B) served as both the crossover operator ("combine these two prompts into a better one") and the mutation operator ("alter this prompt"). Selection used NSGA-II's non-dominated sorting + crowding distance, or SMS-EMOA's hypervolume-based selection.
+
+Key results: hypervolume indicators reached up to 0.45 on the Surprise vs. Fear task, surpassing the benchmark value of 0.44 (the hypervolume of 10 equally spaced points on the unit anti-diagonal, not an absolute theoretical ceiling). NSGA-II was more consistent across runs; SMS-EMOA occasionally achieved higher peaks but with greater variance. The result demonstrated that classical MOEAs transfer to the prompt domain, with LLMs serving as effective crossover and mutation operators.
+
+
+### MORL-Prompt: The Objective Collapse Problem
+
+MORL-Prompt ([Jafari et al., EMNLP 2024 Findings](https://arxiv.org/abs/2402.11711)) identified the central failure mode of naive multi-objective prompt optimization: **objective collapse**. When RL is used to optimize prompts with multiple reward functions, naively averaging the rewards causes one objective to dominate while others are sacrificed.
+
+The RL formulation trains a small policy network (3.1M parameter MLP on frozen DistilGPT-2) to generate prompt tokens using soft Q-learning:
+
+$$
+\max_\theta \; \mathbb{E}_{z \sim \pi_\theta} \left[ \mathbb{E}_{y \sim p_\text{LM}(y | x, z)} \left[ \sum_{i=1}^{m} r_i(y, x) \right] \right]
+$$
+
+where $z$ is the prompt, $x$ is the input, $y$ is the generated text, and $r_i$ are per-objective rewards.
+
+![MORL-Prompt architecture showing the multi-objective RL pipeline. The policy network generates prompts, the LLM generates text, and multiple reward functions evaluate different objectives. The key insight is that different aggregation strategies for the reward functions lead to dramatically different Pareto behavior. Source: Jafari et al. (EMNLP 2024 Findings).](Automatic Prompt Optimization/images/morl-prompt-architecture.png){#fig-morl-architecture}
+
+The averaging baseline shows textbook objective collapse: on style transfer with three objectives (content preservation, style accuracy, sentiment), the Average method achieves 79.25% on style but only 19.56% on content. Style dominates because its reward signal is stronger, and the optimizer sacrifices content to push style higher.
+
+![Hypervolume indicator convergence during training. Different multi-objective reward formulations converge at different rates and to different final values, illustrating the importance of reward design in multi-objective optimization. Source: Jafari et al. (EMNLP 2024 Findings).](Automatic Prompt Optimization/images/morl-hvi-convergence.png){#fig-morl-hvi}
+
+![Style vs. content trade-off in text style transfer. The Average method (objective collapse) achieves high style accuracy but sacrifices content preservation. The Product method achieves a more balanced Pareto front. Source: Jafari et al. (EMNLP 2024 Findings).](Automatic Prompt Optimization/images/morl-style-content-tradeoff.png){#fig-morl-tradeoff}
+
+MORL-Prompt proposes three alternatives to simple averaging:
+
+1. **HVI reward**: Use the hypervolume indicator as the RL reward signal, directly optimizing for Pareto coverage.
+2. **Product of rewards**: $R_\text{prod} = \mathbb{E}\left[\prod_{i=1}^{m} r_i(y, x)\right]$. This is multiplicative, so any single reward near zero penalizes the product heavily, preventing collapse to a single dominant objective.
+3. **MGDA** (see @eq-mgda): Find the gradient direction that improves all objectives simultaneously.
+
+The product method proved most effective in practice: 34.58% content (vs. 19.56% for Average), 57.78% style (vs. 79.25%), and 36.04% product reward (vs. 30.91%). The trade-off is that each individual objective score is lower than the maximum achievable by single-objective optimization, but no objective is catastrophically sacrificed.
+
+::: {.exercise-mcq correct="B"}
+
+MORL-Prompt proposes using a product of rewards ($R_{\text{prod}} = \mathbb{E}[\,\prod_i r_i\,]$) instead of an average. Why does the product formulation prevent objective collapse more effectively than averaging?
+
+- The product assigns higher total reward to candidates that maximize any single objective, so all objectives get optimized
+- If any single objective reward approaches zero, it drags the entire product toward zero, creating a strong penalty for neglecting any objective
+- The product reward is always larger than the average reward, giving the optimizer a stronger gradient signal
+- The product is equivalent to geometric mean, which is known to be a better aggregation function than arithmetic mean for all optimization problems
+
+::: {.feedback-correct}
+Correct! The product $\prod_i r_i$ is multiplicative: if content preservation drops to 0.05 while style hits 0.95, the product is $0.05 \times 0.95 = 0.0475$, far worse than a balanced solution of $0.5 \times 0.5 = 0.25$. Averaging would give $(0.05 + 0.95)/2 = 0.5$ for the collapsed case vs. $(0.5 + 0.5)/2 = 0.5$ for the balanced case, making them indistinguishable. The product creates a steep penalty for neglecting any objective because the near-zero factor dominates the product. The optimizer is forced to maintain all objectives at reasonable levels.
+:::
+
+::: {.feedback-incorrect}
+The product does not reward single-objective maximization (A), is not always larger than the average (C), and is not universally better than the arithmetic mean for all problems (D). The key is the multiplicative structure: if any factor approaches zero, it pulls the entire product toward zero. This creates a strong gradient signal pointing *away* from objective collapse. Averaging cannot detect collapse because $(0 + 1)/2 = (0.5 + 0.5)/2 = 0.5$: a perfectly balanced solution scores the same as a completely collapsed one.
+:::
+
+:::
+
+::: {.callout-warning title="Common Misconception: Multi-objective prompt optimization always requires evolutionary algorithms"}
+ParetoPrompt uses RL. MORL-Prompt uses soft Q-learning. GEPA uses reflection-based mutation with Pareto selection. The key ingredient is *Pareto-aware selection* (choosing which candidates to keep based on dominance relationships), not the search algorithm itself. NSGA-II is the most common selection mechanism, but it can be combined with any candidate generation strategy.
+:::
+
+### MOPO: A Three-Layer Evolutionary Architecture
+
+MOPO ([Menchaca Resendiz & Klinger, COLING 2025](https://arxiv.org/abs/2412.12948)) introduced a structured architecture with three layers of prompts:
+
+- **Layer 1**: Task-specific prompts, the actual optimization target (e.g., "Write text expressing the emotion of joy")
+- **Layer 2**: Operator prompts that govern how Layer-1 prompts are crossovered ("Combine") and mutated ("Paraphrase"). These co-evolve with the task prompts.
+- **Layer 3**: Fixed meta-prompts that optimize Layer-2 operator prompts.
+
+Selection uses NSGA-II, preserving the top-$n$ prompts per objective plus the Pareto-optimal set. Genetic operations include paraphrasing at both sentence level (LLM-based) and word level (RoBERTa masked prediction for addition, removal, and replacement).
+
+![MOPO per-emotion optimization trajectories showing how multi-objective optimization improves across different emotion dimensions simultaneously. Source: Menchaca Resendiz & Klinger (COLING 2025).](Automatic Prompt Optimization/images/mopo-per-emotion.png){#fig-mopo-trajectories}
+
+MOPO achieved up to 34 percentage points improvement over seed prompts on GPT-3.5, with best prompts scoring .99 (ISEAR), .97 (TEC), and .96 (AT) across three emotion benchmarks. The critical finding: multi-objective optimization lost only 1--2 percentage points per objective compared to single-objective optimization of each metric independently. This near-free diversification is the promise of multi-objective prompt optimization: you can have accuracy *and* safety *and* conciseness, losing almost nothing on each compared to optimizing them separately.
+
+::: {.exercise-fillin}
+
+Complete the comparison between single-objective and multi-objective prompt optimization, based on MOPO's empirical finding:
+
+1. Single-objective optimization of each metric independently produces prompts that score highest on {A|A: their target metric, but poorly on all other metrics|B: all metrics simultaneously|C: their target metric, with moderate performance on other metrics}
+2. Multi-objective optimization (MOPO with NSGA-II) produces prompts that score {B|A: roughly 10-15 percentage points lower per objective than the single-objective optimum|B: only 1-2 percentage points lower per objective than the single-objective optimum|C: identically to the single-objective optimum on all metrics}
+3. This means multi-objective prompt optimization is {B|A: significantly worse than running separate optimizations|B: nearly free, giving balanced performance across all objectives with minimal per-objective sacrifice|C: only worthwhile when objectives are perfectly aligned}
+
+::: {.fillin-feedback}
+**Correct: A, B, B.** MOPO's central empirical result is that the per-objective cost of multi-objective optimization is remarkably small: only 1-2 percentage points per objective compared to optimizing each independently. Single-objective prompts excel at their target metric but typically fail on others (option A for item 1). The multi-objective prompts sacrifice almost nothing (option B for item 2), making multi-objective optimization essentially "free" diversification (option B for item 3). This result should change how practitioners approach prompt design: instead of optimizing one metric and hoping others are acceptable, include all objectives from the start.
+:::
+
+:::
+
+### ParetoPrompt: RL Without Scalarization
+
+ParetoPrompt ([Zhao et al., ICLR 2025](https://openreview.net/forum?id=HGCk5aaSvE)) tackled multi-objective prompt optimization from the RL side. Instead of scalarizing objectives into a single reward (which fails for non-convex Pareto fronts), ParetoPrompt uses dominance relationships directly as the training signal, applying DPO-style preference-based loss functions derived from pairwise dominance between prompts.
+
+The core insight is that specific objective *values* are often unreliable in text generation. Metrics like fluency can be measured multiple ways (perplexity, grammatical acceptability), and these measures have non-linear relationships to each other. Dominance *relationships*, by contrast, are robust. If prompt $z_w$ dominates prompt $z_l$ (at least as good on every objective, strictly better on at least one), then $z_w$ is unambiguously preferable regardless of how the objectives are scaled or transformed. ParetoPrompt builds on this insight with two loss components:
+
+1. **Dominance preference loss**: For dominated pairs ($z_w \succeq z_l$), a DPO or IPO loss increases the policy's probability of generating the dominating prompt and decreases it for the dominated one. The reward difference is $h(z_w, z_l; x) = \log \frac{\pi_\theta(z_w|x)}{\pi_\text{ref}(z_w|x)} - \log \frac{\pi_\theta(z_l|x)}{\pi_\text{ref}(z_l|x)}$, and the loss pushes this difference larger.
+
+2. **Non-dominated loss**: For mutually non-dominated pairs ($z_1 \sim z_2$, where neither dominates the other), a separate loss penalizes large reward differences: $l_\text{nd}(z_1, z_2; x) = \lambda \max(|h(z_1, z_2; x)| - \epsilon, 0)$. This encourages the policy to assign similar likelihoods to both prompts, promoting diversity across the Pareto front. Without this component, the algorithm generates clustered prompts. With it, prompts spread to cover the entire front.
+
+The training loop is straightforward: sample an input $x$, generate two prompts from the policy, evaluate their objectives, determine the dominance relationship, select the appropriate loss (dominance or non-dominated), and update via gradient descent. The policy model is a DistilGPT2 with a two-layer MLP adapter.
+
+On a three-objective text style transfer task (sentiment, content preservation, fluency), ParetoPrompt-IPO achieved a dominated hypervolume of 2406, compared to 1838 for InstOptima/NSGA-II, 1429 for HVI, and 572 for summation. It also achieved the lowest inverse generational distance (14.4 vs. 17.1 for InstOptima), meaning its generated prompts were closest to the true Pareto front.
+
+The robustness finding is equally important. On classification tasks with misaligned training and test metrics (training on perplexity but testing on grammatical acceptability), ParetoPrompt's hypervolume gap between the two settings was consistently small. Scalarization methods showed large drops because the non-linear relationship between perplexity and grammatical acceptability changes both absolute reward values and relative rankings among prompts. Dominance relationships, by contrast, are invariant under monotonic transformations of the objectives, so ParetoPrompt's performance is stable even when the specific metric changes between training and deployment.
+
+### GEPA: Per-Instance Pareto Selection
+
+GEPA ([Agrawal et al., ICLR 2026](https://arxiv.org/abs/2507.19457)) represents the current state of the art. It is primarily a single-metric optimizer but uses a novel Pareto-based candidate selection mechanism that deserves careful attention.
+
+GEPA's main loop (Algorithm 1) maintains a population of candidate systems $P$. At each iteration:
+
+1. **Select a candidate** from $P$ using Pareto-based selection (Algorithm 2)
+2. **Select a module** to optimize (round-robin across modules)
+3. **Gather feedback**: evaluate the selected candidate on a minibatch from $\mathcal{D}_\text{feedback}$, collecting scores, traces, and diagnostic information
+4. **Reflect and update**: an LLM reads the execution traces and feedback, then proposes an improved prompt for the selected module
+5. **If improved**: add the new candidate to $P$ and evaluate it on $\mathcal{D}_\text{pareto}$
+
+The Pareto-based candidate selection (Algorithm 2) is where the multi-objective machinery enters:
+
+1. For each validation instance $i$, find the best-scoring candidate(s): $P^*[i] = \{P[k] : S_{P[k]}[i] = s^*[i]\}$
+2. Collect all unique candidates that appear in any $P^*[i]$
+3. Remove dominated candidates (those strictly worse on all instances than another candidate)
+4. Compute frequency weights: $f[\Phi] = |\{i : \Phi \in \hat{P}^*[i]\}|$ (the number of instances for which $\Phi$ is the current best)
+5. Sample a candidate with probability proportional to $f[\Phi]$
+
+This is not multi-objective in the traditional sense (multiple competing metrics like accuracy vs. safety). Rather, it uses per-instance Pareto fronts: each validation instance is treated as a separate "objective," and candidates that are best on different instances are preserved. A candidate that excels at financial urgency tickets but fails on medical emergencies is not dominated by one that does the reverse, so both survive.
+
+The frequency-weighted sampling ensures that broadly effective candidates (those that are best on many instances) get more optimization budget, while specialists (best on only a few instances) are still retained and occasionally improved. Dominated candidates (strictly worse on all instances) are pruned.
+
+The results are striking:
+
+| Method | Qwen3-8B Aggregate | Improvement | Rollouts |
+|---|---|---|---|
+| Baseline | 45.23% | -- | -- |
+| GRPO | 48.91% | +3.68% | 24,000 |
+| MIPROv2 | 47.84% | +2.61% | -- |
+| TextGrad | -- | -- | -- |
+| **GEPA** | **54.85%** | **+9.62%** | **~3,936** |
+
+GEPA achieves roughly 2.5x the improvement of GRPO with 6x fewer rollouts. The Pareto-based selection is critical: ablating it and using greedy best-candidate selection (as in TextGrad) reduces the improvement from +12.44% to +6.05% on an expanded benchmark. The per-instance diversity preservation roughly *doubles* the optimization effectiveness.
+
+::: {.exercise-mcq correct="C"}
+
+GEPA's Pareto-based candidate selection treats each validation instance as a separate "objective." A candidate that excels at financial tickets but fails on medical emergencies is *not dominated* by one that does the reverse. What happens if you replace this Pareto selection with greedy best-candidate selection (always pick the candidate with the highest average score across all instances)?
+
+- Performance improves because the greedy selection creates stronger optimization pressure on the best candidate
+- Performance stays roughly the same because the average score is a good proxy for overall quality
+- Performance drops substantially because the greedy approach eliminates specialist candidates that excel on subpopulations, reducing the diversity needed to cover the full input distribution
+- Performance drops because greedy selection requires more evaluation budget per iteration
+
+::: {.feedback-correct}
+Correct! GEPA's ablation confirms this directly: replacing Pareto selection with greedy best-candidate selection (as in TextGrad) reduced the improvement from +12.44% to +6.05% on an expanded benchmark. The greedy approach selects a single "generalist" candidate for optimization, discarding specialists that handle specific input types well. The Pareto approach preserves both generalists and specialists, so the optimizer can improve a financial-ticket specialist without losing the medical-emergency specialist. This per-instance diversity roughly doubles optimization effectiveness.
+:::
+
+::: {.feedback-incorrect}
+GEPA's ablation study provides a direct answer: replacing Pareto selection with greedy best-candidate selection cuts the improvement roughly in half (from +12.44% to +6.05%). The greedy approach eliminates specialist candidates (those that are best on only a few instance types) in favor of the single highest-average-scoring candidate. This loses the diversity that allows the optimizer to improve different candidates for different parts of the input distribution. Pareto selection preserves candidates that are non-dominated (best on at least some instances), maintaining the population diversity needed for effective optimization.
+:::
+
+:::
+
+GEPA's `optimize_anything` API does support true multi-objective optimization via a `scores` field in the structured feedback from the feedback function $\mu_f$. In this mode, each evaluation returns a dictionary of metric scores, and the Pareto selection operates over these metrics rather than over instances. This enables the same algorithm to handle both single-metric diversity-preserving optimization and genuine multi-metric optimization.
+
+::: {.callout-note title="Think Hard: GEPA uses per-instance Pareto fronts, while MOPO uses per-objective Pareto fronts. When would each be more appropriate?"}
+Per-instance Pareto fronts (GEPA) are natural when you have a single metric but want diversity across the input distribution. Different prompts may excel at different types of inputs, and preserving this diversity avoids the failure mode where a single "best" prompt works well on average but catastrophically fails on a subpopulation. Per-objective Pareto fronts (MOPO, MORL-Prompt) are natural when you have genuinely competing metrics (accuracy vs. safety vs. cost). The choice depends on your problem structure. For our triage system: if you have one accuracy metric and want prompts that handle both financial and medical tickets, per-instance Pareto is appropriate. If you have separate accuracy, safety, and conciseness metrics that conflict, per-objective Pareto is the right tool.
+:::
+
+
+### Taxonomy and Comparison
+
+| Method | Paradigm | Objectives | Pareto Strategy | Application | Key Result |
+|---|---|---|---|---|---|
+| EMO-Prompts | Evolutionary (NSGA-II) | 2 (conflicting emotions) | Non-dominated sorting + crowding | Sentiment generation | HVI up to 0.45 |
+| MORL-Prompt | RL (soft Q-learning) | 2--3 (style/content/sentiment) | HVI reward or product | Style transfer, translation | Identifies objective collapse |
+| MOPO | Evolutionary (NSGA-II) | 2--3 (emotions) | Top-$n$ per objective + Pareto | Affective text generation | +34pp, 1--2pp trade-off |
+| ParetoPrompt | RL (DPO/IPO preference) | 2--4 | Dominance + non-dominated loss | Classification, style transfer | HV 2406 (3-obj), robust to metric mismatch |
+| SAMMO | Beam search | 2 (cost + accuracy) | Structure-aware mutations | RAG pipelines, compression | 40%+ compression savings; 26-133% RAG gains |
+| GEPA | Reflection + evolution | Per-instance (or multi-metric) | Frequency-weighted Pareto | General prompt/agent optimization | +9.6%, 6x fewer rollouts |
+
+The field has produced a clear conclusion: multi-objective prompt optimization is feasible and nearly free. MOPO's finding that you lose only 1--2 percentage points per objective compared to single-objective optimization should change how practitioners think about prompt design. Instead of optimizing accuracy and hoping safety and conciseness are acceptable, you should explicitly include all objectives from the start.
+

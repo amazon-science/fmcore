@@ -1,0 +1,187 @@
+## Agentic Products: From Research Abstractions to Products You Use Daily {#sec-agents-in-practice}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [Cameron Wolfe: AI Agents from First Principles](https://cameronrwolfe.substack.com/p/ai-agents) | Excellent pedagogical treatment of the LLM-to-agent spectrum; Level 0-3 framework |
+| 2 | [Anthropic: Claude Code documentation](https://docs.anthropic.com/en/docs/agents) | Agentic coding assistant with extended thinking, tool use, self-correction |
+| 3 | [OpenAI: Codex](https://openai.com/index/introducing-codex/) | Cloud-based async coding agent; parallel task execution |
+| 4 | [OpenAI: Operator / Computer-Using Agent](https://openai.com/index/introducing-operator/) | Browser-based computer-use agent for real-world tasks |
+| 5 | [Google: Gemini Deep Research](https://blog.google/products/gemini/google-gemini-deep-research/) | Multi-step research agent with planning and web search |
+| 6 | [Anthropic: Model Context Protocol (MCP)](https://modelcontextprotocol.io/) | Standardized protocol for LLM-tool integration |
+
+:::
+
+### Priya Already Uses Agents Every Day
+
+Here is a confession that might surprise you. If you have used Cursor, Claude Code, ChatGPT with browsing, or Google's Gemini with Deep Research in the past month, you have already been using agentic systems. Not the brittle research prototypes we have been discussing. These are polished, production-grade agents that hide their complexity behind a seamless interface.
+
+This timing is not a coincidence. The period from late 2024 to early 2026 saw a rapid transition from "agents as research papers" to "agents as products." The foundational abstractions from Sections 1–5 did not stay in academic papers. [ReAct]{style="color: #4F46E5;"} loops, [tool use]{style="color: #047857;"}, memory management, multi-agent orchestration, and [ACI]{style="color: #047857;"} design were composed, refined, and shipped to millions of users. Understanding how these products work, and what they still cannot do, bridges the gap between the research you have learned and the tools you use daily.
+
+### Mapping Products to Foundational Concepts
+
+The table below maps the major agent products to the foundational concepts from this chapter:
+
+| Product | ReAct Loop | Tool Use | Memory | Multi-Agent | ACI Design | Reflexion |
+|---|---|---|---|---|---|---|
+| **Claude Code** | Yes (extended thinking + actions) | Terminal, file editing, search, MCP | Conversation context + CLAUDE.md project memory | No (single agent) | Custom shell interface with confirmation prompts | Yes (self-correction on errors) |
+| **Cursor** | Yes (plan-then-execute) | File editing, terminal, LSP, web search | Tab context + codebase indexing | Yes (background agents for indexing, linting) | Specialized diff-based editor | Partial (lint-based self-correction) |
+| **OpenAI Codex** | Yes (async task execution) | Code sandbox, file I/O, package management | Task-scoped (isolated per task) | Yes (parallel task agents) | Cloud sandbox with git integration | Yes (test-driven self-correction) |
+| **OpenAI Operator** | Yes (observe-think-act on screenshots) | Browser actions (click, type, scroll) | Session-scoped | No (single agent) | OmniParser-style UI tokenization | Partial (retry on failure) |
+| **Google Deep Research** | Yes (plan → search → synthesize loop) | Google Search, web browsing | Research plan + accumulated findings | No (single agent, multi-step) | Structured research plan interface | Yes (evaluates sufficiency of evidence) |
+| **Anthropic Claude (with MCP)** | Yes | Any MCP-connected tool | Conversation context | No | Standardized tool schemas via MCP | Partial |
+
+::: {.exercise-mcq correct="C"}
+
+When Claude Code encounters a linter error after editing a file, it reads the error message, reasons about the cause, and generates a fix. Which foundational concept from this chapter does this behavior most directly instantiate?
+
+- ReAct, because the agent is alternating between thinking and acting in a loop.
+- Agent-Computer Interface (ACI) design, because the linter provides structured error feedback that the agent can parse.
+- Reflexion, because the agent observes a failure, generates a verbal critique, and uses that critique to improve its next attempt.
+- Tool use via MCP, because the linter is an external tool that the agent calls through a standardized protocol.
+
+::: {.feedback-correct}
+Correct. The section explicitly states: "When Claude Code edits a file and the linter reports errors, it reads the error messages, reasons about what went wrong, and generates a fix. This self-correction loop is a lightweight form of the Reflexion pattern." While the linter does provide feedback through the ACI (B), the *behavior* of observing failure, generating a critique, and improving is Reflexion. The ReAct loop (A) is the broader think-act-observe cycle; Reflexion is specifically about learning from failure.
+:::
+
+::: {.feedback-incorrect}
+The key behavior described is: observe failure → reason about what went wrong → generate a fix. This is the Reflexion pattern from @sec-reasoning-and-acting, not simply the ReAct loop (which is the broader think-act-observe cycle). The ACI (B) provides the *mechanism* for receiving error feedback, but the *behavioral pattern* of self-correction from failure is Reflexion. MCP (D) governs tool communication, not self-correction behavior. C is correct.
+:::
+
+:::
+
+### Case Study: Claude Code as a Composition of Foundational Concepts
+
+Claude Code is Anthropic's agentic coding assistant, and it is the clearest example of how the foundational concepts from this chapter compose into a production system. Let us take it apart.
+
+**The ReAct loop.** When you give Claude Code a task ("refactor this module to use dependency injection"), it does not generate the answer in a single pass. It enters a loop: it *thinks* about the task (using Anthropic's "extended thinking" capability, a long internal chain-of-thought), *acts* (reads files, runs searches, edits code), *observes* the result (checks for errors, reads the updated file), and *repeats*. This loop is the Thought-Action-Observation pattern from @sec-reasoning-and-acting, running in production.
+
+**Tool use via MCP.** Claude Code can read and write files, run terminal commands, search codebases, and interact with external services. Since late 2024, these integrations follow the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/), Anthropic's open standard for LLM-tool communication. MCP standardizes three things: (a) how tools describe their capabilities (via JSON schemas); (b) how the model calls them (structured function calls); and (c) how results are returned. This protocol-level standardization is the endpoint of the tool-use evolution we traced in @sec-tools-memory-grounding, from Toolformer's self-supervised learning, through prompted function calling, to a universal standard that any tool provider can implement.
+
+**Agent-Computer Interface design.** Claude Code does not interact with a raw terminal. It uses a specialized interface with confirmation prompts for destructive actions: the model must ask permission before running `rm`, writing to files outside the project, or executing network requests. It shows diffs rather than full file rewrites, and it validates edits before applying them. These guardrails are exactly the ACI design principles from SWE-agent (@sec-tools-memory-grounding): simple composable actions, immediate feedback, error prevention and recovery.
+
+**[Reflexion]{style="color: #4F46E5;"}-style self-correction.** When Claude Code edits a file and the linter reports errors, it reads the error messages, reasons about what went wrong, and generates a fix. This self-correction loop is a lightweight form of the Reflexion pattern from @sec-reasoning-and-acting: observe failure, generate a verbal critique, and use that critique to improve the next attempt. The difference from the research version is that Claude Code operates within a single session (working memory only), not across trials. It has no persistent episodic memory of past failures.
+
+**What it lacks.** Claude Code has three notable gaps. First, it operates as a single agent with no multi-agent orchestration. Second, it has limited long-term memory; beyond `CLAUDE.md` files, there is no persistent database of project-specific knowledge. Third, it does not plan beyond the current task, with no auto-curriculum or subgoal decomposition across sessions. These limitations map directly to the open challenges we identified in earlier sections.
+
+### Claude Code's Engineering Stack
+
+Beyond the foundational abstractions, Claude Code is a case study in the engineering patterns from @sec-engineering-stack. Understanding these patterns reveals how much of the product's power comes from infrastructure, not model capability.
+
+**CLAUDE.md as procedural memory.** Claude Code implements a 5-level configuration hierarchy that acts as persistent procedural memory across sessions. At the broadest level, managed policies set organization-wide instructions. At the project level, a `CLAUDE.md` file in the repository root provides team-shared conventions ("always run tests before committing," "use TypeScript strict mode"). Modular rules in `.claude/rules/*.md` files use YAML frontmatter with glob patterns to apply only to matching files; a rule about Python docstrings, for example, only activates when the agent is editing `.py` files. Personal instructions in `~/.claude/CLAUDE.md` provide individual preferences. Finally, a gitignored `CLAUDE.local.md` handles project-specific personal overrides.
+
+When Claude Code starts a session, it loads `CLAUDE.md` from the current directory and walks parent directories recursively, discovering and loading nested configuration files as it accesses new directories. This hierarchical discovery is a form of "just-in-time" context engineering: rather than loading all possible instructions upfront, the agent discovers relevant instructions as it moves through the project.
+
+Claude Code also reads `AGENTS.md` files (the vendor-neutral standard from @sec-engineering-stack). Teams can therefore maintain a single configuration file that works across Claude Code, Cursor, Codex, and Copilot. The recommended practice is to use `AGENTS.md` for cross-tool conventions and `CLAUDE.md` for Claude-specific features.
+
+**Skills as reusable capabilities.** Claude Code supports the [Agent Skills](https://agentskills.io/) standard: self-contained folders with a `SKILL.md` file containing structured instructions for complex workflows. A "create a database migration" skill, for example, might contain step-by-step instructions, validation criteria, and references to project-specific conventions. Skills differ from rules in a fundamental way. Rules are passive constraints that apply universally ("never use `var` in TypeScript"). Skills are active capabilities that the agent invokes when a task matches ("here is how to perform a database migration in this project"). The three-phase loading process (discover all available skills, determine which are relevant to the current task, load only those into context) keeps the context window lean.
+
+**MCP in practice.** When you configure MCP servers in Claude Code (for example, a Postgres server, a Jira server, and a web search server), Claude Code acts as the MCP host. It spawns each local server as a subprocess via stdio transport, or connects to remote servers via Streamable HTTP. For each server, it creates an MCP client that calls `tools/list` to discover available tools. Those tool definitions are gathered, converted into Claude's native tool-use format, and injected into the model's context alongside the conversation. When the model generates a tool call, Claude Code routes the call to the correct MCP server via `tools/call` and feeds the result back. The model never knows whether a tool came from a built-in capability or an MCP server; the experience is seamless.
+
+**Long-running session management.** For tasks that span multiple context windows, Claude Code implements the Anthropic harness pattern: an initializer sets up structured artifacts (progress files, git commits, feature lists), and subsequent sessions begin by reading these artifacts to reconstruct context. The Claude Agent SDK supports `resume`, `continue`, and `fork` operations to persist conversation history across process restarts. This session management is the practical implementation of the long-horizon agent challenges discussed in @sec-real-world-agents.
+
+::: {.exercise-mcq correct="D"}
+
+Claude Code implements a 5-level configuration hierarchy (managed policy, project CLAUDE.md, project rules, user instructions, local instructions). A project's `CLAUDE.md` says "use 2-space indentation." A file-scoped rule in `.claude/rules/python.md` (with glob `*.py`) says "use 4-space indentation for Python." When the agent edits a Python file, which indentation does it use?
+
+- 2-space indentation, because CLAUDE.md at the project root is the highest-priority project-level configuration.
+- The agent asks the user to resolve the conflict, because two project-level files disagree.
+- 2-space indentation, because general project instructions override file-specific rules.
+- 4-space indentation, because the glob-scoped rule in `.claude/rules/` is more specific and overrides the general project instruction.
+
+::: {.feedback-correct}
+Correct. The configuration hierarchy follows a specificity principle: more specific rules override more general ones. A glob-scoped rule that matches only `*.py` files is more specific than a general `CLAUDE.md` instruction that applies to all files. This is analogous to CSS specificity or Python's Method Resolution Order: the most specific applicable rule wins. The 5-level hierarchy (managed policy > project CLAUDE.md > project rules > user > local) establishes broad precedence, but within the project level, file-scoped rules in `.claude/rules/` override general `CLAUDE.md` instructions for matching files.
+:::
+
+::: {.feedback-incorrect}
+The key principle is specificity: more specific rules override more general ones. A glob-scoped rule in `.claude/rules/python.md` that matches only `*.py` files is more specific than a blanket instruction in `CLAUDE.md`. D is correct. The agent does not ask users to resolve conflicts (B); it applies the most specific matching rule. General instructions (A, C) are overridden by file-specific rules when both apply to the same file.
+:::
+
+:::
+
+::: {.callout-warning title="Common Misconception: Production agents are fundamentally different from research agents"}
+
+They are not. Claude Code, Cursor, and Codex are compositions of the same foundational abstractions described in this chapter: ReAct loops, tool use, ACI design, and Reflexion-style self-correction. The difference is engineering quality, not conceptual novelty.
+
+What production systems add is *guardrails*: confirmation prompts before destructive actions, rate limiting on API calls, sandboxed execution environments, human-in-the-loop checkpoints. These guardrails are absent from the research papers because they are engineering concerns, not research contributions. But guardrails are what separate a system that works in a demo from a system that works in production.
+
+The implication for researchers: if you understand the foundational concepts in this chapter, you understand how these products work. The remaining gap is systems engineering, not conceptual understanding.
+:::
+
+::: {.exercise-order correct="D,B,A,E,C"}
+
+When Claude Code receives the instruction "refactor this module to use dependency injection," it executes a multi-step process. Put the following steps in the order Claude Code performs them:
+
+- Observe the result: check for linter errors and verify the edited file is correct.
+- Act: read the relevant files, run codebase searches, and edit the code.
+- If errors were found in step A, reason about what went wrong and generate a fix (Reflexion-style self-correction), then return to step A.
+- Think: use extended thinking (internal chain-of-thought) to plan the refactoring approach.
+- If no errors, present the completed changes and ask for confirmation before proceeding to the next edit.
+
+::: {.order-feedback}
+The correct order is **D, B, A, E, C**. Claude Code's loop is: (D) Think using extended thinking to plan, (B) Act by reading/searching/editing, (A) Observe the result (check for errors), (E) present changes if clean, or (C) self-correct via Reflexion if errors are found and loop back. This is the Thought-Action-Observation pattern from ReAct, with Reflexion-style self-correction on failure and ACI-style confirmation prompts before destructive actions.
+:::
+
+:::
+
+### The Agentic Spectrum in 2026: Wolfe's Level 0-3
+
+Cameron Wolfe's "AI Agents from First Principles" ([Wolfe, 2025](https://cameronrwolfe.substack.com/p/ai-agents)) offers a clean framework for understanding where each product sits on the agentic spectrum:
+
+**Level 0: Standard LLM.** Text in, text out. No tools, no environment interaction. This level is base ChatGPT or Claude without any features enabled. The model relies entirely on its parametric knowledge.
+
+**Level 1: Tool-augmented LLM.** The model can call external APIs (search, calculator, code interpreter) but follows a simple request-response pattern. ChatGPT with browsing enabled, or Claude with a single MCP tool, operates at this level. The model decides *which* tool to call but does not maintain a multi-step plan.
+
+**Level 2: Problem decomposition.** The model decomposes complex tasks into subtasks and executes them sequentially or in parallel. This level is where ReAct lives: the model plans, acts, observes, and adjusts. Google's Deep Research operates here. It creates a research plan, executes each search step, evaluates whether it has enough evidence, and synthesizes a report. Cursor's agentic mode also operates at this level when it reads multiple files, plans edits, and executes them in sequence.
+
+**Level 3: Autonomous operation.** The model operates with minimal human oversight, taking concrete actions (creating files, submitting PRs, browsing the web) on behalf of the user. OpenAI's Codex operates here: it receives a GitHub issue, works independently in a cloud sandbox (often for minutes), and produces a pull request. Operator sits at this level too, booking flights or filling out forms on the user's behalf.
+
+Most "agentic" products in early 2026 operate at Level 2, with occasional forays into Level 3 for well-defined tasks. True Level 3 autonomy across open-ended tasks (Priya's dream of a fully autonomous research assistant) remains out of reach, for the reliability reasons we explored in @sec-real-world-agents.
+
+::: {.exercise-mcq correct="B"}
+
+Google's Gemini Deep Research creates a research plan, executes web searches for each topic, evaluates whether it has gathered enough evidence, revises its plan if needed, and produces a synthesis. According to Wolfe's Level 0-3 framework, which level does this product primarily operate at?
+
+- Level 1 (Tool-augmented LLM), because Deep Research's core capability is calling Google Search as an external tool.
+- Level 2 (Problem decomposition), because it decomposes the research task into subtasks and executes them with plan-observe-adjust cycles.
+- Level 3 (Autonomous operation), because it operates with minimal human oversight and takes concrete actions on behalf of the user.
+- Between Level 2 and Level 3, because it plans autonomously but operates in read-only mode without taking real-world actions.
+
+::: {.feedback-correct}
+Correct. The section places Deep Research at Level 2: "Google's Deep Research operates here: it creates a research plan, executes each search step, evaluates whether it has enough evidence, and synthesizes." Level 2 is defined by problem decomposition and sequential/parallel execution with plan-observe-adjust. While Deep Research has some Level 3 characteristics (operating without step-by-step human approval), its read-only nature (search and synthesis, no execution) and the explicit research plan interface keep it at Level 2.
+:::
+
+::: {.feedback-incorrect}
+The defining characteristic of Level 2 is *problem decomposition*: the model decomposes complex tasks into subtasks and executes them with planning and adjustment. Deep Research does exactly this by creating a research plan, executing searches, evaluating evidence sufficiency, and synthesizing. Level 1 (A) is simpler: single tool calls without multi-step planning. Level 3 (C) involves taking concrete real-world actions (creating files, submitting PRs, browsing and acting). Deep Research operates in read-only mode, so it is not Level 3. B is correct.
+:::
+
+:::
+
+### Claude Code vs. Codex vs. Cursor: Different Architectural Choices
+
+These three coding agents make instructively different architectural choices that map to the trade-offs we have discussed:
+
+**Claude Code** is a single-agent system with a rich tool set and strong ACI design. It operates in your local terminal, has access to your full file system, and maintains context across a long conversation. Its strength is deep, contextual reasoning within a single session. Its weakness is that it is synchronous: you wait while it works.
+
+**OpenAI Codex** is an asynchronous multi-agent system. Each task runs in an isolated cloud sandbox with its own agent instance. Multiple tasks run in parallel. Its strength is throughput: you can submit 10 issues and get 10 PRs back. Its weakness is isolation: each task agent has no knowledge of the others, and no access to your local environment.
+
+**Cursor** is a hybrid: a primary agent (the chat/composer) with background agents (indexing, linting, autocomplete) that provide supporting intelligence. It integrates tightly with the IDE through the Language Server Protocol, syntax highlighting, and diff views, giving it the strongest ACI of the three. Its weakness is context management: the agent must work within the IDE's context window and cannot easily reason across an entire large codebase.
+
+These trade-offs are not arbitrary. They reflect a fundamental tension between *depth* (how deeply the agent can reason about one task) and *breadth* (how many tasks it can handle simultaneously). The trade-offs also reflect the tension between *integration* (how tightly the agent connects to your workflow) and *isolation* (how safely it can operate without breaking things). There is no single right answer; the best choice depends on task structure, exactly as the Google scaling paper predicts.
+
+::: {.exercise-predict correct="A"}
+
+A team needs to fix 15 independent bugs across a large codebase, each requiring 5-10 minutes of agent work. Before reading on, predict: which of the three coding agent architectures (Claude Code, OpenAI Codex, Cursor) would complete this workload fastest?
+
+- OpenAI Codex, because it runs tasks in parallel with isolated sandbox agents, so all 15 bugs can be worked on simultaneously.
+- Claude Code, because its deep contextual reasoning within a single session allows it to fix bugs faster per-bug than parallelized approaches.
+- Cursor, because its tight IDE integration gives it the strongest ACI, reducing per-step error rates and thus overall time.
+
+::: {.predict-reveal}
+**The answer is A.** The section describes OpenAI Codex's key strength as throughput: "you can submit 10 issues and get 10 PRs back." Each task runs in an isolated cloud sandbox with its own agent instance. For 15 *independent* bugs (no dependencies between them), Codex's parallelism is ideal. Claude Code would process them sequentially (it is synchronous: "you wait while it works"), and Cursor operates within a single IDE session. The trade-off is that Codex's isolation means no cross-task context sharing, which would matter if the bugs were related, but the independence condition makes this irrelevant here.
+:::
+
+:::
+
+The products we use daily are existence proofs that the foundational abstractions work. These products also reveal, through their limitations, where the field still needs breakthroughs. The next section explores those frontiers: training agents with RL, automating agent design, and the safety challenges that grow more urgent as agents grow more capable.

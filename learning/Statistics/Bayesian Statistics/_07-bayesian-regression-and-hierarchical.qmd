@@ -1,0 +1,491 @@
+## Bayesian Linear Regression and Hierarchical Models {#sec-bayesian-regression-hierarchical}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [PyMC: GLM Linear Regression](https://www.pymc.io/projects/docs/en/v5.7.0/learn/core_notebooks/GLM_linear.html) | Bayesian linear regression with NUTS sampling |
+| 2 | [PyMC: Hierarchical Partial Pooling](https://www.pymc.io/projects/examples/en/latest/case_studies/hierarchical_partial_pooling.html) | Partial pooling concept with baseball batting averages |
+| 3 | [Gelman et al., *Bayesian Data Analysis* 3e, Ch5 (2013)](https://sites.stat.columbia.edu/gelman/book/) | Hierarchical models and group-level inference |
+
+:::
+
+Everything you have seen so far in this chapter applies to a single product's parameters: one return rate, one star rating distribution, one question rate, one battery life mean. But the original headphones question has a natural extension: what if you are not just evaluating one product, but choosing among several products on Amazon? Some have hundreds of ratings, others have just a handful.
+
+Bayesian linear regression and hierarchical models give you the tools to handle both situations. Regression lets you model how a product's return rate depends on covariates (like brand or price tier). Hierarchical models let data from products with many ratings improve your estimate for products with few ratings. Both ideas follow directly from the Bayesian machinery you already know. The only new ingredient is structure: telling the model which parameters are related, and how.
+
+### From OLS to Bayesian Regression
+
+You already know the standard linear regression setup. The outcome $y$ is modeled as a linear function of predictors $\mathbf{X}$ plus noise:
+
+$$
+y = \mathbf{X} \boldsymbol{\beta} + \boldsymbol{\varepsilon}, \qquad \boldsymbol{\varepsilon} \sim \text{Normal}(0, \sigma^2 \mathbf{I}).
+$$
+
+The frequentist approach (ordinary least squares) finds the $\boldsymbol{\beta}$ that minimizes the sum of squared residuals. The result is a single vector of coefficient estimates, $\hat{\boldsymbol{\beta}}_{\text{OLS}}$, plus standard errors derived from the residual variance.
+
+The Bayesian version changes one thing: instead of treating $\boldsymbol{\beta}$ and $\sigma$ as fixed unknowns to be estimated, you treat them as random variables with prior distributions. The full model is:
+
+$$
+p(\boldsymbol{\beta}) = \text{Normal}(\mathbf{0}, \sigma_\beta^2 \mathbf{I}), \qquad p(\sigma) = \text{Half-Cauchy}(0, s),
+$$
+
+The Half-Cauchy is a heavy-tailed distribution restricted to positive values. Bayesians commonly use it as a weakly informative prior for scale parameters like $\sigma$: the distribution allows large values if the data demand them, while gently concentrating probability near zero. The full model is completed by the likelihood:
+
+$$
+p(y \mid \mathbf{X}, \boldsymbol{\beta}, \sigma) = \text{Normal}(\mathbf{X}\boldsymbol{\beta}, \, \sigma^2 \mathbf{I}).
+$$
+
+The posterior is the joint distribution over all unknowns given the data:
+
+$$
+p(\boldsymbol{\beta}, \sigma \mid y, \mathbf{X}) \;\propto\; p(y \mid \mathbf{X}, \boldsymbol{\beta}, \sigma) \cdot p(\boldsymbol{\beta}) \cdot p(\sigma).
+$$ {#eq-bayesian-regression-posterior}
+
+The posterior is no longer a single point. The posterior is a distribution over the *entire space* of possible $(\boldsymbol{\beta}, \sigma)$ combinations. Every draw from the posterior gives you a different regression line, and the cloud of all those lines tells you exactly where the data constrains the fit tightly and where substantial uncertainty remains.
+
+For the headphones example, imagine predicting a product's return rate from its price and number of listed features. Instead of a single best-fit line, the Bayesian approach gives you a distribution over regression lines, each with its own slope and intercept.
+
+The prior on $\boldsymbol{\beta}$ is doing real work. A Normal$(0, \sigma_\beta^2)$ prior on each coefficient expresses the belief that coefficients are probably not enormous. Large values of $\sigma_\beta^2$ make the prior wide and uninformative (the data dominates). Small values pull coefficients toward zero (the prior dominates). The connection between Bayesian priors and frequentist regularization is not a loose analogy; **it is an exact mathematical equivalence**.
+
+### The Regularization-Prior Correspondence
+
+The choice of prior on $\boldsymbol{\beta}$ directly corresponds to a regularization penalty in frequentist regression. The following table makes the mapping explicit:
+
+| Frequentist Method | Prior on $\beta_j$ | Effect on Coefficients |
+|---|---|---|
+| OLS (no regularization) | Flat / improper prior | No shrinkage; coefficients fit data freely |
+| Ridge regression ($L_2$ penalty) | $\text{Normal}(0, 1/\lambda)$ | Shrinks all coefficients toward zero; none set exactly to zero |
+| Lasso ($L_1$ penalty) | $\text{Laplace}(0, 1/\lambda)$ | Shrinks coefficients toward zero; some set exactly to zero (sparsity) |
+
+The Laplace distribution (also called the double-exponential) places a sharp peak at zero. This sharp peak is what produces exact zeros in coefficients: most of the prior mass is concentrated at or near zero, creating a strong pull that forces small coefficients all the way to zero rather than merely shrinking them.
+
+Returning to our headphones-price regression, a Normal prior on the coefficients gives you the Bayesian equivalent of Ridge regression (all coefficients shrink but none vanish). A Laplace prior gives you Lasso (irrelevant predictors like package weight get zeroed out entirely).
+
+The regularization strength $\lambda$ controls the prior's precision. Larger $\lambda$ means a tighter prior (more shrinkage); smaller $\lambda$ means a wider prior (less shrinkage). If you have ever used ridge regression to stabilize a model with correlated predictors, you were implicitly performing Bayesian inference with a Gaussian prior on the coefficients. The Bayesian framing makes this assumption visible and tunable. Instead of picking $\lambda$ by cross-validation, you can place a hyperprior on $\lambda$ and let the data determine how much regularization is appropriate.
+
+::: {.exercise-mcq correct="C"}
+
+A frequentist uses Ridge regression (L2 penalty) to stabilize a model with correlated predictors. A Bayesian places a Normal prior centered at zero on each coefficient. How do these two approaches relate?
+
+- They are philosophically similar but mathematically unrelated; the optimization objectives differ
+- Ridge regression is a special case of the Bayesian approach that only works when the likelihood is Gaussian
+- They are mathematically equivalent: the Ridge penalty term corresponds exactly to the log of the Normal prior, producing the same coefficient estimates (at the posterior mode)
+- The Bayesian approach always produces larger coefficients because the prior adds probability mass away from zero
+
+::: {.feedback-correct}
+Correct. The L2 penalty in the Ridge objective function is proportional to the negative log of a Gaussian prior on the coefficients. Minimizing the penalized least-squares loss is the same as finding the mode (MAP estimate) of the Bayesian posterior with Normal priors. The regularization strength maps directly to the prior's precision. This equivalence holds for any likelihood, not just Gaussian; it is a property of how the penalty and the log-prior relate, not of the data distribution.
+:::
+
+::: {.feedback-incorrect}
+Review the regularization-prior correspondence table. The Ridge penalty adds a term proportional to the sum of squared coefficients to the loss function. Taking the logarithm of a Gaussian prior centered at zero produces a term proportional to the negative sum of squared coefficients. These two terms are the same up to a constant. Minimizing the penalized loss is therefore identical to finding the posterior mode under Normal priors. The equivalence is exact, not approximate, and it holds regardless of the likelihood's form.
+:::
+
+:::
+
+### Posterior Predictive Intervals
+
+One of the most practical outputs of Bayesian regression is the *posterior predictive distribution*. Given a new input $\tilde{x}$, the predicted outcome is:
+
+$$
+p(\tilde{y} \mid \tilde{x}, \text{data}) = \int p(\tilde{y} \mid \tilde{x}, \boldsymbol{\beta}, \sigma) \; p(\boldsymbol{\beta}, \sigma \mid \text{data}) \; d\boldsymbol{\beta} \; d\sigma.
+$$ {#eq-posterior-predictive}
+
+The integral marginalizes over all plausible parameter values. The result is a full predictive distribution for $\tilde{y}$, not just a point prediction. You can read off a 95% prediction interval directly from this distribution.
+
+Why does this distinction matter? In frequentist regression, prediction intervals typically use plug-in estimates: you substitute $\hat{\boldsymbol{\beta}}_{\text{OLS}}$ and $\hat{\sigma}$ into the formula, then account for estimation uncertainty via a $t$-distribution correction. This plug-in approach underestimates uncertainty when the sample size is small or the model is complex, because it treats $\hat{\boldsymbol{\beta}}_{\text{OLS}}$ as if it were the true $\boldsymbol{\beta}$. The Bayesian posterior predictive interval avoids this problem by construction: it integrates over all $\boldsymbol{\beta}$ values that are plausible given the data, weighted by how plausible each value is.
+
+The practical result is wider, more honest uncertainty bands. Where data is dense, the posterior predictive interval is narrow (many parameter values agree). Where data is sparse, the interval fans out, honestly reflecting the model's ignorance.
+
+These prediction intervals are exactly the kind of uncertainty quantification that decision-makers need. If Amazon is predicting a product's return rate for a new price tier, the posterior predictive interval tells the product team: "our best guess is 12%, but plausible values range from 5% to 22%."
+
+### Why Hierarchical Models? The Multi-Product Problem
+
+Now suppose Amazon lists 8 wireless headphones in the $50-$100 range, each from a different brand. Product A (Sony) has 500 buyers and a 10% return rate. Product B (a new brand) has only 8 buyers and saw 3 returns out of 8 (37.5% return rate). Product C has 200 buyers with a 14% return rate, and so on. You need to estimate each product's true return rate. How should you combine the data across products? Three strategies present themselves, ranging from no sharing to complete sharing.
+
+**No pooling.** Estimate each product's return rate independently. Product A gets $\hat{\theta}_A = 0.10$ from its 500 buyers. Product B gets $\hat{\theta}_B = 0.375$ from its 8 buyers. The problem is variance: Product B's estimate rests on so little data that it could easily be 20 percentage points off.
+
+**Complete pooling.** Ignore product identity entirely. Pool all return data together and compute one overall return rate. The pooled estimate throws away real differences between products. If Product A is a well-known Sony model and Product C is a budget brand, their true return rates probably differ. Complete pooling forces a single number on all products (high bias, low variance).
+
+**Partial pooling (hierarchical).** Partial pooling is the Bayesian solution. Each product gets its own return rate parameter $\theta_j$, but the parameters are not independent. They are drawn from a shared population distribution whose mean and spread are themselves unknown. Data-rich products' estimates stay close to their raw rates, because the data is informative enough to speak for itself. Data-poor products' estimates get pulled toward the group average, borrowing strength from the other products. The degree of pulling is determined automatically by the data.
+
+This borrowing of strength across groups is the fundamental insight of hierarchical modeling. You are not ignoring differences between products, and you are not treating them as completely unrelated. Instead, you are modeling the products as a *population*, where each product is a draw from a common distribution. The entire population's data informs every individual estimate.
+
+### The Hierarchical Model Structure
+
+The mathematical structure has three levels: data at the bottom, product-level parameters in the middle, and population-level hyperparameters at the top.
+
+**Level 1 (Data).** Each buyer outcome $y_{ij}$ (returned or not returned, for buyer $i$ of product $j$) follows a Bernoulli distribution:
+
+$$
+y_{ij} \sim \text{Bernoulli}(\theta_j).
+$$
+
+**Level 2 (Products).** Each product's return rate $\theta_j$ is drawn from a shared population distribution. Working on the logit scale (so $\theta_j$ is unconstrained):
+
+$$
+\text{logit}(\theta_j) \sim \text{Normal}(\mu, \tau^2).
+$$
+
+The population mean $\mu$ represents the "typical" product return rate (on the log-odds scale), and $\tau$ controls how much products vary from one another. A large $\tau$ means products are very different; a small $\tau$ means they are all similar.
+
+**Level 3 (Hyperpriors).** The population-level parameters $\mu$ and $\tau$ are unknown and receive their own priors:
+
+$$
+\mu \sim \text{Normal}(0, 5), \qquad \tau \sim \text{Half-Cauchy}(0, 2).
+$$
+
+The prior on $\mu$ is deliberately wide (a standard deviation of 5 on the logit scale covers return rates from near 0% to near 100%). The Half-Cauchy prior on $\tau$ is a common recommendation from [Gelman et al., *BDA3* (2013)](https://sites.stat.columbia.edu/gelman/book/): it allows $\tau$ to be large if the data demands it but gently favors smaller values. The prior provides regularization without being overly restrictive.
+
+The following diagram shows how these three levels connect.
+
+```{.d2}
+# =========================================================================
+# 1. LAYOUT CONFIGURATION
+# =========================================================================
+direction: down
+vars: {
+  d2-config: {
+    layout-engine: elk
+  }
+}
+
+# =========================================================================
+# 2. DESIGN SYSTEM (6 Semantic Classes)
+# =========================================================================
+classes: {
+  base: {
+    style: {
+      fill: "white"
+      stroke: "#E5E7EB"
+      stroke-width: 2
+      shadow: true
+      border-radius: 8
+      font-size: 14
+    }
+  }
+  input: {
+    style: {
+      stroke: "#6366F1"
+      fill: "#EEF2FF"
+      font-color: "#3730A3"
+    }
+  }
+  process: {
+    style: {
+      stroke: "#10B981"
+      fill: "#ECFDF5"
+      font-color: "#065F46"
+    }
+  }
+  output: {
+    style: {
+      fill: "#3B82F6"
+      stroke: "#1D4ED8"
+      font-color: "white"
+    }
+  }
+  highlight: {
+    style: {
+      stroke: "#F43F5E"
+      fill: "#FFF1F2"
+      font-color: "#BE123C"
+      stroke-width: 3
+    }
+  }
+  container: {
+    style: {
+      fill: "#F9FAFB"
+      stroke: "#D1D5DB"
+      font-color: "#1F2937"
+      font-size: 16
+      bold: true
+    }
+  }
+}
+
+# =========================================================================
+# 3. CONTENT
+# =========================================================================
+population: "Population Level (Hyperpriors)" {
+  class: [base; container]
+  label.near: top-left
+
+  mu: {
+    class: [base; highlight]
+    label: |latex
+      \\mu \\sim \\text{Normal}(0, 5)
+    |
+  }
+
+  tau: {
+    class: [base; highlight]
+    label: |latex
+      \\tau \\sim \\text{Half-Cauchy}(0, 2)
+    |
+  }
+}
+
+hospitals: "Product Level (Parameters)" {
+  class: [base; container]
+  label.near: top-left
+
+  theta1: {
+    class: [base; process]
+    label: |latex
+      \\theta_1
+    |
+  }
+  theta2: {
+    class: [base; process]
+    label: |latex
+      \\theta_2
+    |
+  }
+  dots: {
+    class: [base; process]
+    label: " ··· "
+  }
+  theta8: {
+    class: [base; process]
+    label: |latex
+      \\theta_8
+    |
+  }
+}
+
+data: "Data Level (Observations)" {
+  class: [base; container]
+  label.near: top-left
+
+  y1: {
+    class: [base; input]
+    label: |latex
+      y_{i1} \\sim \\text{Bern}(\\theta_1)
+    |
+  }
+  y2: {
+    class: [base; input]
+    label: |latex
+      y_{i2} \\sim \\text{Bern}(\\theta_2)
+    |
+  }
+  ydots: {
+    class: [base; input]
+    label: " ··· "
+  }
+  y8: {
+    class: [base; input]
+    label: |latex
+      y_{i8} \\sim \\text{Bern}(\\theta_8)
+    |
+  }
+}
+
+shared: {
+  class: [base; output]
+  label: ||latex
+    \\text{logit}(\\theta_j) \\sim \\text{Normal}(\\mu, \\tau^2)
+  ||
+}
+
+population.mu -> shared: " "
+population.tau -> shared: " "
+shared -> hospitals.theta1: " "
+shared -> hospitals.theta2: " "
+shared -> hospitals.dots: " "
+shared -> hospitals.theta8: " "
+hospitals.theta1 -> data.y1: " "
+hospitals.theta2 -> data.y2: " "
+hospitals.dots -> data.ydots: " "
+hospitals.theta8 -> data.y8: " "
+```
+
+The arrows encode dependency: return outcomes depend on product-specific return rates, which depend on the population distribution, which in turn depends on the hyperpriors. Inference flows in the reverse direction. Observed data at the bottom updates product-level estimates. Those updated estimates then update the population-level hyperparameters, which feed back into every product's estimate. This bidirectional flow of information is what makes partial pooling work.
+
+### Shrinkage: The Mechanics of Borrowing Strength
+
+The key quantitative feature of hierarchical models is *shrinkage*: each group's estimate is pulled from its raw sample rate toward the overall group mean. The degree of shrinkage depends on two things: how much data the group has, and how variable the groups are.
+
+An approximate shrinkage formula makes the mechanics concrete. How much pooling occurs depends on a shrinkage factor $\kappa$ that captures the ratio of within-group variability to between-group variability. When products differ greatly from each other ($\kappa$ is small), the model trusts each product's own data. When products are similar ($\kappa$ is large), the model pulls every estimate toward the grand mean. For product $j$ with $n_j$ ratings and sample mean $\bar{x}_j$, the hierarchical Bayes estimate is approximately
+
+$$
+\hat{\theta}_j^{\,\text{Bayes}} \;\approx\; \frac{n_j}{n_j + \kappa} \cdot \bar{x}_j \;+\; \frac{\kappa}{n_j + \kappa} \cdot \hat{\mu},
+$$ {#eq-shrinkage}
+
+where $\hat{\mu}$ is the estimated population mean. The estimate is a weighted average of the product's own data and the population mean. When $n_j$ is large relative to $\kappa$, the weight falls mostly on $\bar{x}_j$: the product's data speaks for itself. When $n_j$ is small, the weight shifts toward $\hat{\mu}$: the population average fills in for the lack of data.
+
+For our products: Product A with 500 buyers and a 10% return rate barely moves from its raw rate. Product B with 8 buyers and a 37.5% return rate gets pulled substantially toward the group mean, perhaps landing around 18%. The model is saying: "Product B's 8 buyers are not enough evidence to be confident in a 37.5% rate. Given what we know about the other 7 products, a rate closer to the group average is more plausible."
+
+::: {.exercise-fillin}
+
+Consider the shrinkage formula for a hierarchical model. The shrinkage factor kappa = 20 and the estimated grand mean is 14%. Two products have the same raw return rate of 20%, but different sample sizes:
+
+1. Product D has 45 ratings. Its weight on its own data is 45 / (45 + 20) = 45/65, roughly 0.69
+2. Product H has 30 ratings. Its weight on its own data is 30 / (30 + 20) = 30/50, which is 0.60
+3. Product D's hierarchical estimate is roughly 0.69 times 20% plus 0.31 times 14% = 18.1%
+4. Product H's hierarchical estimate is roughly 0.60 times 20% plus 0.40 times 14% = 17.6%
+5. Even though both products have the same raw return rate, {B|A: they receive the same hierarchical estimate because only the raw rate matters|B: Product H gets shrunk more toward the grand mean because it has fewer ratings|C: Product D gets shrunk more because 45 is closer to kappa than 30 is}
+
+::: {.fillin-feedback}
+**Correct: B.** Product H has fewer ratings (30 vs 45), so its weight on its own data is lower (0.60 vs 0.69). With more weight going to the grand mean of 14%, Product H's estimate (17.6%) is pulled further from the shared raw rate of 20% than Product D's estimate (18.1%). The shrinkage formula depends on sample size relative to kappa, not on the raw rate itself.
+:::
+
+:::
+
+::: {.callout-note title="Think Hard: Should equal raw rates get equal estimates?"}
+
+A product with 5 buyers (3 returned) and a product with 500 buyers (300 returned) both have a 60% raw return rate. Should they receive the same estimate?
+
+No. The hierarchical model gives them different estimates. The product with 500 ratings has a posterior concentrated tightly around 60%, because 500 observations provide strong evidence. The product with 5 ratings has a posterior pulled substantially toward the grand mean, perhaps landing at 65% or 68% depending on the other products' rates. The model "trusts" data-rich products more and fills in for data-poor products with group-level information. The same raw rate can map to very different hierarchical estimates, and that difference is entirely determined by sample size.
+
+:::
+
+### Visualizing Shrinkage Across Products
+
+The following plot shows all 8 wireless headphones in the $50-$100 range. The x-axis shows each product's raw (no-pooling) return rate, and the y-axis shows the hierarchical Bayes estimate after partial pooling. The diagonal line marks where the two would be equal (no shrinkage). Arrows show how each product's estimate moves from its raw rate toward the grand mean. Products with fewer buyers show larger arrows (more shrinkage); products with more buyers stay close to the diagonal.
+
+::: {.exercise-predict correct="A"}
+
+Product X has 5 buyers with a 60% return rate. Product Y has 500 buyers with a 60% return rate. Both have the exact same raw rate. Before reading the Think Hard callout below, predict: in a hierarchical model with a grand mean of 14%, will these two products receive the same hierarchical estimate?
+
+- No: Product X will be pulled much closer to 72%, while Product Y will stay near 60%
+- No: Product Y will be pulled closer to 72% because larger samples are weighted toward the grand mean
+- Yes: both have the same raw rate, so the hierarchical model assigns them the same estimate
+
+::: {.predict-reveal}
+**The answer is A.** The shrinkage formula weights each product's own data by n/(n + kappa). Product Y with 500 ratings has a weight of roughly 0.96 on its own data; it barely moves from 60%. Product X with 5 ratings has a weight of roughly 0.20 on its own data; it gets pulled strongly toward the grand mean of 72%, landing around 69-70%. The same raw rate maps to very different hierarchical estimates, and the difference is driven entirely by sample size.
+:::
+
+:::
+
+```{python}
+#| output: false
+#| error: true
+#| warning: false
+import warnings
+warnings.filterwarnings("ignore")
+import numpy as np
+import pandas as pd
+import hvplot.pandas
+import holoviews as hv
+hv.extension('bokeh')
+
+products = pd.DataFrame({
+    'Product': ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'],
+    'n_ratings': [500, 8, 200, 45, 120, 15, 300, 30],
+    'raw_rate': [0.100, 0.375, 0.140, 0.178, 0.125, 0.267, 0.110, 0.200],
+})
+
+grand_mean = 0.14
+kappa = 20
+
+products['hierarchical_estimate'] = (
+    (products['n_ratings'] / (products['n_ratings'] + kappa)) * products['raw_rate']
+    + (kappa / (products['n_ratings'] + kappa)) * grand_mean
+)
+
+hvplot_opts = dict(width=620, height=500, grid=True)
+hv_opts = dict(
+    show_grid=True,
+    default_tools=['hover', 'save', 'pan', 'box_zoom', 'reset', 'wheel_zoom'],
+    active_tools=['pan'],
+)
+
+diag_df = pd.DataFrame({'x': [0.05, 0.45], 'y': [0.05, 0.45]})
+diag_line = diag_df.hvplot.line(
+    x='x', y='y', color='#D1D5DB', line_dash='dashed', line_width=1.5,
+)
+
+grand_mean_vline = hv.VLine(grand_mean).opts(
+    color='#F43F5E', line_dash='dotted', line_width=2,
+)
+
+segments = []
+for _, row in products.iterrows():
+    seg_df = pd.DataFrame({
+        'x': [row['raw_rate'], row['hierarchical_estimate']],
+        'y': [row['raw_rate'], row['hierarchical_estimate']],
+    })
+    seg = hv.Curve(
+        [(row['raw_rate'], row['raw_rate']),
+         (row['raw_rate'], row['hierarchical_estimate'])],
+        kdims='Raw Positive Rating Rate', vdims='Hierarchical Estimate',
+    ).opts(color='#6366F1', line_width=1.5, alpha=0.6)
+    segments.append(seg)
+arrow_overlay = hv.Overlay(segments)
+
+scatter = products.hvplot.scatter(
+    x='raw_rate', y='hierarchical_estimate',
+    hover_cols=['Product', 'n_ratings', 'raw_rate', 'hierarchical_estimate'],
+    color='#3B82F6', size=120, line_color='#1D4ED8', line_width=1.5,
+    xlabel='Raw Return Rate (No Pooling)',
+    ylabel='Hierarchical Bayes Estimate',
+    title='Shrinkage in Hierarchical Model: 8 Wireless Headphones ($50-$100)',
+    **hvplot_opts,
+)
+
+labels = hv.Labels(
+    {
+        'x': products['raw_rate'].values,
+        'y': products['hierarchical_estimate'].values + 0.008,
+        'text': [f"{s} (n={n})" for s, n in zip(products['Product'], products['n_ratings'])],
+    },
+    kdims=['x', 'y'], vdims='text',
+).opts(text_font_size='9pt', text_color='#374151')
+
+grand_label = hv.Text(
+    grand_mean + 0.003, 0.065, 'Grand\nMean', halign='left',
+).opts(text_font_size='8pt', text_color='#F43F5E')
+
+final_plot = (diag_line * grand_mean_vline * arrow_overlay * scatter * labels * grand_label).opts(
+    **hv_opts,
+    xlim=(0.05, 0.45),
+    ylim=(0.05, 0.45),
+)
+```
+
+```{python}
+#| label: fig-shrinkage
+#| fig-cap: "Shrinkage toward the grand mean in a hierarchical model. Each point is a product. Vertical arrows show how each product's estimate moves from its raw return rate (on the diagonal) toward the hierarchical Bayes estimate. Products with fewer buyers (B, F, H) experience more shrinkage; products with many buyers (A, C, G) barely move."
+#| echo: false
+#| warning: false
+from bokeh.io import output_notebook, show
+import holoviews as hv
+output_notebook(hide_banner=True)
+show(hv.render(final_plot, backend='bokeh'))
+```
+
+The pattern in @fig-shrinkage is unmistakable. Product B (8 buyers, 37.5% raw return rate) gets pulled strongly toward the grand mean of 14%, landing around 18%. Product F (15 buyers, 26.7%) also moves substantially. Product A (500 buyers, 10% return rate) barely moves at all, because 500 observations overwhelm the pull of the prior. The diagonal dashed line marks where raw rate equals hierarchical estimate. Every point above this line has been shrunk downward toward the grand mean; points below it have been shrunk upward.
+
+This shrinkage pattern has a surprising frequentist parallel. In the 1960s, Charles Stein proved that when estimating three or more means simultaneously, shrinking every estimate toward a grand mean always reduces total mean squared error. The resulting [James-Stein estimator](https://en.wikipedia.org/wiki/James%E2%80%93Stein_estimator) dominates the no-pooling estimator for any set of three or more related means. The hierarchical Bayesian model arrives at the same conclusion from a completely different starting point: the prior says the products are drawn from a common population, and the posterior automatically produces shrinkage toward the population mean.
+
+::: {.exercise-mcq correct="B"}
+
+In a hierarchical model of 8 headphone products, the population-level variance parameter tau controls how much products differ from one another. Suppose the data strongly suggests that all 8 products have nearly identical return rates (very small true differences). What happens to the hierarchical estimates?
+
+- They converge to each product's own raw rate, because the model trusts individual data when products are similar
+- They converge toward the grand mean for all products, because a small tau implies complete pooling
+- They diverge further from the grand mean, because the model amplifies small differences when tau is small
+- They become undefined, because the hierarchy collapses when tau approaches zero
+
+::: {.feedback-correct}
+Correct. When tau is small, the population distribution is tightly concentrated around the grand mean mu. This means the model believes all products have nearly the same return rate. Each product's estimate gets pulled strongly toward mu regardless of sample size. In the extreme case where tau approaches zero, partial pooling becomes complete pooling: every product receives the same estimate (the grand mean). The shrinkage factor kappa increases as tau decreases, which increases the weight on the grand mean in the shrinkage formula.
+:::
+
+::: {.feedback-incorrect}
+Consider what tau represents in the hierarchical structure. The product-level parameters are drawn from Normal(mu, tau-squared). When tau is small, this distribution is narrow: it says all products' true return rates are clustered tightly around mu. A narrow population distribution pulls every product's estimate toward the center, because the model believes large deviations from the mean are implausible. The shrinkage factor kappa is inversely related to tau-squared: smaller tau means larger kappa, which means more weight on the grand mean for every product.
+:::
+
+:::
+
+### Where Hierarchical Thinking Leads
+
+Hierarchical Bayesian models appear wherever data has a grouped structure. The same pattern repeats across disciplines:
+
+- **Meta-analysis in product quality research.** Each study provides an estimate of a quality metric. Studies vary in size and population. A hierarchical model produces a pooled estimate that weights larger studies more heavily while still estimating study-specific effects.
+- **Mixed-effects models in social science.** Students nested within classrooms, classrooms within schools, schools within districts. Each level gets its own parameters, linked by a shared population distribution.
+- **Transfer learning in machine learning.** A model trained on a large general dataset provides the "population-level" knowledge. Fine-tuning on a small domain-specific dataset is analogous to updating the product-level parameters with limited data. This analogy is loose rather than exact: fine-tuning uses gradient descent, not Bayesian updating, and does not produce shrinkage estimates or credible intervals. The conceptual parallel is that a small dataset benefits from knowledge acquired on a larger related source.
+- **Bayesian neural networks.** Weight priors in neural networks serve the same function as priors on $\boldsymbol{\beta}$ in regression: they regularize the model and provide uncertainty estimates on predictions.
+
+The pattern is always the same: individual parameters, a shared population-level distribution, and data at the individual level. Partial pooling is the automatic, data-adaptive outcome. Groups with abundant data get estimates driven by their own observations. Groups with scarce data borrow strength from the population. No manual tuning is required to decide *how much* borrowing happens. The data and the model structure jointly determine the shrinkage.

@@ -1,0 +1,300 @@
+## Frameworks and the State of the Art {#sec-frameworks}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [DSPy (2023)](https://arxiv.org/abs/2310.03714) | Programming framework, teleprompters |
+| 2 | [MIPRO (2024)](https://arxiv.org/abs/2406.11695) | Bayesian optimization for pipelines |
+| 3 | [TextGrad (NeurIPS 2024)](https://arxiv.org/abs/2406.07496) | PyTorch-like API |
+| 4 | [TRACE (NeurIPS 2024)](https://arxiv.org/abs/2406.16218) | OPTO API, execution traces |
+| 5 | [GEPA (ICLR 2026)](https://arxiv.org/abs/2507.19457) | optimize_anything API |
+| 6 | [SAMMO (EMNLP 2024 Findings)](https://arxiv.org/abs/2404.02319) | Symbolic prompt programs |
+| 7 | [DSPy Optimizers Docs](https://dspy.ai/learn/optimization/optimizers/) | Full optimizer ecosystem |
+| 8 | [Feedback Descent (Lee & Finn, ICLR 2026 sub)](https://arxiv.org/abs/2511.07919) | Domain-agnostic evaluator-editor loop |
+
+:::
+
+### Four Programming Paradigms
+
+The algorithms from Sections @sec-first-wave through @sec-multi-objective have been packaged into production frameworks, each embodying a different abstraction for how prompt optimization should be programmed. Choosing the right framework for your use case is as important as choosing the right algorithm. This section surveys the four major paradigms and provides a decision guide.
+
+For our triage system, we now have a complex pipeline with multiple modules, multiple objectives, and a mix of LLM calls and rule-based safety checks. Each framework would approach this system differently.
+
+### DSPy + MIPROv2: The Programming Paradigm
+
+DSPy ([Khattab et al., 2023](https://arxiv.org/abs/2310.03714)) treats LLM programs like traditional programs. The core abstractions:
+
+- **Signatures**: Typed interfaces for LLM calls (e.g., `"customer_message -> urgency_level, explanation"`)
+- **Modules**: Composable building blocks (`Predict`, `ChainOfThought`, `ReAct`)
+- **Teleprompters (optimizers)**: Compilers that optimize the prompts within modules
+
+MIPROv2 ([Opsahl-Ong et al., 2024](https://arxiv.org/abs/2406.11695)) is DSPy's most powerful optimizer, using a three-stage Bayesian optimization approach:
+
+1. **Bootstrap demonstrations**: Sample training examples, run the pipeline, and collect successful execution traces as few-shot demonstrations (rejection sampling)
+2. **Grounded instruction proposals**: An LLM analyzes the program code, training data, and execution traces to propose candidate instructions for each module
+3. **Bayesian surrogate search**: A Tree-structured Parzen Estimator (TPE) searches the joint space of instructions and demonstrations. TPE models $p(\text{config} \mid \text{score} > \text{threshold})$ and $p(\text{config} \mid \text{score} \leq \text{threshold})$, selecting configurations that maximize the ratio (Expected Improvement).
+
+DSPy's optimizer ecosystem has grown considerably:
+
+| Optimizer | Strategy | Best For |
+|---|---|---|
+| BootstrapFewShot | Rejection sampling for few-shot examples | <10 training examples |
+| BootstrapFewShotWithRandomSearch | Random search over bootstrapped demos | 10--200 examples |
+| KNNFewShot | Retrieve nearest neighbors as demos | Instance-specific demos |
+| COPRO | Coordinate-wise prompt optimization | Single-module instruction tuning |
+| MIPROv2 | Bayesian optimization (TPE) | 200+ examples, multi-stage pipelines |
+| SIMBA | Stochastic meta-ascent | Gradient-free, lightweight |
+| BetterTogether | Meta-optimizer combining prompt + weight | When fine-tuning is available |
+| GEPA | Pareto-based evolution with reflection | Any size, rich feedback available |
+
+For our triage pipeline, DSPy would define signatures for each module (extraction, classification, safety checking, explanation), compose them with `ChainOfThought`, and compile with MIPROv2. The optimizer would jointly search over instructions and few-shot examples for all modules, using TPE to search the combinatorial space efficiently. For a detailed treatment of MIPROv2's role in multi-step pipeline optimization alongside TextGrad, TRACE, HiveMind, and Feedback Descent, see @sec-pipeline.
+
+::: {.exercise-order correct="B,D,A,C"}
+
+Arrange the three stages of MIPROv2's Bayesian optimization approach in the correct order, followed by the final output:
+
+- A: Bayesian surrogate (TPE) searches the joint space of candidate instructions and demonstrations
+- B: Bootstrap demonstrations by running the pipeline on training examples and collecting successful traces via rejection sampling
+- C: Return the highest-scoring configuration of instructions + demonstrations for each module
+- D: Generate grounded instruction proposals by having an LLM analyze program code, training data, and execution traces
+
+::: {.order-feedback}
+**Correct order: B, D, A, C.** MIPROv2 first bootstraps few-shot demonstrations (B) by running the pipeline and keeping successful execution traces. Then it generates candidate instructions (D) by having an LLM analyze the program structure and data. Only after assembling this candidate pool does it run Bayesian surrogate search with TPE (A), which models the relationship between configurations and scores to select promising combinations. Finally, the best configuration is returned (C). The ordering matters because each stage builds on the previous: TPE needs a pool of candidates to search over, and instruction proposals benefit from seeing successful demonstrations.
+:::
+
+:::
+
+### TextGrad: The Autodiff Paradigm
+
+TextGrad ([Yuksekgonul et al., NeurIPS 2024](https://arxiv.org/abs/2406.07496)) provides a PyTorch-like API where prompt optimization looks like neural network training. The key abstractions:
+
+- **`Variable`**: A text string that can be optimized (like a `torch.Tensor` with `requires_grad=True`)
+- **`TextLoss`**: An LLM-based evaluation function (like a loss function)
+- **`TGD`**: The Textual Gradient Descent optimizer (like `torch.optim.Adam`)
+
+The workflow mirrors PyTorch: define a computation graph of Variables and Functions, compute forward pass, compute loss, backpropagate textual gradients through the graph, update variables with TGD. Each backward pass requires $O(n)$ LLM calls for $n$ edges in the computation graph.
+
+TextGrad's strength is **instance-level optimization**: it can refine a specific code solution, molecule design, or treatment plan at test time, not just compile-time prompt optimization. Its limitation: single-loss only (no native multi-objective support), and the backward pass cost scales with graph complexity.
+
+For our triage system, TextGrad would be ideal for test-time refinement: when a particularly difficult ticket is misclassified, run TextGrad to refine the classification by propagating feedback from the evaluation ("this was a safety-critical case") back through the pipeline.
+
+### TRACE: The Execution-Trace Paradigm
+
+TRACE ([Cheng et al., NeurIPS 2024](https://arxiv.org/abs/2406.16218)) wraps Python code to automatically capture execution DAGs. Two primitives:
+
+- **`node`**: Wraps Python objects as computational graph nodes. Nodes marked trainable become optimization parameters.
+- **`@bundle`**: Decorator that turns methods into graph operators, recording their docstrings and source code.
+
+The OptoPrime algorithm converts the captured execution trace (the minimal subgraph connecting parameters to output) into pseudo-code, then prompts an LLM with ReAct-style reasoning to suggest parameter updates. Because TRACE captures the actual execution (including branching, loops, and non-LLM operations like rule-based safety checks), it handles heterogeneous workflows that TextGrad's purely LLM-based computation graph cannot represent.
+
+For our triage system, TRACE would be the natural choice if the pipeline mixes LLM calls with rule-based safety logic (hard-coded medical emergency keywords, regex-based financial urgency detection). TRACE captures the full execution trace including these non-LLM components, allowing the optimizer to understand how they interact.
+
+### GEPA + optimize_anything: The Universal Optimizer
+
+GEPA's ([Agrawal et al., ICLR 2026](https://arxiv.org/abs/2507.19457)) `optimize_anything` API represents the most ambitious abstraction: a single declarative interface for any text optimization problem. Three unified modes:
+
+- **Single-task search**: Solve one hard problem (circle packing, blackbox optimization). Each evaluation is a new attempt.
+- **Multi-task search**: Solve related problems with cross-task transfer. Improvements on one CUDA kernel transfer to others.
+- **Generalization**: Build skills that transfer to unseen examples. This is classical prompt optimization (AIME math, ARC-AGI agent architecture).
+
+The key concept is **diagnostic feedback from the feedback function**: structured information that the optimizer LLM reads during reflection. This can be compiler errors, profiler traces, rendered images, structured scores, execution logs, or any domain-specific signal. This diagnostic feedback is what makes GEPA so broadly applicable: the same algorithm works for CUDA kernel optimization (feedback = compilation output + runtime profiling) and math reasoning (feedback = step-by-step error analysis).
+
+GEPA also supports **Pareto-efficient search** natively, both for per-instance diversity (as described in @sec-multi-objective) and for explicit multi-metric optimization through the `scores` field in diagnostic feedback.
+
+For our triage system at full scale (multi-module pipeline with code and prompt components), GEPA's `optimize_anything` would treat the entire system as a text artifact, using execution traces as diagnostic feedback, and evolve both the prompts and the code simultaneously.
+
+::: {.exercise-mcq correct="D"}
+
+A team is building a medical triage pipeline that combines LLM calls (symptom extraction, classification) with hard-coded rule-based safety checks (regex patterns for emergency keywords, lookup tables for drug interactions). They want to optimize the LLM prompts while preserving the rule-based components. Which framework is the best fit?
+
+- DSPy/MIPROv2, because its signature abstraction can represent both LLM calls and rule-based checks as modules.
+- TextGrad, because its backward pass can propagate gradients through any computation graph including rule-based nodes.
+- GEPA, because `optimize_anything` can treat the entire system (code + prompts) as a text artifact to evolve.
+- TRACE, because it captures the full execution trace including non-LLM operations like rule-based checks, allowing the optimizer to understand how LLM outputs interact with hard-coded logic.
+
+::: {.feedback-correct}
+Correct! TRACE's key differentiator is its ability to capture heterogeneous workflows. The `@bundle` decorator wraps both LLM calls and regular Python functions (including rule-based logic) into the execution DAG. When the pipeline fails, TRACE's minimal subgraph propagator can trace backward through *both* LLM outputs and rule-based checks to identify the root cause. DSPy's signatures are designed for LLM calls, not arbitrary code. TextGrad's computation graph is purely LLM-based and cannot represent rule-based operations. GEPA could work but treats the system as flat text, losing the structural information about how LLM outputs flow into safety checks.
+:::
+
+::: {.feedback-incorrect}
+Not quite. DSPy's signatures (option A) are designed for LLM calls with typed inputs/outputs, not arbitrary rule-based code. TextGrad's backward pass (option B) propagates *textual* gradients through LLM-based computation graphs; it cannot meaningfully backpropagate through a regex pattern matcher. GEPA (option C) could evolve the entire system but treats it as flat text, missing structural information. The correct answer is D: TRACE wraps both LLM calls and Python functions via `@bundle`, capturing the full execution trace including non-LLM components. This lets the optimizer understand *how* the rule-based safety checker interacts with upstream LLM outputs.
+:::
+
+:::
+
+SAMMO ([Schnabel & Neville, EMNLP 2024 Findings](https://arxiv.org/abs/2404.02319)) represents prompts as symbolic DAGs and applies structural mutations (drop section, repeat section, change format) alongside textual mutations.
+
+![SAMMO symbolic prompt program overview. Source: Schnabel & Neville (EMNLP 2024 Findings).](Automatic Prompt Optimization/images/sammo-overview.png){#fig-sammo}
+
+![SAMMO headroom analysis showing where structural prompt transformations matter most. Weaker models benefit more from structural optimization, and RAG pipelines show the most headroom. Source: Schnabel & Neville (EMNLP 2024 Findings).](Automatic Prompt Optimization/images/sammo-headroom.png){#fig-sammo-headroom}
+
+::: {.exercise-predict correct="C"}
+
+Before reading about IAPO: a team has found their optimized prompt for a math reasoning task. They deploy it at the default temperature (0.7) and get 72% accuracy. They suspect they could do better by also tuning the inference configuration (temperature, top-$p$, Best-of-N sampling). They plan to first freeze the optimized prompt and then grid-search over inference parameters. What do you predict?
+
+- Grid-searching inference parameters after freezing the prompt will find the optimal configuration, since prompt content and sampling parameters are independent.
+- Tuning inference parameters will not help much, because the prompt is the dominant factor in LLM performance.
+- The optimal inference configuration depends on the specific prompt text (and vice versa), so separately optimizing prompt then inference parameters misses joint interactions and underperforms.
+
+::: {.predict-reveal}
+**The answer is C.** This is exactly the insight behind IAPO (Mahmud et al., 2025): the same prompt performs differently at temperature 0 vs. 0.7, and conversely, the best prompt at temperature 0 may not be the best prompt at temperature 0.7. IAPO jointly optimizes the prompt AND inference configuration (temperature, Best-of-N sampling, top-$p$) because these parameters interact. A highly structured, deterministic prompt may work best at low temperature, while a more open-ended prompt may benefit from higher temperature with Best-of-N sampling. Sequential optimization misses these interactions.
+:::
+
+:::
+
+### Emerging Methods
+
+Several newer frameworks push the boundaries:
+
+**PromptWizard ([Agarwal et al., ACL 2025 Findings](https://aclanthology.org/2025.findings-acl.1025/))** uses a 4-stage self-evolving mechanism: mutate instructions, score on training data, critique failures, synthesize improvements. It jointly optimizes instructions and few-shot examples, generating chain-of-thought reasoning steps automatically. Improvements across 45 tasks with reduced API cost.
+
+**PhaseEvo** ([Cui et al., 2024](https://openreview.net/forum?id=xp2RfmDTQJ)) combines LLM mutation with multi-phase global search, balancing local refinement and global exploration across 35 benchmark tasks.
+
+**C-MOP ([Li et al., 2026](https://arxiv.org/abs/2602.10874))** enables small 3B-parameter models to surpass larger domain-specific systems by 1.58--3.35% through boundary-aware contrastive sampling and momentum-guided semantic clustering.
+
+**IAPO** ([Mahmud et al., 2025](https://arxiv.org/abs/2508.10030)) jointly optimizes the prompt AND inference configuration (temperature, Best-of-N sampling, top-$p$). This expands the optimization problem beyond prompt text to include deployment parameters. The same prompt performs differently at temperature 0 vs. 0.7; IAPO searches over both simultaneously.
+
+### Framework Comparison
+
+| Dimension | DSPy/MIPROv2 | TextGrad | TRACE | GEPA | SAMMO | Feedback Descent |
+|---|---|---|---|---|---|---|
+| **Core abstraction** | Programming (signatures, modules) | Autodiff (variables, loss, gradients) | Execution traces (nodes, bundles) | Universal text optimization | Symbolic programs (DAGs) | Evaluator-editor loop with accumulated feedback |
+| **Optimization target** | Instructions + demonstrations | Any text variable | Any parameter (text, code, config) | Any text artifact | Prompt structure + content | Any text artifact (prompts, code, molecules) |
+| **Search strategy** | Bayesian (TPE) | Textual gradient descent | Trace-guided LLM reasoning | Reflection + Pareto evolution | Beam search with structural mutations | Pairwise comparison + feedback accumulation |
+| **Multi-objective?** | No (single metric) | No (single loss) | No (single feedback) | Yes (Pareto-efficient) | Yes (cost vs. accuracy) | No (pairwise preference) |
+| **Pipeline support?** | Native (multi-module) | Computation graphs | Arbitrary DAGs | Agent architecture evolution | DAG prompt programs | Treats pipeline as single artifact |
+| **Multimodal?** | Partial | No | No | Via diagnostic feedback | No | Via text representation (SMILES, SVG) |
+| **Open-source?** | Yes | Yes | Yes | Yes (via DSPy) | Yes | Yes |
+| **Best for** | Multi-stage pipelines with training data | Test-time refinement of individual cases | Heterogeneous workflows with non-LLM components | End-to-end optimization, rich feedback domains | Prompt compression and structural tuning | Expensive-evaluation domains with rich diagnostic feedback |
+
+::: {.exercise-fillin}
+
+Match each scenario to the most appropriate framework:
+
+1. A 3-module RAG pipeline (retriever, reranker, generator) with 500 training examples and a single accuracy metric: {A|A: DSPy/MIPROv2|B: TextGrad|C: TRACE|D: GEPA}
+2. A code solution on LeetCode-Hard that needs test-time refinement after the initial generation fails 3 of 8 test cases: {B|A: DSPy/MIPROv2|B: TextGrad|C: TRACE|D: GEPA}
+3. An agent system where you want to optimize both the prompts AND the Python control flow that decides when to call each tool: {D|A: DSPy/MIPROv2|B: TextGrad|C: TRACE|D: GEPA}
+
+::: {.fillin-feedback}
+**Correct answers: A, B, D.** The RAG pipeline (scenario 1) is a multi-stage pipeline with ample training data and a single metric: DSPy/MIPROv2 is purpose-built for this, with MIPROv2's Bayesian search handling the joint instruction + demonstration space. The LeetCode refinement (scenario 2) is *instance-level* optimization at test time: TextGrad excels here because it can propagate feedback from the failing test cases back through the code generation process to produce targeted fixes. The agent system with code + prompts (scenario 3) needs GEPA's `optimize_anything`, which treats the entire system (code + prompts + control flow) as a text artifact to be evolved. TRACE could handle the execution tracing, but only GEPA can evolve the code structure itself.
+:::
+
+:::
+
+
+
+### Decision Guide
+
+Use this flowchart to select the right framework:
+
+**Single prompt vs. multi-stage pipeline?**
+
+- Single prompt: OPRO, GPO, or EvoPrompt (simpler, faster)
+- Pipeline: DSPy/MIPROv2, TRACE, or GEPA
+
+**How much training data?**
+
+- <10 examples: BootstrapFewShot
+- 10--200 examples: BootstrapFewShotWithRandomSearch
+- 200+ examples: MIPROv2
+- Any amount: GEPA
+
+**Single vs. multi-objective?**
+
+- Single: any framework
+- Multi: GEPA, SAMMO, or custom NSGA-II (e.g., MOPO)
+
+**Instance-level vs. prompt-level optimization?**
+
+- Instance-level (test-time refinement): TextGrad
+- Prompt-level (compile-time optimization): DSPy, GEPA
+
+**Need to optimize code/architecture too?**
+
+- Yes: GEPA `optimize_anything` or TRACE
+- No: DSPy/MIPROv2
+
+**Budget for LLM calls?**
+
+- Low (<100): BootstrapFewShot
+- Medium (100--1,000): GEPA
+- High (1,000+): MIPROv2 heavy mode
+
+```{.d2}
+direction: down
+vars: {
+  d2-config: {
+    layout-engine: elk
+  }
+}
+
+classes: {
+  base: {
+    style: {
+      fill: "white"
+      stroke: "#E5E7EB"
+      stroke-width: 2
+      shadow: true
+      border-radius: 8
+      font-size: 13
+    }
+  }
+  decision: {
+    style: {
+      stroke: "#F59E0B"
+      fill: "#FFFBEB"
+      font-color: "#92400E"
+    }
+  }
+  output: {
+    style: {
+      fill: "#3B82F6"
+      stroke: "#1D4ED8"
+      font-color: "white"
+    }
+  }
+}
+
+Q1: "Single prompt or\nmulti-stage pipeline?" {
+  class: [base; decision]
+}
+single: "   OPRO / GPO / EvoPrompt   " {
+  class: [base; output]
+}
+Q2: "Need to optimize\ncode/architecture?" {
+  class: [base; decision]
+}
+code_yes: "  GEPA optimize_anything  " {
+  class: [base; output]
+}
+Q3: "Multi-objective?" {
+  class: [base; decision]
+}
+moo: "  GEPA / SAMMO / MOPO  " {
+  class: [base; output]
+}
+Q4: "Heterogeneous workflow?\n(non-LLM components)" {
+  class: [base; decision]
+}
+trace: "       TRACE       " {
+  class: [base; output]
+}
+dspy: " DSPy / MIPROv2 " {
+  class: [base; output]
+}
+
+Q1 -> single: "Single" {style.font-size: 11}
+Q1 -> Q2: "Pipeline" {style.font-size: 11}
+Q2 -> code_yes: "Yes" {style.font-size: 11}
+Q2 -> Q3: "No" {style.font-size: 11}
+Q3 -> moo: "Yes" {style.font-size: 11}
+Q3 -> Q4: "No" {style.font-size: 11}
+Q4 -> trace: "Yes" {style.font-size: 11}
+Q4 -> dspy: "No" {style.font-size: 11}
+```
+
+::: {.callout-note title="Think Hard: Does one framework subsume all the others?"}
+GEPA's `optimize_anything` claims to unify prompt optimization, code optimization, and agent architecture search. In a sense, any text artifact (prompts, code, configurations) can be treated as a string to evolve. But specialization matters. DSPy's signature abstraction captures multi-stage pipeline structure that GEPA's flat text representation misses. TextGrad's backward pass provides targeted per-component feedback that GEPA's reflection-based approach approximates more coarsely. TRACE's execution trace captures non-LLM components that are invisible to text-only optimization. The right framework depends on which structure in your problem you want the optimizer to exploit. A universal optimizer that ignores problem structure may be less effective than a specialized one that leverages it.
+:::
+

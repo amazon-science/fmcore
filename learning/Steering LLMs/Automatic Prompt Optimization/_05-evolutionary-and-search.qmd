@@ -1,0 +1,264 @@
+## Evolutionary and Search-Based Optimization {#sec-evolutionary}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [EvoPrompt (ICLR 2024)](https://arxiv.org/abs/2309.08532) | GA and DE operators with LLMs |
+| 2 | [GPO (AAAI 2025)](https://arxiv.org/abs/2402.17564) | Gradient-inspired trajectory retrieval |
+| 3 | [PE2 (Ye et al., ACL 2024 Findings)](https://arxiv.org/abs/2311.05661) | Hybrid: trajectory + reflection + fixed edit distance |
+| 4 | [PromptAgent (ICLR 2024)](https://arxiv.org/abs/2310.16427) | MCTS for prompt optimization |
+| 5 | [PromptBreeder (ICML 2024)](https://arxiv.org/abs/2309.16797) | Self-referential prompt evolution |
+| 6 | [StraGo (Wu et al., 2024)](https://arxiv.org/abs/2410.08601) | Strategic guidance from successes and failures; mitigates prompt drifting |
+| 7 | [CoTErrorSet (Tong et al., 2024)](https://arxiv.org/abs/2403.20046) | Self-rethinking: learning from past mistakes to improve reasoning |
+
+:::
+
+### Why Populations Beat Single Trajectories
+
+The textual gradient methods of @sec-textual-gradients refine a single prompt along one trajectory: critique, edit, evaluate, repeat. This is powerful but narrow. If the initial prompt is in the wrong "region" of the search space, gradient-inspired refinement may converge to a local optimum that is qualitatively different from the global one. The prompt that excels at catching financial urgency signals might be in a completely different region of prompt space from the one that excels at detecting emotional distress, and no sequence of local edits connects them.
+
+Evolutionary algorithms offer a different strategy: maintain a diverse population of prompts and combine their strengths through crossover and mutation (see @sec-math-ea for a review of evolutionary algorithm fundamentals). This explores multiple regions of the search space simultaneously. If one prompt captures financial indicators and another captures emotional cues, crossover can produce an offspring that handles both. The price is computational: evaluating a population of $N$ prompts costs $N$ times as much per generation.
+
+For our triage system, imagine maintaining 10 different triage prompts. Some are accuracy champions. Others are safety specialists. Evolutionary operators combine and mutate them, producing offspring that inherit traits from multiple parents. The population as a whole covers more of the capability space than any single-trajectory optimizer.
+
+### EvoPrompt: LLMs as Evolutionary Operators
+
+EvoPrompt ([Guo et al., ICLR 2024](https://arxiv.org/abs/2309.08532)) demonstrated that LLMs are remarkably effective at performing the crossover and mutation operations that evolution requires. The core loop: maintain a population $P = \{p_1, \ldots, p_N\}$, evaluate fitness $s_i = f(p_i, \mathcal{D})$ for each prompt, select parents, evolve offspring, and replace.
+
+EvoPrompt instantiated two classical evolutionary strategies:
+
+**Genetic Algorithm (GA).** Selection uses roulette wheel sampling with probability proportional to fitness: $P(p_i) = s_i / \sum_{j=1}^{N} s_j$. Crossover asks the LLM: "Here are two prompts. Combine them into a single new prompt that inherits the best qualities of each." Mutation asks: "Alter this prompt slightly, introducing a random variation." The population is merged (old + new), and the top $N$ by fitness survive.
+
+**Differential Evolution (DE).** The standard DE formula $\mathbf{y} = \mathbf{a} + F(\mathbf{b} - \mathbf{c})$ is adapted to natural language through a four-step LLM process:
+
+1. Select two random prompts $b$, $c$. Ask the LLM: "What are the *different parts* between these two prompts?" (Analog of $\mathbf{b} - \mathbf{c}$.)
+2. Ask the LLM: "Mutate these differences." (Analog of $F(\mathbf{b} - \mathbf{c})$.)
+3. Select a base prompt $a$. Ask the LLM: "Incorporate these mutated differences into the base prompt." (Analog of $\mathbf{a} + F(\mathbf{b} - \mathbf{c})$.)
+4. Crossover between the original and generated prompt.
+
+DE uses strict 1-to-1 replacement: offspring $p_i'$ replaces parent $p_i$ only if it scores higher. This is more conservative than GA's population-level selection but ensures monotonic improvement for each lineage.
+
+On BBH (22 tasks with GPT-3.5), DE achieved up to 25% improvement over baselines, averaging 3.5%. GA peaked at 15%, averaging 2.5%. DE generally outperformed GA on challenging tasks, while GA had a slight edge on simpler sentiment classification. Both significantly outperformed APE, OPRO, and manual prompts.
+
+::: {.exercise-mcq correct="D"}
+
+EvoPrompt implements two classical evolutionary strategies: Genetic Algorithm (GA) and Differential Evolution (DE). DE uses strict 1-to-1 replacement (offspring replaces parent only if it scores higher), while GA uses population-level selection (merge old and new, keep top $N$). What is the practical consequence of this difference?
+
+- GA converges faster because population-level selection creates stronger selection pressure
+- DE explores more of the search space because 1-to-1 replacement encourages diversity
+- Both strategies produce identical results because the LLM crossover operator dominates the selection mechanism
+- DE guarantees that each individual lineage never degrades, but this conservatism can slow exploration; GA allows temporary regression in individual lineages, enabling riskier jumps across the search space
+
+::: {.feedback-correct}
+Correct! DE's 1-to-1 replacement means a parent is only replaced by its own offspring if the offspring is strictly better. This guarantees monotonic improvement for each lineage but can trap individual lineages in local optima. GA's population-level selection is more aggressive: a parent can be eliminated even if its offspring is worse, as long as other lineages produced better candidates. This allows the population to collectively take riskier jumps, which explains why GA had a slight edge on simpler tasks (where bold moves pay off) while DE outperformed on harder tasks (where preserving hard-won progress matters more).
+:::
+
+::: {.feedback-incorrect}
+The key difference is what happens to individual lineages. DE's 1-to-1 replacement ensures no lineage ever gets worse, providing stability but limiting exploration. GA's population-level merge-and-select allows individual lineages to die out if the population collectively finds better candidates, enabling riskier exploration. This is why DE outperformed on hard tasks (where preserving progress matters) and GA had a slight edge on easier ones (where bold jumps across the space are rewarded).
+:::
+
+:::
+
+
+### PromptBreeder: Evolution at the Meta-Level
+
+PromptBreeder ([Fernando et al., ICML 2024](https://arxiv.org/abs/2309.16797)) asked: if we can evolve task prompts, why not also evolve the *mutation prompts* that govern how task prompts change? This is self-referential evolution: the instructions for how to mutate are themselves subject to mutation.
+
+The system maintains two co-evolving populations: task-prompts (the instructions being optimized) and mutation-prompts (the instructions that tell the LLM how to mutate task-prompts). Nine mutation operators range from simple (zero-order estimation: generate a new variant) to meta (hyper-mutation: mutate the mutation prompt using itself).
+
+This self-referential design is powerful in principle: the mutation operator adapts to the task. For a math reasoning task, the mutation prompt might evolve toward "add explicit step-by-step structure." For a classification task, it might evolve toward "add examples of boundary cases." PromptBreeder outperformed Chain-of-Thought and Plan-and-Solve prompting on arithmetic and commonsense reasoning benchmarks.
+
+::: {.callout-note title="Think Hard: What are the risks of meta-level evolution?"}
+Self-referential evolution is appealing because the system adapts its own optimization strategy. But it introduces three risks: (a) the mutation-prompt population could converge to trivial operators ("rewrite the prompt") that provide no guidance; (b) it could overfit to the specific characteristics of the training data; and (c) the evaluation signal for mutation-prompts is indirect (measured by the fitness of the task-prompts they produce), making credit assignment noisy.
+
+PromptBreeder's nine mutation operators provide diversity, but it is unclear which operators contribute the most. GPO later showed that simpler approaches (trajectory retrieval + cosine decay) can outperform complex evolutionary schemes, suggesting the field may have over-invested in algorithmic complexity relative to the information content of the optimization signal.
+:::
+
+### RLPrompt and the Interpretability-Performance Trade-off
+
+A conceptually distinct approach: treat prompt optimization as reinforcement learning (see @sec-math-rl for a review of RL basics, policies, and Q-learning). RLPrompt ([Deng et al., EMNLP 2022](https://arxiv.org/abs/2205.12548)) trains a small policy network (an MLP on top of a frozen DistilGPT-2) to generate discrete prompt tokens. The frozen target LLM is the environment, and task performance is the reward. Training uses soft Q-learning.
+
+::: {.exercise-predict correct="C"}
+
+RLPrompt trains a small neural network to generate discrete prompt tokens, optimizing purely for task performance reward with no constraint on readability. Before reading the results, predict: what do the RL-discovered prompts look like?
+
+- Well-structured instructions resembling expert-written prompts, because the RL agent learns to mimic effective human patterns
+- Short, keyword-heavy prompts that strip filler words while preserving the core task description
+- Ungrammatical, seemingly random token sequences that a human would never write
+
+::: {.predict-reveal}
+**The answer is C.** RLPrompt discovers prompts like "AgentMediaGradeOfficials Grade" (for SST-2 sentiment analysis) and "BufferHttpRuntimeRunnerostics" (for question classification) that are complete gibberish to humans but dramatically improve task performance. The policy network optimizes individual tokens for reward, not meaning. It exploits statistical patterns in the LLM's token-level processing that are invisible to human intuition. These gibberish prompts function as a kind of "machine language" for the LLM's discrete input interface. Even more surprisingly, they transfer between model families (e.g., from RoBERTa to GPT-2), suggesting they activate general-purpose computational patterns.
+:::
+
+:::
+
+The surprising finding: RL-discovered prompts are often ungrammatical gibberish. Strings like "AgentMediaGradeOfficials Grade" (for sentiment analysis) and "imalimalimalivable Totally" (for review classification) dramatically improve task performance despite being completely uninterpretable. These prompts function as a kind of "machine language" that programs the LLM's behavior through its discrete input interface, exploiting patterns in the model's token-level processing that no human would discover.
+
+These gibberish prompts transfer between model families (RoBERTa and GPT-2 variants of different sizes), suggesting they activate general-purpose computational patterns rather than model-specific quirks. This deepens an important trade-off: the most effective prompts may not be human-readable. Soft prompt tuning (continuous embedding vectors) and RLPrompt (discrete but uninterpretable tokens) occupy the high-performance, low-interpretability end of the spectrum. All the other methods in this chapter sacrifice some performance for interpretability.
+
+**Simulated Annealing (Plum)** offers yet another perspective. Plum ([Pan et al., 2023](https://arxiv.org/abs/2311.08364)) applies classical SA to prompt optimization with Metropolis-Hastings acceptance: $P(\text{accept}) = \exp(-\Delta E / T)$ where $T$ decreases over iterations, allowing early exploration of worse solutions. SA is a single-trajectory method with stochastic acceptance, often simpler to implement than evolutionary or tree-search methods. It represents the "minimum viable metaheuristic" for prompt optimization.
+
+### StraGo: Strategic Guidance Against Prompt Drifting
+
+A subtle failure mode plagues all iterative prompt optimization methods: **prompt drifting**. When an optimizer rewrites a prompt to fix failed cases, the rewrite often *breaks* previously successful cases. The optimizer fixes the stroke misclassification by adding neurological keywords, but now the prompt over-triggers on headache complaints that previously worked fine. StraGo ([Wu et al., 2024](https://arxiv.org/abs/2410.08601)) addresses this directly by analyzing *both* successes and failures.
+
+StraGo's three-module pipeline generates *experiences* from both correct and incorrect cases, converts each experience into an actionable *strategy* (a concrete, step-by-step plan), and then applies strategies from both positive and negative experiences to produce a revised prompt. The key innovation is using positive experiences ("the prompt succeeded on financial urgency because it mentioned escalation history") alongside negative ones ("the prompt failed on medical cases because it lacked symptom keywords") to produce strategies that fix failures without breaking successes. An evolutionary crossover operation merges one positive-experience prompt with one negative-experience prompt.
+
+StraGo introduces two metrics for measuring prompt drifting: **Adverse Correction Rate (ACR)**, measuring previously-correct cases that become incorrect after optimization, and **Beneficial Correction Rate (BCR)**, measuring previously-incorrect cases that become correct. On BBH tasks, StraGo achieves 79.77% (vs. prior state-of-the-art ~77.4%), and on domain-specific medical tasks (MedQA, MedMCQA) where all baselines improve less than 1%, StraGo achieves +1.22% and +1.33% respectively. Convergence analysis shows StraGo needs only 10 prompts to exceed 80% on TREC, where APO needs 90+.
+
+Research on learning from mistakes supports this approach from a different angle. [Tong et al. (2024)](https://arxiv.org/abs/2403.20046) introduced CoTErrorSet, a 609,000-question benchmark where each question has both correct and incorrect rationales with LLM-generated explanations of *why* the error occurred. Their "self-rethinking" method (showing the LLM examples of past error types and asking whether its current output contains similar mistakes) improved GSM8K accuracy from 58.4% to 65.1% with PaLM 2. The insight is complementary to StraGo: mistakes contain structured information about failure modes that can guide both test-time correction (self-rethinking) and compile-time prompt refinement (StraGo's strategies).
+
+::: {.exercise-mcq correct="C"}
+
+A team uses OPRO to optimize a triage prompt. After 15 iterations, accuracy improved from 72% to 84%, but they notice that 8 tickets that were correctly classified in iteration 5 are now misclassified in iteration 15. StraGo calls this "prompt drifting." Which of StraGo's innovations would most directly address this problem?
+
+- Using cosine-decay edit distance to limit how much the prompt changes per iteration, gradually tightening to prevent large disruptive edits
+- Maintaining a population of prompts via evolutionary crossover, so that the iteration-5 prompt survives as a candidate even as others evolve
+- Analyzing *both* successful and failed cases to generate strategies that fix failures without breaking previously working cases, guided by the Adverse Correction Rate metric
+- Applying Monte Carlo Tree Search to look ahead and detect that the current refinement path will cause regressions three steps later
+
+::: {.feedback-correct}
+Correct! StraGo's core innovation is that it generates *experiences* from both correct and incorrect cases, then converts these into actionable *strategies*. Positive experiences ("the prompt succeeded on financial urgency because it mentioned escalation history") produce strategies that preserve what works, while negative experiences produce strategies that fix what is broken. The Adverse Correction Rate (ACR) metric explicitly measures previously-correct cases that become incorrect, giving the optimizer a direct signal about prompt drifting. Option A describes GPO's cosine decay (which controls edit magnitude, not drift). Option B describes EvoPrompt's population approach (diversity, not drift-awareness). Option D describes PromptAgent's MCTS (look-ahead, not experience-based correction).
+:::
+
+::: {.feedback-incorrect}
+The key is that prompt drifting occurs when fixing failures *breaks* previously working cases. Cosine decay (A) limits edit size but does not know which edits are safe. Population-based methods (B) maintain diversity but do not specifically protect successful cases. MCTS (D) looks ahead but does not analyze past successes. StraGo (C) directly addresses drifting by generating strategies from *both* successful and failed cases, using the Adverse Correction Rate (ACR) to detect when previously-correct cases are being broken. The crossover of positive-experience and negative-experience prompts is designed to preserve what works while fixing what does not.
+:::
+
+:::
+
+### GPO: The Systematic Gradient-Optimizer Analogy
+
+GPO ([Tang et al., AAAI 2025](https://arxiv.org/abs/2402.17564)) brought the most rigorous analysis of what actually works in prompt optimization. Rather than proposing a novel algorithm, GPO systematically mapped every component of gradient-based optimization onto prompt optimization and tested each mapping empirically.
+
+The analogy table is instructive:
+
+| Gradient Optimizer Component | Prompt Optimizer Analog | GPO's Choice | PE2's Choice |
+|---|---|---|---|
+| **Update direction** (gradient) | Current prompt + performance info | Prompt + performance (no reflection) | Prompt + performance + reflection (two LLM calls) |
+| **Momentum** (historical gradients) | Trajectory of past attempts | Relevance-based retrieval (BGE embeddings) | Recency-based trajectory (like OPRO) |
+| **Learning rate** | Edit distance constraint | Cosine decay schedule | Fixed word-change limit |
+| **Descent method** (subtraction) | Prompt refinement strategy | Generation (not editing) | Generation (not editing) |
+
+The formal objective is the same as @eq-apo-objective:
+
+$$
+p^* = \arg\max_{p \sim M_O} \; \mathbb{E}_{(x,y) \in \mathcal{D}} \left[ F(M_T(x; p), y) \right]
+$$
+
+But GPO's key contribution is the ablation study that challenges conventional wisdom:
+
+**Reflection hurts.** Adding LLM self-reflection ("Why did this prompt fail? How can it be improved?") to the optimization context actually degraded performance compared to providing just the prompt and its score. The improvement over the initial prompt was approximately +29% with reflection vs. +31% without. LLMs have limited self-reflection capabilities, and their reflections can introduce inaccurate assumptions that mislead the optimization.
+
+**Trajectory retrieval beats recency (+15%).** Instead of showing the optimizer the most recent $k$ past attempts (as OPRO does), GPO retrieves the $k$ most semantically similar past prompts using BGE embedding similarity. This provides contextually relevant demonstrations. The intuition: a triage prompt that worked for financial complaints is more relevant to improving a financial-urgency prompt than a chronologically recent prompt that addressed medical symptoms.
+
+
+**Generation beats editing.** When the optimizer receives past prompts as demonstrations and generates a new prompt from scratch (generation), generation-based refinement improved over the initial prompt by up to 36%, significantly outperforming editing-based approaches. Generation explores a wider search space via in-context learning; editing is constrained to local modifications.
+
+**Cosine decay is critical (+10%).** The paper describes reducing the edit distance constraint following a cosine curve to approximately 20% of its maximum value by convergence, starting large (allowing broad exploration) and gradually tightening (forcing convergence). A natural mathematical formulation of this schedule is:
+
+$$
+d_\text{max}(t) = d_\text{max} \cdot \cos\left(\frac{\pi t}{2T}\right)
+$$ {#eq-gpo-cosine}
+
+where $t$ is the current step and $T$ is the total number of steps. Warmup does not help; in prompt optimization, early exploration matters more than in weight optimization.
+
+GPO achieved up to 56.8% relative improvement on BBH and 62.6% relative improvement on MMLU over baseline methods with these design choices combined.
+
+::: {.exercise-fillin}
+
+Complete the four design choices that GPO's ablation study found most effective, filling in the missing optimization strategy:
+
+1. **Update direction**: Use prompt + performance score, but do **not** add LLM self-reflection (reflection *hurts* by introducing inaccurate assumptions)
+2. **Momentum analog**: Use {B|A: the most recent $k$ past attempts (recency-based memory)|B: the $k$ most semantically similar past prompts retrieved via BGE embedding similarity|C: a fixed set of few-shot demonstration prompts sampled from the training data} rather than alternatives
+3. **Descent method**: Generate new prompts from scratch (generation) rather than editing the current prompt
+4. **Learning rate analog**: Apply cosine decay to the maximum edit distance, starting large and gradually tightening
+
+::: {.fillin-feedback}
+**Correct: B.** GPO found that retrieving semantically similar past attempts (+15% over recency) dramatically outperformed OPRO's approach of showing the most recent $k$ attempts. The intuition: a triage prompt that worked well for financial complaints is more relevant to improving a financial-urgency prompt than whatever prompt was tried most recently (which might have been about medical symptoms). Option A describes OPRO's recency-based approach. Option C describes static few-shot prompting, not dynamic trajectory retrieval.
+:::
+
+:::
+
+::: {.callout-warning title="Common Misconception: LLM self-reflection always improves optimization"}
+GPO's ablation study is a direct challenge to the intuition that "if the LLM can explain why a prompt failed, it should be able to fix it better." In practice, LLM-generated reflections can be misleading: the model may attribute failure to surface features rather than structural issues, or confabulate plausible-sounding but incorrect explanations. GPO found that trajectory retrieval (showing the optimizer *what worked before* for similar tasks) was more effective than reflection (asking the optimizer *why it failed*). The lesson: showing relevant examples is often more informative than asking for self-analysis. This parallels findings in human psychology, where people's introspective reports about their own reasoning are often unreliable.
+:::
+
+One architectural consequence deserves emphasis. **GPO uses a single meta-prompt per optimization step.** The update prompt receives the trajectory, the current prompt, task examples, and the edit distance constraint, then generates a new prompt directly. APO and PE2 (discussed next) require a separate "gradient" LLM call that first produces a textual critique, followed by a second "update" LLM call that consumes the critique. GPO eliminates the gradient call entirely, replacing it with trajectory demonstrations. The result is cheaper (one LLM call per step instead of two) and, counterintuitively, more effective. The trajectory provides contextually relevant demonstrations that steer the optimizer better than a potentially inaccurate self-critique.
+
+### PE2: The Kitchen-Sink Hybrid
+
+PE2 ([Ye et al., ACL 2024 Findings](https://arxiv.org/abs/2311.05661)) is the only method that combines *both* textual reflection (like ProTeGi/APO) *and* trajectory memory (like OPRO), together with a fixed edit distance constraint. GPO's comparison table classifies PE2 as using P+M+R (prompt text + performance metric + reflection) with recency-based trajectory, fixed edit distance, and generation-based refinement. Where other methods pick one or two of these components, PE2 takes all of them.
+
+The meta-prompt operates as a two-stage dialogue. In the first stage (the "gradient" step), the optimizer LLM receives the current prompt and a batch of failure examples. It analyzes what went wrong: "Your task is to point out the problems with the current prompt based on the wrong examples... Give a reason why the prompt could have gotten these examples wrong." This produces a natural language critique, identical in function to ProTeGi's textual gradient.
+
+In the second stage (the "update" step), the optimizer receives four inputs: the trajectory of past prompts and their scores (sorted by recency, like OPRO), the current prompt, the critique from stage one, and task examples. A fixed edit distance constraint caps how much can change: "You are allowed to change up to $s$ words." The optimizer then generates a new prompt from scratch.
+
+PE2 adds three meta-prompt components that ProTeGi and APO lack: (a) a detailed, upfront two-step task description that explains both stages before execution begins; (b) a context specification that explicitly describes how the prompt is concatenated with the input text; and (c) a step-by-step reasoning template that forces the optimizer to examine each failure example individually. The template asks structured questions: "Is the output correctly following the given prompt?" and "Is it necessary to edit the prompt? If yes, provide detailed analysis." This structured template is PE2's single most impactful component. Ablating it drops MultiArith accuracy from 92.0% to 87.0% and GSM8K from 68.0% to 61.0%.
+
+On its own benchmarks, PE2 delivers strong results. MultiArith improved from the "Let's think step by step" baseline (86.0% with text-davinci-003) to 92.3%, a 6.3 percentage point gain. GSM8K reached 64.0% (up from 60.9%). On counterfactual evaluation tasks (base-8 arithmetic, unusual chess rules), PE2 outperformed APO on 11 of 12 tasks, averaging 44.93% vs. APO's 38.03%. PE2 also improved an expert-written production prompt (over 5,000 tokens) by 8.0 F1 points.
+
+**GPO's direct comparison tells a different story.** On GPO's benchmark (BBH, GSM8K, MMLU, WSC, WebNLG), PE2 performs close to OPRO and consistently below GPO. PE2 scores 33.43 on BBH (vs. OPRO's 33.29 and GPO's 35.43), 25.33 on GSM8K (vs. OPRO's 26.67 and GPO's 28.33), and 38.07 on MMLU (vs. OPRO's 38.05 and GPO's 39.14). On BBH and MMLU, PE2 edges past OPRO by a hair; on GSM8K, OPRO actually beats PE2 (26.67 vs. 25.33). The reflection component adds negligible value on top of trajectory memory. GPO beats both by a clear margin on every task.
+
+This three-way comparison is the strongest evidence for GPO's headline claim. PE2 has both trajectory and reflection. GPO has trajectory but no reflection. OPRO has trajectory but no reflection either. **The reflection component does not consistently help over OPRO's simpler trajectory-only approach, and GPO's improvements (relevance-based retrieval, cosine decay) dominate the gains.** PE2's two LLM calls per step (gradient + update) are also more expensive than GPO's single call, so GPO achieves better results at lower cost.
+
+### PromptAgent: Optimization as Planning
+
+PromptAgent ([Wang et al., ICLR 2024](https://arxiv.org/abs/2310.16427)) reframed prompt optimization as a planning problem and applied Monte Carlo Tree Search (MCTS) (see @sec-math-mcts for a review of MCTS and the UCT formula). The MDP formulation:
+
+- **States** $s_t$: prompt versions
+- **Actions** $a_t$: refinements based on error analysis (feedback generated by reflecting on model failures)
+- **Rewards** $r(s_t, a_t)$: task accuracy on a held-out set
+- **Transitions** $p_O(s \mid s_t, a_t)$: the optimizer LLM generates a new prompt from the current one and the error feedback
+
+The UCT (Upper Confidence Bound for Trees) formula balances exploration and exploitation when selecting which branch to expand:
+
+$$
+a^*_t = \arg\max_{a_t'} \left[ \frac{Q(s_t, a_t')}{N(s_t, a_t')} + c \sqrt{\frac{\ln N(s_t)}{N(\text{ch}(s_t, a_t'))}} \right]
+$$ {#eq-promptagent-uct}
+
+where $Q$ is the cumulative reward, $N$ is the visit count, and $c = 2.5$ is the exploration constant. The first term exploits promising paths; the second explores under-visited ones.
+
+![PromptAgent convergence on the BBH causal judgment task, showing how MCTS explores the prompt space. The search concentrates in high-performance regions while maintaining exploratory branches. Source: Wang et al. (2023).](Automatic Prompt Optimization/images/promptagent-convergence.png){#fig-promptagent-convergence}
+
+The key advantage over single-trajectory methods: MCTS looks ahead. Before committing to a prompt refinement, it simulates the downstream consequences by expanding the tree further. If adding neurological symptom keywords would help accuracy but hurt conciseness three steps down the line, MCTS can detect this through simulation and choose a different refinement path. PromptAgent achieved 6--9% improvement over baselines across 12 tasks, including an F1 jump from 0.521 to 0.645 on NCBI disease NER along the best MCTS path.
+
+::: {.exercise-mcq correct="B"}
+
+PromptAgent uses MCTS to explore a tree of prompt refinements, where each node is a prompt version and each edge is a refinement action. What is the key advantage of MCTS's look-ahead capability compared to single-trajectory methods like GPO or ProTeGi?
+
+- MCTS generates higher-quality individual refinements because the UCT formula provides a better exploration-exploitation balance than UCB
+- MCTS can detect refinement dead-ends before committing: if a promising edit leads to degradation two steps later, simulation reveals this so the algorithm backtracks to a different branch
+- MCTS requires fewer total evaluations because tree search is inherently more efficient than linear search
+- MCTS produces more diverse final prompts because each branch of the tree represents a qualitatively different prompt
+
+::: {.feedback-correct}
+Correct! Single-trajectory methods (ProTeGi, GPO) commit to each refinement step before seeing its downstream consequences. If adding detailed diagnostic criteria helps accuracy now but makes the prompt too verbose to improve further, a single-trajectory optimizer discovers this too late. MCTS simulates future refinement steps before committing, so it can detect that a refinement path leads to a dead-end and backtrack to explore alternative branches. This look-ahead is why PromptAgent achieved 6-9% improvement over baselines: it avoids refinement paths that look locally promising but are globally suboptimal.
+:::
+
+::: {.feedback-incorrect}
+The advantage is not about individual refinement quality (A), evaluation efficiency (C), or final diversity (D). MCTS is actually more expensive per step than single-trajectory methods because it explores multiple branches. The key advantage is *look-ahead*: before committing to a refinement, MCTS simulates its downstream consequences by expanding the tree further. If a refinement leads to degradation in later steps, the algorithm discovers this through simulation and backtracks to try a different path. Single-trajectory methods cannot backtrack and must live with every committed step.
+:::
+
+:::
+
+
+### Comparative Analysis
+
+The evolutionary and search methods split along three axes:
+
+| Method | Search Type | Population? | Key Innovation | Best Result |
+|---|---|---|---|---|
+| EvoPrompt | GA / DE | Yes ($N$ prompts) | LLM as crossover/mutation | +25% on BBH |
+| PromptBreeder | Self-referential EA | Yes (prompts + mutation-prompts) | Co-evolves optimization strategy | Beats CoT on reasoning |
+| RLPrompt | Reinforcement learning | No (single policy) | Discovers uninterpretable prompts | High-performance gibberish |
+| StraGo | Strategic search | No (experience-guided) | Mitigates prompt drifting via positive+negative strategies | 79.77% BBH, +1.3% MedQA |
+| PE2 | Hybrid (trajectory + reflection) | No (beam search) | Combines OPRO's memory + ProTeGi's critique | 92.3% MultiArith, 64.0% GSM8K |
+| GPO | Gradient-inspired | No (trajectory memory) | Retrieval + cosine decay | +56.8% BBH, +62.6% MMLU (relative) |
+| PromptAgent | MCTS | Tree structure | Look-ahead via simulation | +9% on 12 tasks |
+
+The trade-offs are clear. Population-based methods (EvoPrompt, PromptBreeder) explore diverse regions but are computationally expensive (evaluating $N$ prompts per generation). Trajectory-based methods (GPO) are cheaper per step but follow a single path. Hybrid methods (PE2) combine trajectory and reflection but at the cost of an extra LLM call per step and diminishing returns from reflection noise. Tree-search methods (PromptAgent) explore branching paths but the branching factor grows exponentially.
+
+GPO's ablation results suggest a provocative conclusion: the field may have over-indexed on algorithmic sophistication. Simple design choices (trajectory retrieval over recency, generation over editing, cosine decay over fixed step sizes) contribute more than complex evolutionary or planning mechanisms. The next section pushes in the orthogonal direction: instead of optimizing one metric better, what if the real challenge is optimizing *multiple competing metrics simultaneously*?
+

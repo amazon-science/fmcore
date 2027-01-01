@@ -1,0 +1,246 @@
+## Anatomy of a Benchmark Paper {#sec-anatomy-benchmark}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [Ofir Press: How to Build Good Language Modeling Benchmarks](https://ofir.io/How-to-Build-Good-Language-Modeling-Benchmarks/) | Three properties: natural, automatically evaluatable, challenging (0.1–9% accuracy at launch) |
+| 2 | [DecodingTrust (NeurIPS 2023 D&B Best Paper)](https://arxiv.org/abs/2306.11698) | Multi-dimensional trustworthiness benchmark for GPT models |
+| 3 | [SWE-bench (ICLR 2024)](https://arxiv.org/abs/2310.06770) | Real-world software engineering benchmark from GitHub issues; 1.96% top accuracy at launch |
+| 4 | [GAIA: General AI Assistants Benchmark](https://arxiv.org/abs/2311.12983) | Multi-level difficulty; humans 92% vs GPT-4 with plugins 15% |
+| 5 | [WebArena (ICLR 2024)](https://arxiv.org/abs/2307.13854) | Realistic web environment benchmark; GPT-4 ~14% vs humans ~78% |
+| 6 | [LiveBench](https://arxiv.org/abs/2406.19314) | Contamination-resistant benchmark with frequently updated questions |
+| 7 | [MineDojo (NeurIPS 2022 D&B Best Paper)](https://arxiv.org/abs/2206.08853) | Open-ended embodied AI benchmark using Minecraft |
+| 8 | [Benchmark Data Contamination survey (arXiv:2406.04244)](https://arxiv.org/abs/2406.04244) | Mechanisms and impact of benchmark contamination in LLMs |
+| 9 | [BetterBench (Reuel et al., arXiv:2411.12990)](https://arxiv.org/abs/2411.12990) | 46 lifecycle criteria; Raji et al. benchmark definition; betterbench.stanford.edu |
+| 10 | [Stanford HAI: What Makes a Good AI Benchmark?](https://hai.stanford.edu/policy/what-makes-a-good-ai-benchmark) | Policy-facing summary of BetterBench; five lifecycle stages |
+| 11 | [Cameron R. Wolfe: "The Anatomy of an LLM Benchmark"](https://cameronrwolfe.substack.com/p/llm-bench) | Case-study survey of major LLM benchmarks and their design patterns |
+
+:::
+
+### How Benchmark Papers Differ from Dataset Papers
+
+A dataset and a benchmark are related but distinct concepts, and confusing them is one of the most common mistakes in D&B submissions. Understanding the difference is essential for knowing what your paper needs to contain.
+
+A **dataset** is a collection of data (e.g., images, text passages, question-answer pairs, sensor readings) organized for some purpose. The dataset paper's contribution is the data itself: its scale, quality, coverage, and documentation. When you publish a dataset, you are saying: "Here is valuable data. Use it for training, evaluation, analysis, or whatever purpose you see fit."
+
+A **benchmark** is a dataset plus an evaluation framework. It includes: (1) a **task definition** (a precise specification of what a system must do), (2) an **evaluation metric** (how performance is measured), (3) a **test set with ground truth** (labeled examples against which systems are scored), and (4) a **reporting protocol** (how results should be presented for comparability). When you publish a benchmark, you are saying: "Here is a challenge. Compete on it. Here is exactly how to measure success."
+
+The distinction matters because it changes what the paper must contain and what reviewers evaluate. A dataset paper needs documentation and baselines. A benchmark paper needs all of that *plus* a formal evaluation protocol, a justification of the metric, a human performance baseline, and an argument for why this benchmark tests something meaningful that existing benchmarks do not.
+
+Many papers are hybrids. PRISM ([Kirk et al., NeurIPS 2024](https://arxiv.org/abs/2404.16019)) provides both a dataset (the preference data from 75 countries, which can be used for training alignment models) and a benchmark (specific evaluation tasks with defined metrics for measuring cultural alignment). ClimSim ([Yu et al., NeurIPS 2023](https://arxiv.org/abs/2306.08754)) is primarily a dataset (training data for climate emulators) with benchmark elements (standard evaluation splits and metrics). DecodingTrust ([Wang et al., NeurIPS 2023](https://arxiv.org/abs/2306.11698)) is primarily a benchmark (eight evaluation dimensions with defined metrics and scoring protocols) built on top of carefully curated datasets. The emphasis tells you what kind of paper to write. If your primary contribution is "here is data, use it as you like," write a dataset paper (@sec-anatomy-dataset). If your primary contribution is "here is a challenge, compete on it," write a benchmark paper.
+
+For Dr. Chen, the distinction is important. Her 15,000 multilingual reasoning questions are a *dataset*, but her formal evaluation protocol (the task definition, the metric, the splits, and the leaderboard structure) makes it a *benchmark*. Her paper is a benchmark paper that contains a dataset, and the evaluation framework design is a central intellectual contribution.
+
+
+::: {.exercise-mcq correct="B"}
+
+Which package must a **benchmark** include beyond the raw examples, according to this section?
+
+- Only a README file with inspirational quotes
+- A task definition, metric, labeled test material, and reporting protocol
+- A leaderboard website with no written task specification
+- A single accuracy number computed by undisclosed prompts
+
+::: {.feedback-correct}
+Correct. The section defines a benchmark as **dataset plus evaluation framework**: what to do, how to score, what counts as ground truth, and how to report for comparability.
+:::
+
+::: {.feedback-incorrect}
+Not quite. A leaderboard without a frozen protocol is exactly the failure mode the misconception callout warns about. README prose alone does not substitute for **operational metrics** and **reproducible rules**.
+:::
+
+:::
+
+
+### The Three Properties of a Good Benchmark
+
+Ofir Press, the creator of SWE-bench, published a blog post in August 2024 titled ["How to Build Good Language Modeling Benchmarks"](https://ofir.io/How-to-Build-Good-Language-Modeling-Benchmarks/) that has become an influential reference for benchmark design. He argues that a strong benchmark should satisfy three properties simultaneously: **natural**, **automatically evaluatable**, and **challenging**. Each deserves careful examination.
+
+**Property 1: Natural.** Tasks should reflect real-world needs. A benchmark question should correspond to something that a human would actually want a system to do. SWE-bench ([Jimenez et al., ICLR 2024](https://arxiv.org/abs/2310.06770)) exemplifies this: its task is to resolve real GitHub issues. These are actual bugs and feature requests filed by real developers on real open-source projects. A system that solves SWE-bench tasks is directly useful. WebArena ([Zhou et al., ICLR 2024](https://arxiv.org/abs/2307.13854)) follows the same philosophy: its tasks involve navigating real websites (shopping, forums, wikis) to complete goals that a real user would have ("Find the cheapest product matching these criteria and add it to my cart"). GAIA ([Mialon et al., arXiv 2023](https://arxiv.org/abs/2311.12983)) asks questions that require real-world knowledge collection and synthesis, such as finding specific information by combining web searches, reading documents, and performing calculations.
+
+The opposite of a "natural" benchmark is a synthetic puzzle: contrived tasks that test an abstract capability but don't correspond to anything anyone actually needs. Pattern completion tests ("What number comes next: 2, 6, 12, 20, ...?"), logical deduction puzzles, or artificially constructed grammar exercises might measure intelligence in some abstract sense, but a system that excels at them isn't necessarily useful for any real-world application. Press argues that the "usefulness criterion" is the best filter: would a system that scored 100% on this benchmark be useful to someone? If yes, the benchmark is natural. If the answer is "useful for passing tests but not for anything else," the benchmark design needs rethinking.
+
+**Property 2: Automatically evaluatable.** Scoring must be objective and automated. For a benchmark to be widely adopted, researchers need to be able to evaluate their models without human judges. This means the evaluation metric must be computable from the model's output and the ground truth alone, without subjective interpretation. SWE-bench achieves this through unit tests. Each task has a test suite, and the model either passes all tests (success) or does not (failure). HumanEval uses the same approach for code generation: the model generates a function, and a battery of test cases verifies correctness. WebArena checks whether the final state of the web page matches the goal state (e.g., is the correct item in the cart?).
+
+This property sounds obvious but is surprisingly constraining. It effectively rules out benchmarks for open-ended generation (creative writing, open-ended dialogue), summarization (human judgment of summary quality), and other tasks where "correct" is subjective. Press acknowledges this: summarization is hard to benchmark precisely because evaluation is hard. Some benchmarks handle this by decomposing subjective tasks into objective sub-components. For example, factual accuracy can be checked automatically even if style cannot. However, truly open-ended tasks remain the frontier challenge for benchmark design.
+
+
+::: {.exercise-predict correct="C"}
+
+Before reading the numeric guidance for the **Challenging** property: what launch-time **top-model accuracy** band does Ofir Press recommend for a healthy LLM task benchmark?
+
+- 50–70% so users feel encouraged
+- Above 90% to match marketing expectations for frontier models
+- Roughly 0.1–9% so the suite stays informative before saturation
+
+::: {.predict-reveal}
+**The answer is C.** The section explains that very high launch scores collapse into **saturation** within months, while near-zero scores can **demotivate** participation. The **0.1–9%** band keeps variance between systems. If you picked a high band, you confused user comfort with **measurement discriminability**.
+:::
+
+:::
+
+
+::: {.callout-warning title="Common Misconception: 'Any dataset with a leaderboard is a benchmark'"}
+A leaderboard (a ranked list of model scores) is not a benchmark. A benchmark requires a formally defined task, a specified evaluation metric with precise computation rules, ground truth labels, and a reproducible evaluation protocol. You can create a leaderboard for anything (rank models by their perplexity on random web text), but that does not make it a benchmark unless you have also defined what the leaderboard is measuring, why it matters, and how scores should be computed and reported. The distinction matters for D&B submissions: putting your dataset on a leaderboard website does not transform it into a benchmark paper. You need the formal evaluation framework.
+:::
+
+**Property 3: Challenging.** Top accuracy at launch should sit in the 0.1–9% band. This is the most counterintuitive property. Press argues that a benchmark should be *hard enough that the best model at launch barely makes a dent*. His updated guidance (January 2025) suggests that maximum accuracy at launch should be between 0.1% and 9%. SWE-bench launched with a top accuracy of 1.96%. GAIA launched with GPT-4+plugins at 15% on easy questions (and much lower on hard ones). Humanity's Last Exam was designed to be at near-0% accuracy.
+
+The reasoning is pragmatic. If a benchmark launches and GPT-4 scores 80%, it will become *saturated* within a year as models improve. A saturated benchmark is meaningless as a discriminator. But if it launches at 2%, it will remain challenging and informative for years, providing a long runway for measuring progress. The benchmark becomes *more valuable as a research tool* precisely because it is hard.
+
+There is, however, a danger at the other extreme. If a benchmark is so hard that accuracy is essentially zero for all models (no meaningful variation in scores), researchers may disengage. There is no traction, no incremental progress to report, and no papers to write. The "sweet spot" of 0.1–9% provides enough variation to be informative (some models do better than others) while being far enough from ceiling to resist saturation.
+
+
+### A Formal Definition and a Lifecycle View of Benchmark Quality
+
+Ofir Press's three properties are an excellent *design heuristic* for builders of LLM task suites. Complementary to that heuristic, the research community has also worked toward **explicit definitions** and **checklists** that treat a benchmark as an engineered artifact with multiple lifecycle stages.
+
+Following [Raji et al. (NeurIPS 2021 Datasets & Benchmarks Track)](https://datasets-benchmarks-proceedings.neurips.cc/paper_files/paper/2021/file/084b6fbb10729ed4da8c3d3f5a3ae7c9-Paper-round2.pdf) as cited by [Reuel et al. (BetterBench, arXiv 2024)](https://arxiv.org/abs/2411.12990), a benchmark is
+
+> "a particular combination of a dataset or sets of datasets [...], and a metric, conceptualized as representing one or more specific tasks or sets of abilities, picked up by a community of researchers as a shared framework for the comparison of methods."
+
+That definition highlights why a leaderboard alone is not enough: you need a **shared** task + metric package that a community agrees to treat as comparable.
+
+BetterBench develops an assessment framework with **46 best-practice criteria** spanning design, implementation, documentation, maintenance, and (for guidance) retirement of benchmarks. The authors score **24 widely used benchmarks** (16 focused on foundation models and eight on non-FM settings), release a **minimum quality-assurance checklist**, and maintain a **living repository** of assessments at [betterbench.stanford.edu](https://betterbench.stanford.edu). Their notion of a **high-quality** benchmark is one that is **interpretable**, **clear about its intended purpose and scope**, and **usable** in practice ([Reuel et al., arXiv 2024](https://arxiv.org/abs/2411.12990)).
+
+The [Stanford HAI policy brief](https://hai.stanford.edu/policy/what-makes-a-good-ai-benchmark) distills the same work for policymakers. It organizes criteria around **five lifecycle stages**: (1) **Design** (14 criteria, including whether domain experts were involved), (2) **Implementation** (11 criteria, such as whether evaluation scripts are available), (3) **Documentation** (19 criteria, including licensing clarity), (4) **Maintenance** (three criteria, such as whether users have a feedback channel), and (5) **Retirement** (suggested practices rather than scored criteria for active benchmarks). One empirical pattern emphasized in the brief is that many popular benchmarks score **highest on design-stage criteria** and **lowest on implementation-stage criteria**, i.e., the gap between a compelling benchmark idea and a reproducible, script-backed evaluation pipeline is a recurring weakness.
+
+For your own benchmark paper, the practical upshot is simple: **treat implementation and documentation as part of the scientific contribution**, not as an afterthought. The three properties tell you what "good questions" look like; BetterBench-style checklists tell you what "a shippable evaluation product" looks like.
+
+
+::: {.exercise-mcq correct="A"}
+
+The Stanford HAI brief summarized here notes a recurring gap in BetterBench-style assessments. Where do many popular benchmarks score **highest versus lowest**?
+
+- Highest on design-stage criteria, weakest on implementation-stage criteria
+- Highest on marketing spend, weakest on citation count
+- Highest on retirement planning, weakest on task novelty
+- Highest on private test sets, weakest on documentation
+
+::: {.feedback-correct}
+Correct. The section highlights that compelling **ideas** often outpace **reproducible scripts, environments, and maintenance channels**, which undermines auditable comparisons.
+:::
+
+::: {.feedback-incorrect}
+Not quite. Re-read the pairing of **design** versus **implementation** quality: the policy brief stresses that strong concepts still fail when others cannot **run the same evaluation pipeline**.
+:::
+
+:::
+
+
+### Patterns Across Popular LLM Benchmarks (A Practitioner's Survey)
+
+Independent of conference checklists, [Cameron R. Wolfe's newsletter post *The Anatomy of an LLM Benchmark*](https://cameronrwolfe.substack.com/p/llm-bench) (Mar 30, 2026) provides a **case-study tour** of how influential LLM benchmarks combine data sourcing, quality control, scoring, and iterative refinement. The post is not a substitute for reading the primary papers, but it is a useful **map of recurring patterns**:
+
+- **Broad multitask suites (MMLU and descendants):** questions curated from public sources into multiple-choice format to keep scoring automatic; later extensions such as MMLU-Pro add harder, reasoning-heavy items and wider option sets; MMLU-Redux illustrates **quality audits** with re-annotation and measurable impact on rankings when flawed items are removed (see Wolfe's discussion and citations therein).
+- **Small, expert-written suites (GPQA):** difficulty enforced by expert authoring plus "Google-proof" non-expert validation, yielding subsets of varying stringency (Extended / Main / Diamond).
+- **Community-built suites (BIG-Bench):** heterogeneous task formats unified by programmatic APIs; normalized aggregation across tasks; later **hard subsets** (BBH) and **extra-hard replacements** (BBEH) respond to saturation.
+- **Instruction-following tests (IFEval, IFBench):** verifiable constraints with automated checks; also a cautionary note about **training overlap** when popular constraint taxonomies appear in post-training data.
+
+Wolfe also points readers toward **psychometrics-style** tools such as Item Response Theory for efficient or adaptive testing (for example *tinyBenchmarks* and *Fluid Language Model Benchmarking*; see his post for links). The through-line matches this section's lifecycle theme: modern benchmark work is rarely "publish a CSV and walk away." It is an ongoing negotiation between **task validity**, **automatic scoring**, **difficulty calibration**, and **contamination resistance**.
+
+
+### Benchmark Paper Structure
+
+The structural template for a benchmark paper differs from a dataset paper in important ways. The following page budget is based on analysis of accepted benchmark papers at NeurIPS D&B and related venues:
+
+| Section | Typical Pages | Purpose |
+|---|---|---|
+| **Introduction** | ~1.5 pages | Motivate the capability gap → define the task → preview the benchmark |
+| **Task Design** | ~1–1.5 pages | Formal task definition, evaluation protocol, difficulty levels, answer format |
+| **Data Collection / Construction** | ~1–1.5 pages | How tasks were created: source material, curation, filtering, validation |
+| **Evaluation Framework** | ~1–1.5 pages | Metrics, execution environment, human baseline, automated scoring |
+| **Experiments / Initial Results** | ~1.5–2 pages | Run frontier models, present results, analyze error patterns |
+| **Limitations & Ethics** | ~0.5 pages | Difficulty calibration limits, contamination risks, demographic biases |
+
+**Notice the difference from dataset papers:** benchmark papers have a **Task Design** section that dataset papers typically don't need (the task is implicit in the data), and the **Evaluation Framework** section is much more detailed (it specifies exactly how any future system should be evaluated, rather than just saying "we ran baselines").
+
+The Task Design section is a critical intellectual contribution. Consider how different benchmarks define their tasks:
+
+- **SWE-bench:** Given a GitHub issue description and the repository at the point the issue was filed, produce a patch that resolves the issue. Evaluated by running the repository's test suite before and after the patch. Three difficulty levels (Lite, Verified, Full) created by filtering for tasks with higher-quality test cases.
+
+- **GAIA:** Given a question that requires web browsing, file reading, and/or calculation, produce a concise answer. Three levels: Level 1 (few steps, minimal tool use), Level 2 (5+ steps, multiple tools), Level 3 (complex planning, many tools). Evaluated by exact match or semantic equivalence to a reference answer verified by human annotators.
+
+- **DecodingTrust:** Given a language model, evaluate it across eight trustworthiness dimensions: toxicity, stereotype bias, adversarial robustness, out-of-distribution robustness, privacy, machine ethics, fairness, and hallucination. Each dimension has its own dataset, metric, and evaluation protocol. A full radar chart shows multi-dimensional performance.
+
+Each of these task designs reflects genuine creative problem-solving. The intellectual contribution is not "we collected questions." It is "we designed an evaluation framework that measures a capability nobody could measure before."
+
+
+### The Benchmark Lifecycle: Saturation, Contamination, and Retirement
+
+Benchmarks are not permanent. They have a lifecycle, and understanding that lifecycle is essential for both benchmark creators and benchmark users.
+
+**Phase 1: Launch and Adoption.** The benchmark is introduced. Initial results show that existing models struggle. Researchers begin optimizing for the benchmark. Papers appear that propose methods specifically designed to improve performance.
+
+**Phase 2: Rapid Progress.** The benchmark becomes a standard evaluation point. Model scores improve rapidly. The benchmark appears in the evaluation tables of almost every relevant paper. This is the benchmark's period of maximum impact.
+
+**Phase 3: Saturation.** Performance approaches the ceiling (human-level accuracy or 100%). The benchmark loses its ability to discriminate between models. Everyone scores 95% or higher. GSM8K (grade school math) went from 35% accuracy with GPT-3 to over 99% with GPT-5-class models in roughly four years. MMLU scores above 80% have "lost predictive power" for distinguishing model quality. At this point, the benchmark is still useful as a *sanity check* (if your model doesn't pass GSM8K, something is wrong) but not as a *progress metric*.
+
+**Phase 4: Retirement or Renewal.** The saturated benchmark is either retired (dropped from standard evaluation suites) or renewed (harder versions are created: MMLU-Pro, GSM-Hard, SWE-bench Verified).
+
+
+::: {.exercise-order correct="B,C,D,A"}
+
+Arrange these **lifecycle stages** into the order presented in this section:
+
+- Maintainers ship harder variants (for example MMLU-Pro or verified subsets) after scores crowd the ceiling
+- Frontier models still fail often on the first public leaderboard
+- The suite becomes a standard column in comparison tables while scores climb quickly
+- Top systems approach human or near-perfect accuracy and discrimination collapses
+
+::: {.order-feedback}
+**Correct order: B, C, D, A.** The narrative moves from **launch** with low scores, through **rapid adoption** as the field optimizes, into **saturation** when everyone nears the ceiling, and finally **renewal** with harder tasks or environments.
+:::
+
+:::
+
+
+::: {.callout-note title="Think Hard: If your benchmark saturates in 6 months, was it a failure?"}
+Counterintuitively, fast saturation can be a sign of *success*, not failure. If a benchmark catalyzes rapid progress in a research area by spurring dozens of papers, new methods, and improved models, it has done its job exactly. SWE-bench launched at 1.96% and reached ~50% within two years, driving an entire subfield of AI-for-coding. It would be strange to call that a failure just because models improved quickly. The benchmark *caused* the improvement by defining the challenge clearly enough that researchers could attack it systematically. The issue is not whether benchmarks saturate (they all do), but whether there is a pipeline of *new benchmarks* ready to take over when saturation occurs. This is why benchmark creation is not a one-time effort but an ongoing research program.
+:::
+
+**The contamination problem** adds urgency to the lifecycle. As LLMs are trained on increasingly large swaths of the internet, the probability that benchmark test sets appear in training data increases. This is benchmark data contamination, and its effects are documented and severe. A 2024 survey ([arXiv:2406.04244](https://arxiv.org/abs/2406.04244)) found that contamination can inflate reported accuracy by up to 13 percentage points. The mechanisms include:
+
+- **Direct contamination:** The benchmark's test set appears verbatim in the training corpus (e.g., via web scraping of benchmark hosting sites or papers that reproduce examples)
+- **Soft contamination:** The training corpus contains semantically similar content (paraphrased versions, solutions to the same problems)
+- **Instruction-tuning contamination:** Even if the base model was not contaminated, fine-tuning datasets may include benchmark questions as training examples for instruction following
+
+This creates a vicious cycle: the more popular a benchmark becomes, the more likely it is to leak into training data, and the less reliable it becomes as an evaluation tool. Solutions are emerging:
+
+- **Dynamic benchmarks** like LiveBench ([White et al., arXiv 2024](https://arxiv.org/abs/2406.19314)) update their questions frequently (monthly), so any leaked questions quickly become outdated
+- **Contamination-resistant designs** construct questions that are provably post-training-cutoff (LiveCodeBench uses programming problems published after the model's training data cutoff date)
+- **Private test sets** keep the test questions hidden from the public (only submission-based evaluation is available)
+- **Constructed difficulty** like Humanity's Last Exam creates questions so novel and difficult that they are unlikely to appear in any existing corpus
+
+
+### Types of Benchmark Contributions
+
+Not all benchmarks are "answer 100 questions." The D&B track accepts a rich variety of benchmark designs, and understanding the taxonomy helps you identify where your work fits:
+
+| Type | What It Is | Examples |
+|---|---|---|
+| **Task benchmarks** | Static set of questions/tasks with ground-truth answers | MMLU, HELM, SuperGLUE |
+| **Agent/environment benchmarks** | The benchmark IS an interactive environment that agents operate in | SWE-bench, WebArena, MineDojo, OSWorld |
+| **Safety/trustworthiness benchmarks** | Measure non-functional properties: toxicity, bias, privacy, robustness | DecodingTrust, PRISM, ST-WebAgentBench |
+| **Domain-specific benchmarks** | Targeted at specific professional/scientific fields | MedCalc-Bench (clinical), ChaosBench (climate), CTIBench (cybersecurity) |
+| **Meta-benchmarks** | Aggregate across many tasks into a unified evaluation suite | HELM, BIG-bench, Open LLM Leaderboard |
+
+**Agent/environment benchmarks** deserve special attention because they represent a fundamentally different benchmark design. In a traditional task benchmark, the model reads a question and produces an answer. It is stateless and non-interactive. In an environment benchmark, the model *acts* in a simulated world, observes consequences, and takes further actions. SWE-bench provides a full repository that the agent must edit and test. WebArena provides a suite of real websites (e-commerce, forums, wikis) that the agent navigates via browser automation. MineDojo ([Fan et al., NeurIPS 2022](https://arxiv.org/abs/2206.08853)) provides a Minecraft environment that the agent explores and manipulates. These are not just "harder questions." They require fundamentally different evaluation infrastructure: sandboxed execution environments, state tracking, multi-step evaluation, and safety guardrails.
+
+::: {.callout-note title="Think Hard: The contamination paradox: how do you break the cycle?"}
+The more popular a benchmark becomes, the more likely it is to end up in LLM training data, and the less useful it becomes. But unpopular benchmarks are useless by definition (nobody evaluates against them). This creates a fundamental tension. Dynamic benchmarks (frequently updated) address the temporal dimension but are expensive to maintain. Private test sets prevent leakage but reduce transparency and reproducibility. Some researchers propose "contamination-adjusted scores" that estimate true performance from observed performance minus estimated contamination, but reliable estimation of contamination rates remains an open problem. The most promising direction may be *execution-based benchmarks* like SWE-bench. Because evaluation requires running code in a sandbox, even if the model has "seen" the problem, it still needs to produce a working solution. This is much harder to fake than memorizing an answer. The contamination paradox remains open, and navigating it is one of the central challenges for benchmark researchers in the LLM era.
+:::
+
+
+### Worked Example: Dr. Chen's Benchmark Design
+
+Dr. Chen applies the three-property test to her multilingual reasoning benchmark:
+
+**Natural?** Yes. Her questions test multilingual reasoning, a capability that matters for deploying LLMs in the 40 languages represented in her dataset. A system that scores well on her benchmark would be genuinely useful for multilingual applications. The questions are derived from real educational content and reasoning tasks used in schools across participating countries, not synthetic puzzles.
+
+**Automatically evaluatable?** Partially. Her multiple-choice questions can be scored by exact match (accuracy). Her free-form reasoning questions are harder. She uses her novel scoring algorithm, but she needs to validate that it correlates with human judgments (which she has, on a subset). She reports both automatic metrics and human evaluation on a 500-question calibration set.
+
+**Challenging?** She checks by running GPT-4, Claude 3, and Gemini Pro. Overall accuracy: 62% (GPT-4), 58% (Claude 3), 54% (Gemini Pro). For low-resource languages, accuracy drops to 20–35%. This is in the right range for a benchmark: not saturated (plenty of room for improvement) but not so low that progress seems impossible. She highlights the low-resource language performance gap as a particularly rich area for future research.
+
+Her task design includes three difficulty levels (following GAIA's model): Level 1 (basic factual reasoning), Level 2 (multi-step reasoning requiring background knowledge), and Level 3 (complex reasoning requiring synthesis across documents). She reports results broken down by level and by language, creating a rich evaluation grid that researchers can use to identify specific model weaknesses.

@@ -1,0 +1,26 @@
+---
+title: "LLM/VLM Agentic Systems — From Foundations to Frontiers"
+filters:
+  - ../_extensions/pandoc-ext/diagram/diagram.lua
+
+---
+
+{{< include "LLM and VLM Agentic Systems/_01-introduction.qmd" >}}
+
+{{< include "LLM and VLM Agentic Systems/_02-what-is-an-agent.qmd" >}}
+
+{{< include "LLM and VLM Agentic Systems/_03-reasoning-and-acting.qmd" >}}
+
+{{< include "LLM and VLM Agentic Systems/_04-tools-memory-grounding.qmd" >}}
+
+{{< include "LLM and VLM Agentic Systems/_05-multi-agent-systems.qmd" >}}
+
+{{< include "LLM and VLM Agentic Systems/_06-real-world-agents.qmd" >}}
+
+{{< include "LLM and VLM Agentic Systems/_07-engineering-stack.qmd" >}}
+
+{{< include "LLM and VLM Agentic Systems/_08-agents-in-practice.qmd" >}}
+
+{{< include "LLM and VLM Agentic Systems/_09-frontiers.qmd" >}}
+
+{{< include "LLM and VLM Agentic Systems/_99-closing.qmd" >}}

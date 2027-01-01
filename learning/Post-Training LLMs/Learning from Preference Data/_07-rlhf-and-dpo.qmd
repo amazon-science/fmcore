@@ -1,0 +1,259 @@
+## From Classical Models to LLM Alignment: Reward Models, RLHF, and DPO {#sec-rlhf-dpo}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [DPO (Rafailov et al. 2023)](https://arxiv.org/abs/2305.18290) | BT reparameterization, DPO loss derivation |
+| 2 | [InstructGPT (Ouyang et al. 2022)](https://arxiv.org/abs/2203.02155) | 3-stage RLHF pipeline |
+| 3 | [Christiano et al. (2017)](https://arxiv.org/abs/1706.03741) | Foundational RLHF from trajectory preferences |
+| 4 | [Unification Survey (Raheja & Pochhi 2026)](https://arxiv.org/abs/2601.06108) | Three-axis taxonomy: IPO/KTO/SimPO |
+| 5 | [Lilian Weng, "Reward Hacking in RL" (2024)](https://lilianweng.github.io/posts/2024-11-28-reward-hacking/) | Taxonomy of reward hacking failure modes |
+| 6 | [Cameron Wolfe, "Reward Models" (2024)](https://cameronrwolfe.substack.com/p/reward-models) | BT as RM foundation, practical training |
+| 7 | [Nathan Lambert, "The DPO Debate" (2024)](https://www.interconnects.ai/p/the-dpo-debate) | DPO vs PPO driven by data quality |
+| 8 | [BAIR Blog, "Rethinking PPO in RLHF" (P3O, 2023)](https://bair.berkeley.edu/blog/2023/10/16/p3o/) | Pairwise-absolute mismatch |
+| 9 | Existing: `Post-Training LLMs/Policy Gradient/2.1...` | DPO derivation with $Z(x)$ cancellation |
+
+:::
+
+### From $\lambda_i$ to $R_\theta(x, y)$: The Conceptual Leap
+
+The path from the classical BT model to the neural reward model is surprisingly short. The mathematics stays the same; only the parameterization becomes more powerful.
+
+**Static BT (Section 2).** Each TTS engine $i$ has a fixed skill parameter $\lambda_i$. The preference probability is $P(i \succ j) = \sigma(\lambda_i - \lambda_j)$. There are $C$ parameters for $C$ engines.
+
+**Contextual BT (Section 6).** Skill depends on the input text: $\lambda_i(x) = \lambda_i + \phi(x)^T \beta_i$. The preference probability is $P(i \succ j \mid x) = \sigma(\lambda_i(x) - \lambda_j(x))$. There are $C \times (K+1)$ parameters (base skill + feature interaction per engine).
+
+**Neural BT.** Replace the linear function with a neural network $R_\theta(x, y)$, where $x$ is the input (prompt, text) and $y$ is the output (TTS audio, LLM response). This network consumes the raw input-output pair and produces a single scalar "reward." The preference probability is:
+
+$$
+P(y_w \succ y_l \mid x) = \sigma(R_\theta(x, y_w) - R_\theta(x, y_l))
+$$ {#eq-neural-bt}
+
+The formula is the same BT model. The same logistic sigmoid. The same interpretation: the probability of preferring $y_w$ over $y_l$ is a function of the difference in their "quality scores." The only change is that $R_\theta$ is now computed by a neural network with millions (or billions) of parameters, instead of a per-item table lookup.
+
+For TTS, the architecture might be an audio encoder (extracting features from the waveform), followed by a pooling layer (producing a fixed-length vector), followed by an MLP with a single scalar output. For LLMs, the architecture is simpler: take the language model itself (e.g., a pretrained transformer), then add a linear "reward head" that maps the final hidden state to a scalar.
+
+The TTS reward model and the LLM reward model use the same loss function. The same math. Different modalities.
+
+::: {.callout-note title="Think Hard: Are all reward models trained with BT?"}
+The classifier-based reward model described above (LLM backbone + linear scalar head, trained with BT loss) is the standard approach for preference-based alignment. But as [Cameron Wolfe](https://cameronrwolfe.substack.com/p/reward-models) surveys, the RM landscape is broader. **LLM-as-a-Judge** approaches prompt a language model to provide a preference score directly, bypassing the scalar head entirely. **Outcome Reward Models (ORMs)** predict the probability that a completion is the correct answer, making per-token predictions rather than a single sequence-level score; Wolfe describes them as "language models, with a small scalar head that outputs predictions on a per-token basis." **Process Reward Models (PRMs)** go further, assigning rewards after every step in a chain-of-thought reasoning process, providing more granular supervision. PRMs require step-level training data, which is expensive to collect but central to reasoning model training. The BT-trained classifier RM remains the workhorse for open-ended preference alignment, but these alternatives show that "reward" can come from many sources beyond pairwise human comparisons.
+:::
+
+### Training the Reward Model
+
+The reward model (RM) is trained on a dataset of human preference pairs: $\{(x, y_w, y_l)\}$, where $y_w$ is the preferred response and $y_l$ is the dispreferred response. The loss is the negative log-likelihood of the BT model:
+
+$$
+\mathcal{L}_{RM} = -\mathbb{E}_{(x, y_w, y_l)} \left[\log \sigma(R_\theta(x, y_w) - R_\theta(x, y_l))\right]
+$$ {#eq-rm-loss}
+
+The loss is exactly the BT log-likelihood from @eq-bt-loglik, but with a neural network instead of per-item parameters. Each training step:
+
+1. **Two forward passes:** Compute $R_\theta(x, y_w)$ and $R_\theta(x, y_l)$ for the same prompt $x$.
+2. **Compute the difference:** $\Delta = R_\theta(x, y_w) - R_\theta(x, y_l)$.
+3. **Sigmoid and log:** $\mathcal{L} = -\log \sigma(\Delta)$.
+4. **Backprop:** Update $\theta$ to increase $\Delta$ (make the reward of the preferred response higher).
+
+**Worked numerical example.** Suppose the initial scores are $R_\theta(x, y_w) = 1.5$ and $R_\theta(x, y_l) = 1.2$. The difference is $\Delta = 0.3$. The loss is $-\log \sigma(0.3) = -\log(0.574) = 0.555$. After a gradient step, the updated scores become $R_\theta(x, y_w) = 2.1$ and $R_\theta(x, y_l) = 0.9$. Now $\Delta = 1.2$, and the loss drops to $-\log \sigma(1.2) = -\log(0.769) = 0.263$. The loss decreased because the model now assigns a larger gap between the preferred and dispreferred responses.
+
+**Evaluation.** The primary metric for a reward model is **pairwise preference accuracy**: on a held-out test set, what fraction of pairs does the model rank correctly?
+
+$$
+A = \frac{1}{N}\sum_{n=1}^{N} \mathbb{1}\left(R_\theta(x_n, y_w^{(n)}) > R_\theta(x_n, y_l^{(n)})\right)
+$$
+
+A random model achieves 50%. Average test loss is a secondary metric; avoid tracking absolute average reward, which is meaningless due to BT's scale indeterminacy. One important caveat: as the [RewardBench](https://arxiv.org/abs/2403.13787) evaluation framework and its follow-up analysis by [Ivison et al. (2024)](https://arxiv.org/abs/2406.09279) demonstrate, **RM pairwise accuracy does not directly predict downstream LLM performance**. A larger, more accurate RM does not always produce a better policy after RL fine-tuning. Data quality matters more than RM size: switching from a noisy preference dataset to a high-quality one (like [UltraFeedback](https://arxiv.org/abs/2310.01377)) has a far bigger impact on final LLM quality than scaling the RM from 13B to 70B parameters ([Wolfe, 2025](https://cameronrwolfe.substack.com/p/reward-models)).
+
+::: {.callout-warning title="Common Misconception: Higher absolute reward means a better response"}
+Only reward **differences** are meaningful. The BT model has scale indeterminacy: adding a constant to all rewards changes nothing. If $R_\theta(x, y_1) = 5.0$ and $R_\theta(x, y_2) = 3.0$, the model says $y_1$ is preferred. If we add 100 to both ($105.0$ and $103.0$), the preference is identical. Reporting "this response got a reward of 5.0" is meaningless without a reference point. The standard practice is to normalize rewards relative to the SFT model's average: $R'_\theta(y) = R_\theta(y) - \mathbb{E}_{\hat{y} \sim \pi_{SFT}}[R_\theta(\hat{y})]$.
+:::
+
+### The RLHF Pipeline: SFT $\to$ Reward Model $\to$ PPO
+
+The full RLHF pipeline, as implemented in InstructGPT ([Ouyang et al., 2022](https://arxiv.org/abs/2203.02155)), has three stages:
+
+**Stage 1: Supervised Fine-Tuning (SFT).** Take a pretrained language model and fine-tune it on a curated dataset of high-quality demonstrations (prompt-response pairs). This stage teaches the model the *format* of desired outputs: instruction-following, conversational tone, structured answers. The result is $\pi_{SFT}$.
+
+**Stage 2: Reward Model Training.** Collect human preference data: for each prompt $x$, generate two responses from $\pi_{SFT}$, ask an annotator which they prefer, record $(x, y_w, y_l)$. Train a reward model $R_\theta$ using the BT loss from @eq-rm-loss. InstructGPT collected human-labeled comparisons between model outputs on prompts from the OpenAI API, using a team of 40 contractors ([Ouyang et al., 2022](https://arxiv.org/abs/2203.02155)).
+
+**Stage 3: RL Fine-Tuning via PPO.** Optimize the language model's policy $\pi_\theta$ to maximize the learned reward, subject to a KL divergence penalty that prevents the policy from diverging too far from the SFT model $\pi_{ref} = \pi_{SFT}$ (see @sec-math-background for a review of KL divergence):
+
+$$
+\max_{\pi_\theta} \; \mathbb{E}_{x \sim \mathcal{D}, \; y \sim \pi_\theta(\cdot|x)} \left[R_\phi(x, y)\right] - \beta \cdot D_{KL}\left(\pi_\theta(\cdot|x) \;\|\; \pi_{ref}(\cdot|x)\right)
+$$ {#eq-rlhf-objective}
+
+The KL penalty serves two purposes. First, it prevents **reward hacking**: without the penalty, the policy would find adversarial inputs that exploit flaws in the reward model. As [Lilian Weng](https://lilianweng.github.io/posts/2024-11-28-reward-hacking/) catalogs, reward hacking comes in many forms. The policy might mimic the annotator's known biases, such as flattery or confirming the user's stated opinions (a phenomenon Weng calls *sycophancy*). It might produce text that "games" surface-level patterns in the reward model without being genuinely helpful. In code generation, reward-hacked policies have been observed to modify unit tests rather than fix bugs, because the RM scores "passing tests" highly regardless of *how* they pass.
+
+Second, the KL penalty maintains generation quality: the SFT model already produces grammatical, coherent text, and we do not want to destroy that by chasing reward too aggressively.
+
+The optimization in Stage 3 uses Proximal Policy Optimization (PPO), a reinforcement learning algorithm. Each training step: sample a batch of prompts, generate responses from $\pi_\theta$, score them with $R_\phi$, compute the PPO objective (reward minus KL penalty), and update $\pi_\theta$.
+
+::: {.callout-note title="Think Hard: The pairwise-absolute mismatch in RLHF"}
+There is a subtle tension at the heart of the RLHF pipeline, highlighted by the [BAIR P3O blog post](https://bair.berkeley.edu/blog/2023/10/16/p3o/). The reward model is trained on **pairwise** comparisons ("Is $y_w$ better than $y_l$?"), which means it only learns to get the *sign* of the reward difference right. But PPO uses the reward model's output as an **absolute** scalar signal: it treats $R_\phi(x, y) = 5.0$ very differently from $R_\phi(x, y) = 3.0$, even though the pairwise training never taught the model what "5.0 vs. 3.0" means in absolute terms. This mismatch can cause instability during PPO training, because the policy optimizer reads meaning into reward magnitudes that were never calibrated. The P3O method proposes applying pairwise (comparative) learning throughout the entire pipeline, not just in the RM stage, to avoid this inconsistency. DPO sidesteps this problem entirely: it never extracts an absolute reward from the model, working only with log-probability *ratios*.
+:::
+
+![The RLHF pipeline from Christiano et al. (2017): a human provides preference labels on pairs of trajectory segments, which are used to train a reward model. Source: Christiano et al. (2017), Figure 1.](Learning from Preference Data/images/christiano-preference-learning-setup.png){#fig-christiano-setup}
+
+::: {.exercise-mcq correct="D"}
+
+A reward model achieves 75% pairwise preference accuracy on a held-out test set. A colleague suggests also tracking the "average absolute reward" across test prompts as a quality metric. Why is this second metric uninformative?
+
+- Average absolute reward is only meaningful for models trained with PPO, not for standalone reward models.
+- The test set is too small to produce a reliable average; you would need at least 10K examples.
+- Average absolute reward reflects how long the model's outputs are, not how good they are.
+- The BT model has scale indeterminacy: adding a constant to all rewards changes the average but does not change any pairwise preference. Absolute reward values are arbitrary.
+
+::: {.feedback-correct}
+Correct! The BT loss $-\log \sigma(R_\theta(x, y_w) - R_\theta(x, y_l))$ depends only on reward *differences*. You can add any constant $c$ to all reward outputs without changing the loss, the gradients, or the model's preference rankings. The absolute average $\mathbb{E}[R_\theta(x, y)]$ shifts by $c$ and carries no information about model quality. Only differences (or a normalized reference like $R_\theta(y) - \mathbb{E}_{\hat{y} \sim \pi_{SFT}}[R_\theta(\hat{y})]$) are meaningful.
+:::
+
+::: {.feedback-incorrect}
+Not quite. The key issue is BT's scale indeterminacy (option D). The BT training loss depends only on the *difference* $R_\theta(x, y_w) - R_\theta(x, y_l)$, not on the absolute values. Adding any constant to all rewards leaves the loss unchanged, so the model's absolute reward scale is arbitrary. Option A is wrong because the issue applies to all BT-trained models. Option B confuses statistical power with a fundamental modeling property. Option C describes one form of reward hacking but is not the reason absolute reward is uninformative.
+:::
+
+:::
+
+One practical difficulty of RLHF is the four-model memory problem. During PPO training, you need four models in memory simultaneously: the policy $\pi_\theta$ being optimized, the value function (critic) for PPO, the frozen reward model $R_\phi$, and the frozen reference policy $\pi_{ref}$ for the KL penalty. For large language models, this memory cost is enormous.
+
+### DPO: Eliminating the Reward Model
+
+**Direct Preference Optimization (DPO)**, proposed by [Rafailov et al. (2023)](https://arxiv.org/abs/2305.18290), eliminates the reward model and the RL step entirely through a reparameterization of the BT loss. The key insight unfolds in four steps, each building on the previous.
+
+::: {.exercise-predict correct="B"}
+
+The RLHF pipeline uses PPO to optimize the policy against the learned reward model $R_\phi$. The reward model was trained on *pairwise* comparisons ("Is $y_w$ better than $y_l$?"), which means it only learns to get reward *differences* right. But PPO treats $R_\phi(x, y)$ as an *absolute* scalar. Before reading the "Think Hard" box below: what problem does this pairwise-absolute mismatch cause during PPO training?
+
+- PPO converges to a policy that always copies the reference model $\pi_{ref}$, because the absolute reward has no meaningful zero point.
+- PPO reads meaning into reward magnitudes that were never calibrated, causing training instability when the reward model assigns arbitrary absolute scales.
+- PPO cannot compute gradients through the reward model, because pairwise comparisons are non-differentiable.
+
+::: {.predict-reveal}
+**The answer is B.** The reward model was trained to rank pairs correctly (get the *sign* of $R_\theta(x, y_w) - R_\theta(x, y_l)$ right), but PPO treats the absolute value $R_\phi(x, y) = 5.0$ very differently from $R_\phi(x, y) = 3.0$. Since the pairwise BT loss has scale indeterminacy, the reward model never learned what "5.0 vs. 3.0" means in absolute terms. PPO's policy gradient amplifies these uncalibrated magnitudes, leading to instability. The P3O method addresses this by keeping the entire pipeline pairwise. DPO sidesteps the problem entirely by never extracting an absolute reward, working only with log-probability *ratios*.
+:::
+
+:::
+
+**Step 1: The KL-constrained objective has a closed-form optimal policy.** The RLHF objective @eq-rlhf-objective is a constrained optimization problem: maximize reward while staying close to the reference policy. This constrained problem has an analytical solution. The optimal policy is a Boltzmann distribution:
+
+$$
+\pi^*(y \mid x) = \frac{1}{Z(x)} \pi_{ref}(y \mid x) \exp\left(\frac{1}{\beta} r(x, y)\right)
+$$ {#eq-optimal-policy}
+
+where $Z(x) = \sum_y \pi_{ref}(y \mid x) \exp(\frac{1}{\beta} r(x, y))$ is the partition function (a normalizing constant that ensures probabilities sum to 1). The equation says: the optimal policy is the reference policy, reweighted by the exponentiated reward.
+
+**Step 2: Rearrange to express the reward in terms of the policy.** Taking the log of @eq-optimal-policy and rearranging:
+
+$$
+r(x, y) = \beta \log \frac{\pi^*(y \mid x)}{\pi_{ref}(y \mid x)} + \beta \log Z(x)
+$$ {#eq-reward-from-policy}
+
+The result is remarkable: the reward is a function of the policy and the reference policy, plus a prompt-dependent constant $\beta \log Z(x)$.
+
+**Step 3: Substitute into the BT model.** The BT preference probability is:
+
+$$
+P(y_w \succ y_l \mid x) = \sigma(r(x, y_w) - r(x, y_l))
+$$
+
+Substituting @eq-reward-from-policy:
+
+$$
+P(y_w \succ y_l \mid x) = \sigma\left(\beta \log \frac{\pi^*(y_w \mid x)}{\pi_{ref}(y_w \mid x)} + \beta \log Z(x) - \beta \log \frac{\pi^*(y_l \mid x)}{\pi_{ref}(y_l \mid x)} - \beta \log Z(x)\right)
+$$
+
+**The $Z(x)$ terms cancel.** This is the key mathematical moment. BT only cares about reward *differences*. The $\beta \log Z(x)$ is a constant (for a given prompt $x$) that appears in both rewards and subtracts away:
+
+$$
+P(y_w \succ y_l \mid x) = \sigma\left(\beta \left(\log \frac{\pi^*(y_w \mid x)}{\pi_{ref}(y_w \mid x)} - \log \frac{\pi^*(y_l \mid x)}{\pi_{ref}(y_l \mid x)}\right)\right)
+$$ {#eq-dpo-probability}
+
+**Step 4: The DPO loss.** Replace $\pi^*$ with the trainable policy $\pi_\theta$ and maximize the log-likelihood of the preference data:
+
+$$
+\mathcal{L}_{DPO}(\pi_\theta) = -\mathbb{E}_{(x, y_w, y_l)}\left[\log \sigma\left(\beta \left(\log \frac{\pi_\theta(y_w \mid x)}{\pi_{ref}(y_w \mid x)} - \log \frac{\pi_\theta(y_l \mid x)}{\pi_{ref}(y_l \mid x)}\right)\right)\right]
+$$ {#eq-dpo-loss}
+
+This loss requires only two models: $\pi_\theta$ (the policy being trained) and $\pi_{ref}$ (the frozen reference policy). No reward model. No RL. No PPO. Just a classification loss on preference pairs, where the "logit" is the difference in log-probability ratios.
+
+The slogan from Rafailov et al.: **"Your language model is secretly a reward model."** The implicit reward is $r(x, y) = \beta \log(\pi_\theta(y \mid x) / \pi_{ref}(y \mid x))$ plus a constant.
+
+::: {.exercise-fillin}
+
+Complete the DPO derivation by filling in the missing quantities:
+
+1. The optimal policy for the KL-constrained RLHF objective is the Boltzmann distribution shown in the derivation above.
+2. Rearranging gives the reward as the log-ratio of optimal and reference policies, plus what additional term? {A|A: the partition function term|B: the KL divergence between policies|C: the log of the reference policy}
+3. Substituting into the BT preference model, the term from step 2 cancels because it is a {B|A: function of the two responses that sums to zero|B: prompt-dependent constant shared by both rewards|C: negligibly small quantity that can be dropped}.
+4. The DPO "logit" is the difference of two log-probability ratios. The second ratio (for the dispreferred response) is: {C|A: the explicit reward model score|B: only the log-probability under the trainable policy|C: the log-probability ratio of the trainable and reference policies for the dispreferred response}.
+
+::: {.fillin-feedback}
+**Step 2: A.** Taking the log of the optimal policy equation and rearranging gives $r(x, y) = \beta \log \frac{\pi^*(y \mid x)}{\pi_{ref}(y \mid x)} + \beta \log Z(x)$. The partition function $Z(x)$ absorbs the normalization constant.
+
+**Step 3: B.** The term $\beta \log Z(x)$ depends only on the prompt $x$, not on which response ($y_w$ or $y_l$) is being evaluated. Since the BT model takes the *difference* of rewards, this shared constant cancels: $\beta \log Z(x) - \beta \log Z(x) = 0$.
+
+**Step 4: C.** The DPO logit is the difference of two log-probability *ratios*, each comparing the trainable policy to the frozen reference. This is why DPO needs only two models ($\pi_\theta$ and $\pi_{ref}$), not four.
+:::
+
+:::
+
+![DPO directly optimizes the policy using preference data, bypassing the reward model and RL stages of the traditional RLHF pipeline. Source: Rafailov et al. (2023), Figure 1.](Learning from Preference Data/images/dpo-vs-rlhf-pipeline.png){#fig-dpo-pipeline}
+
+::: {.exercise-order correct="D,B,C,A"}
+
+Arrange these DPO limitations in order from most fundamental (inherent to the mathematical formulation) to most contingent (depends on implementation choices):
+
+- DPO is sensitive to the learning rate schedule used during fine-tuning.
+- Likelihood displacement: decreasing $\pi_\theta(y_l \mid x)$ can inadvertently increase the probability of other undesirable outputs.
+- DPO cannot use unpaired binary feedback ("this response was good"), only explicit $(y_w, y_l)$ pairs.
+- DPO's implicit reward $\beta \log(\pi_\theta / \pi_{ref})$ is harder to inspect and audit than an explicit reward model's output.
+
+::: {.order-feedback}
+**Correct order: D, B, C, A.** The inability to inspect implicit rewards (D) is baked into DPO's design: there is no explicit $R_\phi$ to query, so understanding *why* the model prefers a response requires reconstructing the implicit reward from log-probability ratios. Likelihood displacement (B) is a mathematical consequence of optimizing a softmax distribution: probability mass must go somewhere, and reducing $P(y_l)$ redistributes mass to all other outputs, including undesirable ones. The paired-data requirement (C) follows from the BT preference model that DPO inherits, though methods like KTO remove this constraint by changing the loss function. Learning rate sensitivity (A) is a practical engineering concern common to all fine-tuning methods, not specific to DPO's formulation.
+:::
+
+:::
+
+### RLHF vs. DPO: A Comparison
+
+| Property | RLHF (PPO) | DPO |
+|---|---|---|
+| **Models during training** | 4 (policy, critic, RM, reference) | 2 (policy, reference) |
+| **Training stages** | 3 (SFT, RM, PPO) | 2 (SFT, DPO) |
+| **Stability** | Low (PPO is finicky) | High (classification loss) |
+| **Hyperparameters** | Many (PPO lr, clip, epochs, etc.) | Few ($\beta$, lr) |
+| **Can use existing RM** | Yes | No (bypasses RM) |
+| **Data format** | Preference pairs | Preference pairs |
+| **Limitations** | Reward hacking, 4-model memory | Likelihood displacement, SFT sensitivity |
+
+**DPO's limitations:**
+
+- **Likelihood displacement.** DPO increases $\pi_\theta(y_w \mid x)$ and decreases $\pi_\theta(y_l \mid x)$. But because the policy is a distribution over all possible outputs, decreasing the probability of $y_l$ can inadvertently increase the probability of other undesirable outputs.
+- **SFT sensitivity.** The quality of the reference policy $\pi_{ref}$ matters greatly. If $\pi_{ref}$ is poor, DPO cannot deviate far from it (the log-ratio penalizes large deviations).
+- **Requires paired data.** DPO needs explicit $(y_w, y_l)$ pairs for each prompt. It cannot use unpaired binary feedback ("this response was good" / "this response was bad").
+
+![Reward vs. KL divergence frontier: DPO achieves a better trade-off than PPO on summarization. Source: Rafailov et al. (2023), Figure 3.](Learning from Preference Data/images/dpo-reward-kl-frontier.png){#fig-dpo-frontier}
+
+### Beyond DPO: A Brief Survey
+
+DPO sparked a family of follow-up methods, each modifying different aspects of the BT-derived loss. The three-axis framework of [Raheja and Pochhi (2026)](https://arxiv.org/abs/2601.06108) organizes these along: **(a) preference model** (BT, Thurstone, others), **(b) regularization** (KL penalty, direct constraints), **(c) data distribution** (paired, unpaired, ranked).
+
+**IPO (Identity Preference Optimization).** Adds explicit regularization to prevent overfitting to the preference data. When the training set is small or noisy, IPO prevents the model from becoming too confident.
+
+**KTO (Kahneman-Tversky Optimization).** Works with **unpaired binary feedback**: "this response is good" or "this response is bad," without needing explicit preference pairs. This format dramatically expands the usable data (most user feedback is thumbs up/down, not A-vs-B comparisons).
+
+**SimPO.** Eliminates the reference model entirely, using length-normalized log-probabilities. Training requires only one model.
+
+**ORPO.** Merges SFT and preference tuning into a single training stage.
+
+The key point is that **all of these methods are variations on the same BT-derived loss function**. They differ in how they handle regularization (KL penalty vs. explicit margin vs. none), data format (paired vs. unpaired vs. ranked), and architectural simplifications (reference model vs. no reference model). Understanding BT is the foundation for understanding all of them.
+
+A separate development, gaining traction since 2025, sidesteps preference data entirely for tasks with objectively verifiable answers. **Reinforcement Learning with Verifiable Rewards (RLVR)** replaces the learned BT-based reward model with a deterministic reward function: for math problems, check whether the final answer matches the known solution; for code, check whether it passes test cases. The reward is binary (correct/incorrect) and requires no human annotation. Methods like GRPO ([Shao et al., 2024](https://arxiv.org/abs/2402.03300)), introduced in the DeepSeekMath paper, generate multiple candidate responses per prompt, score them with the verifiable reward, and use the group-relative performance as a policy gradient signal, eliminating both the reward model and the reference model. This is powerful but limited: it only works when you have a ground-truth verifier, which excludes open-ended tasks like creative writing, advice, or summarization, where preference data remains essential. The BT-based preference learning this chapter teaches is the foundation for those open-ended domains.
+
+[Nathan Lambert's analysis](https://www.interconnects.ai/p/the-dpo-debate) ("Do we need RL for RLHF?") of the "DPO vs. PPO" debate in the open-source community offers a useful practical lesson. Lambert argues that the performance gap between DPO and PPO-based RLHF is driven primarily by **data quality** (e.g., the choice of preference dataset like UltraFeedback) and hyperparameter exploration, not by the optimizer itself. The bottleneck for the open-source community is data and evaluation infrastructure, not algorithms. This finding is a useful reminder: the mathematical elegance of DPO (or any method) matters less than the quality of the preference data you feed it.
+
+Even in the DPO era, explicit reward models retain value. As [Lambert argues separately](https://www.interconnects.ai/p/why-reward-models-matter), RMs serve as **auditing tools** for understanding LLM representations. We still lack basic understanding of RM properties. For example, how does the reward change as the model generates each successive token? Explicit RMs give you something to inspect; DPO's implicit reward is harder to analyze. Beyond auditing, RMs enable **Best-of-N sampling**: generate $N$ candidate responses, score each with the RM, and return the highest-scored response. This inference-time scaling technique, discussed by [Wolfe (2025)](https://cameronrwolfe.substack.com/p/reward-models), is one of the most practical RM applications and requires an explicit reward model. For teams that need to understand *why* their model prefers certain outputs, or that want to scale performance at inference time, training an explicit RM alongside DPO can be valuable even if that RM is not used for PPO training.
+
+::: {.callout-note title="Think Hard: BT has scale indeterminacy. How does this interact with DPO's $\beta$ parameter?"}
+In the classical BT model, multiplying all $\theta_i$ by a constant changes nothing. The same indeterminacy appears in the reward model: adding a constant to all $R_\theta(x, y)$ values changes nothing in @eq-rm-loss. But in DPO, the $\beta$ parameter controls how "sharply" the policy reweights responses relative to the reference. A larger $\beta$ means the policy changes more slowly (it takes larger reward differences to shift the policy). The interplay between BT's scale indeterminacy and DPO's $\beta$ is subtle: $\beta$ effectively sets the scale for how much reward difference is "large enough" to warrant changing the policy. It converts the scale-free BT reward into a scale-specific policy update.
+:::

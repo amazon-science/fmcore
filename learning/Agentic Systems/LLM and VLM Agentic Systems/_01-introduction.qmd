@@ -1,0 +1,290 @@
+## Introduction {#sec-introduction}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al.)](https://arxiv.org/abs/2210.03629) | Foundational paper interleaving reasoning traces and actions; ICLR 2023 Oral |
+| 2 | [Toolformer: Language Models Can Teach Themselves to Use Tools (Schick et al.)](https://arxiv.org/abs/2302.04761) | Self-supervised tool-use learning; NeurIPS 2023 Oral |
+| 3 | [Generative Agents: Interactive Simulacra of Human Behavior (Park et al.)](https://arxiv.org/abs/2304.03442) | 25-agent Smallville simulation with observation-planning-reflection architecture |
+| 4 | [Reflexion: Language Agents with Verbal Reinforcement Learning (Shinn et al.)](https://arxiv.org/abs/2303.11366) | Verbal self-reflection as episodic memory for agent self-improvement; NeurIPS 2023 |
+| 5 | [Tree of Thoughts: Deliberate Problem Solving with LLMs (Yao et al.)](https://arxiv.org/abs/2305.10601) | Generalizes CoT to tree-structured search with backtracking; NeurIPS 2023 |
+| 6 | [Voyager: An Open-Ended Embodied Agent with LLMs (Wang et al.)](https://arxiv.org/abs/2305.16291) | Lifelong learning agent in Minecraft; auto-curriculum + skill library |
+| 7 | [CoALA: Cognitive Architectures for Language Agents (Sumers et al.)](https://arxiv.org/abs/2309.02427) | Unifying framework drawing on cognitive science; memory/action/decision modules |
+| 8 | [AgentBench: Evaluating LLMs as Agents (Liu et al.)](https://arxiv.org/abs/2308.03688) | First comprehensive multi-environment agent benchmark; ICLR 2024 |
+| 9 | [AgentTuning: Enabling Generalized Agent Abilities for LLMs (Zeng et al.)](https://arxiv.org/abs/2310.12823) | Instruction-tuning for agent capabilities without losing general abilities |
+| 10 | [MemGPT: Towards LLMs as Operating Systems (Packer et al.)](https://arxiv.org/abs/2310.08560) | OS-inspired virtual context management with memory paging for agents |
+| 11 | [ADAS: Automated Design of Agentic Systems (Hu et al.)](https://arxiv.org/abs/2408.08435) | Meta Agent Search to auto-discover agent architectures; ICLR 2025 |
+| 12 | [OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks (Xie et al.)](https://arxiv.org/abs/2404.07972) | Real computer environment benchmark; humans 72% vs best agent 12%; NeurIPS 2024 |
+| 13 | [Magentic-One: A Generalist Multi-Agent System (Fourney et al.)](https://arxiv.org/abs/2411.04468) | Orchestrator + specialist agents; competitive on GAIA, WebArena |
+| 14 | [SWE-agent: Agent-Computer Interfaces Enable Automated SE (Yang et al.)](https://arxiv.org/abs/2405.15793) | Introduced ACI concept; LM-centric interface design; NeurIPS 2024 |
+| 15 | [Agentic RAG: A Survey (Singh et al.)](https://arxiv.org/abs/2501.09136) | Comprehensive survey on embedding agents into RAG pipelines |
+| 16 | [LLM Powered Autonomous Agents (Lilian Weng)](https://lilianweng.github.io/posts/2023-06-23-agent/) | Canonical blog post organizing agents as Planning + Memory + Tool Use |
+| 17 | [DSPy: Compiling Declarative LM Calls (Khattab et al.)](https://arxiv.org/abs/2310.03714) | Programmatic LM pipeline optimization; ICLR 2024 |
+| 18 | [LLM+P: LLMs with Optimal Planning (Liu et al.)](https://arxiv.org/abs/2304.11477) | Integrating classical PDDL planners with LLMs for optimal plans |
+| 19 | [ChemCrow: Augmenting LLMs with Chemistry Tools (Bran et al.)](https://arxiv.org/abs/2304.05376) | 18-tool chemistry agent; Nature Machine Intelligence 2024 |
+| 20 | [Magentic-One (Fourney et al.)](https://arxiv.org/abs/2411.04468) | Orchestrator + specialist agents; competitive on GAIA, WebArena |
+| 21 | [ADAS (Hu et al.)](https://arxiv.org/abs/2408.08435) | Meta Agent Search to auto-discover agent architectures |
+| 22 | [Andrew Ng's Agentic Design Patterns](https://www.deeplearning.ai/the-batch/agentic-design-patterns-part-2-reflection/) | Four canonical patterns: Reflection, Tool Use, Planning, Multi-Agent |
+
+:::
+
+### Priya's Impossible Deadline
+
+Priya stared at her laptop screen and felt the familiar tightness in her chest. Her advisor had just sent a deceptively cheerful email: "Let's target a submission to the NeurIPS workshop. You'll need a full literature review on retrieval-augmented generation, reproduce three key baselines, and write up a coherent synthesis. Deadline: two weeks." Two weeks. For work that would normally take two months.
+
+She knew how to do each piece individually. She could prompt ChatGPT to summarize a paper. She could write Python to load a dataset and fine-tune a model. She could search Google Scholar for citations. But the real problem was not any single step. It was the *orchestration*. She found herself copying and pasting between twelve browser tabs, a Jupyter notebook, a shared Google Doc, and a Slack thread with her labmate. She would ask the LLM to summarize a paper, then realize she needed to check whether the paper's claims matched a table in a different paper. That meant searching for the second paper. That meant refining her search query. That meant remembering what she had already searched for. Every ten minutes, she lost her train of thought.
+
+After two days of this, Priya had a revelation that felt obvious in hindsight. She did not need a better LLM. She needed an LLM that could *do* things: (a) search databases; (b) read PDFs; (c) write and run code; (d) remember what it had already done; and (e) figure out what to do next. Not a chatbot that waited passively for her next question, but something more like a research assistant with a mind of its own. What if she could describe her goal ("find the top 20 papers on RAG published since 2023, reproduce the three most-cited baselines, and write a synthesis") and have an AI system break that goal into subtasks, execute them in the right order, recover from mistakes, and produce a polished result?
+
+That vision is not science fiction. Systems that do exactly this exist today: coding agents that fix real GitHub issues, computer-use agents that operate desktop applications, and multi-agent teams that collaborate on complex research tasks. But here is the puzzle that will occupy us for this entire chapter. The gap between "an LLM that answers questions well" and "an LLM that reliably completes a 50-step autonomous workflow" turns out to be staggeringly large. The best computer-use agents in 2025 succeed at roughly 12% of the tasks that humans complete 72% of the time. Coding agents that score 53% on curated benchmarks crumble on real-world codebases. Agents that pass 70% of trials individually drop below 25% when you require them to succeed consistently across eight independent runs. What explains this gap, and what would it take to close it?
+
+![Different uses of large language models. **A**: In NLP, an LLM takes text as input and outputs text. **B**: Language agents place the LLM in a feedback loop with the external environment. **C**: Cognitive language agents additionally use the LLM to manage internal state via learning and reasoning. This chapter unpacks each of these transitions. Source: [Sumers et al. (2023)](https://arxiv.org/abs/2309.02427), Figure 1.](LLM and VLM Agentic Systems/images/coala-lang-agent-progression.png){#fig-lang-agent-progression}
+
+
+
+### Chapter Overview
+
+The word "agent" has become one of the most overloaded terms in AI. In 2023, it meant a chatbot with a web search plugin. In 2024, it meant a multi-step coding assistant. By early 2026, it seems to mean anything that calls an API more than once. This chapter cuts through the hype to map the actual intellectual terrain of LLM-based agentic systems, from the foundational papers that defined the field to the research frontiers that remain genuinely open.
+
+Here is a pattern that recurs throughout: many of the systems that receive the most attention (Cursor, Claude Code, ChatGPT with tools, Google's Mariner) are *engineering compositions* of the foundational ideas from 2022-2023, not fundamentally new research contributions. This is not a criticism; good engineering is essential. But the genuinely seminal contributions are those that introduce (a) new *abstractions*; (b) new *capabilities*; (c) new *evaluation paradigms*; or (d) new *meta-approaches*. One of this chapter's goals is to help you tell those apart.
+
+The chapter follows Priya's journey as her research assistant grows in capability. We start by (a) formalizing what makes something an "agent" (@sec-what-is-an-agent); (b) building up the [**reasoning backbone**]{style="color: #4F46E5;"} (@sec-reasoning-and-acting), [**tools and memory**]{style="color: #047857;"} (@sec-tools-memory-grounding), and [**multi-agent coordination**]{style="color: #B45309;"} (@sec-multi-agent); (c) [**benchmarking against real-world tasks**]{style="color: #0369A1;"} and confronting the reliability gap (@sec-real-world-agents); (d) exploring the engineering stack that makes agents work in practice: function calling, the Model Context Protocol, agent configuration files, and context engineering (@sec-engineering-stack); (e) mapping every concept to agent products you already use daily (@sec-agents-in-practice); and (f) closing with the research frontiers that could transform the field (@sec-frontiers).
+
+**Prerequisites:** You should (a) be comfortable with the Transformer architecture at a high level; (b) know what Chain-of-Thought prompting and Retrieval-Augmented Generation (RAG) are; and (c) have a basic RL vocabulary (policy, reward, value function). We define all notation as we go.
+
+### Learning Objectives
+
+After completing this chapter, you will be able to:
+
+- Distinguish between an LLM, a tool-augmented LLM, and a true LLM agent using the CoALA framework's three dimensions: memory, action space, and decision procedure
+- Explain the reasoning spectrum from Chain-of-Thought through ReAct to Tree of Thoughts and Reflexion, and identify which approach fits which type of task
+- Describe how agents acquire and use tools (Toolformer's self-supervised approach, function calling, the MCP protocol) and why the Agent-Computer Interface (ACI) matters as much as model capability
+- Explain the engineering stack that connects agents to the world: how function calling evolved into the Model Context Protocol, how agent configuration files (AGENTS.md, CLAUDE.md, Skills) provide persistent behavioral steering, and why context engineering supersedes prompt engineering for agentic systems
+- Analyze the memory hierarchy in LLM agents (working, episodic, semantic, procedural) and explain the designs of Generative Agents and MemGPT
+- Evaluate when multi-agent architectures (debate, role-playing, orchestration) genuinely improve over a single agent, and when they introduce unnecessary overhead
+- Interpret agent benchmark results (SWE-bench, OSWorld, AgentBench, $\tau$-bench) and explain the reliability gap between single-trial and multi-trial success rates
+- Identify the three most important research frontiers: training agents with RL, automated agent design (ADAS), and agent safety
+
+
+```{.d2}
+# =========================================================================
+# 1. LAYOUT CONFIGURATION
+# =========================================================================
+direction: right
+vars: {
+  d2-config: {
+    layout-engine: elk
+  }
+}
+
+# =========================================================================
+# 2. DESIGN SYSTEM
+# =========================================================================
+classes: {
+  base: {
+    style: {
+      fill: "white"
+      stroke: "#E5E7EB"
+      stroke-width: 2
+      shadow: true
+      border-radius: 8
+      font-size: 14
+    }
+  }
+  input: {
+    style: {
+      stroke: "#6366F1"
+      fill: "#EEF2FF"
+      font-color: "#3730A3"
+    }
+  }
+  process: {
+    style: {
+      stroke: "#10B981"
+      fill: "#ECFDF5"
+      font-color: "#065F46"
+    }
+  }
+  decision: {
+    style: {
+      stroke: "#F59E0B"
+      fill: "#FFFBEB"
+      font-color: "#92400E"
+    }
+  }
+  output: {
+    style: {
+      fill: "#3B82F6"
+      stroke: "#1D4ED8"
+      font-color: "white"
+    }
+  }
+  highlight: {
+    style: {
+      stroke: "#F43F5E"
+      fill: "#FFF1F2"
+      font-color: "#BE123C"
+      stroke-width: 3
+    }
+  }
+  container: {
+    style: {
+      fill: "#F9FAFB"
+      stroke: "#D1D5DB"
+      font-color: "#1F2937"
+      font-size: 16
+      bold: true
+    }
+  }
+}
+
+# =========================================================================
+# 3. CONCEPT MAP
+# =========================================================================
+
+reasoning: "Reasoning" {
+  class: [base; container]
+  label.near: top-left
+
+  cot: "    Chain-of-Thought    " {
+    class: [base; input]
+  }
+  react: "    ReAct    " {
+    class: [base; process]
+  }
+  tot: "    Tree of Thoughts    " {
+    class: [base; process]
+  }
+  reflexion: "    Reflexion    " {
+    class: [base; highlight]
+  }
+
+  cot -> react: "add actions" {
+    style.stroke: "#6366F1"
+  }
+  react -> tot: "add branching" {
+    style.stroke: "#10B981"
+  }
+  react -> reflexion: "add self-critique" {
+    style.stroke: "#F43F5E"
+  }
+}
+
+capabilities: "Capabilities" {
+  class: [base; container]
+  label.near: top-left
+
+  tools: "    Tool Use    " {
+    class: [base; input]
+  }
+  memory: "    Memory    " {
+    class: [base; process]
+  }
+  grounding: "    Grounding (ACI)    " {
+    class: [base; process]
+  }
+
+  tools -> memory: "store results" {
+    style.stroke: "#6366F1"
+  }
+  tools -> grounding: "interface design" {
+    style.stroke: "#10B981"
+  }
+}
+
+scaling: "Scaling" {
+  class: [base; container]
+  label.near: top-left
+
+  single: "    Single Agent    " {
+    class: [base; input]
+  }
+  multi: "    Multi-Agent    " {
+    class: [base; process]
+  }
+  meta: "    Meta-Agent (ADAS)    " {
+    class: [base; highlight]
+  }
+
+  single -> multi: "specialize" {
+    style.stroke: "#6366F1"
+  }
+  multi -> meta: "automate design" {
+    style.stroke: "#F43F5E"
+  }
+}
+
+challenges: "Cross-Cutting Challenges" {
+  class: [base; container]
+  label.near: top-left
+
+  reliability: "    Reliability Gap    " {
+    class: [base; decision]
+  }
+  safety: "    Safety & Alignment    " {
+    class: [base; decision]
+  }
+  evaluation: "    Evaluation    " {
+    class: [base; decision]
+  }
+}
+
+# Cross-cutting connections
+reasoning.reflexion -> capabilities.memory: "episodic memory" {
+  style.stroke: "#F43F5E"
+  style.stroke-dash: 5
+}
+capabilities.tools -> scaling.multi: "shared via orchestration" {
+  style.stroke: "#10B981"
+  style.stroke-dash: 5
+}
+challenges.evaluation -> scaling.multi: "benchmarks reveal gaps" {
+  style.stroke: "#F59E0B"
+  style.stroke-dash: 5
+}
+challenges.safety -> scaling.meta: "reward hacking risk" {
+  style.stroke: "#F59E0B"
+  style.stroke-dash: 5
+}
+```
+
+*@fig-lang-agent-progression shows the three levels of LLM usage that this chapter progressively unpacks: from passive text generation (A), to environment-coupled agents (B), to cognitive agents that manage their own internal state (C). The concept map above previews how these ideas organize into Reasoning, Capabilities, and Scaling, with cross-cutting challenges connecting them all.*
+
+
+### Notation
+
+| Symbol | Meaning | First used |
+|---|---|---|
+| $a_t$ | Action at time step $t$ | @sec-reasoning-and-acting |
+| $o_t$ | Observation at time step $t$ | @sec-reasoning-and-acting |
+| $c_t$ | Context (including thought traces) at time step $t$ | @sec-reasoning-and-acting |
+| $\text{mem}_t$ | Agent memory state at trial $t$ | @sec-reasoning-and-acting |
+| $V(s)$ | Value function for state/thought $s$ in tree search | @sec-reasoning-and-acting |
+| $e_i = (a_c, i_c)$ | API call token and input in Toolformer | @sec-tools-memory-grounding |
+| $L^+(e_i), L^-(e_i)$ | Language modeling loss with/without API result | @sec-tools-memory-grounding |
+| $\tau$ | Threshold for API call insertion (Toolformer) or benchmark name ($\tau$-bench) | @sec-tools-memory-grounding, @sec-real-world-agents |
+| $\alpha, \beta, \gamma$ | Weights for recency, importance, relevance in Generative Agents retrieval | @sec-tools-memory-grounding |
+| $L_t$ | Orchestrator ledger at step $t$ (Magentic-One) | @sec-multi-agent |
+| $\pi_\theta$ | Agent policy parameterized by $\theta$ | @sec-frontiers |
+| $\pi_{\text{ref}}$ | Reference policy for KL regularization | @sec-frontiers |
+| $F(\text{agent})$ | Fitness function for agent architecture search (ADAS) | @sec-frontiers |
+
+::: {.exercise-mcq correct="C"}
+
+Based on the reliability numbers above, what is the *primary* challenge in building LLM-based agents?
+
+- Individual LLM calls are not accurate enough for any task
+- Agents lack access to the right tools (search, code execution, file editing)
+- Errors compound across multi-step workflows, so occasional per-step failures cascade into frequent end-to-end failures
+- The models are too slow to complete long tasks within practical time limits
+
+::: {.feedback-correct}
+Correct! The numbers tell the story: agents that succeed 70% of the time on individual trials drop below 25% when required to succeed consistently. The bottleneck is not any single step but the *compounding* of errors across many steps. A 5% per-step failure rate becomes catastrophic over a 50-step workflow.
+:::
+
+::: {.feedback-incorrect}
+Look again at the numbers. Coding agents score 53% on curated benchmarks, so individual capability exists. The problem is that occasional failures *compound* across multi-step workflows: an agent that succeeds 70% per trial drops below 25% when you need it to succeed consistently across 8 runs. The reliability gap is about error accumulation, not individual step quality.
+:::
+
+:::

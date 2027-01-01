@@ -1,0 +1,156 @@
+## Data Analysis and Visual Discovery: Making Sense of Results {#sec-data-analysis}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [DS-Agent (Guo et al., 2024)](https://arxiv.org/abs/2402.17453) | Case-based reasoning from Kaggle expertise; 100% success with GPT-4 |
+| 2 | [LIDA (Dibia, Microsoft, 2023)](https://arxiv.org/abs/2303.02927) | Grammar-agnostic visualization from NL; ACL 2023 |
+| 3 | [LLM-SR (Shojaee et al., 2024)](https://arxiv.org/abs/2404.18400) | Scientific equation discovery: LLM priors + evolutionary search |
+| 4 | [ICSR (Merler et al., 2024)](https://arxiv.org/abs/2404.19094) | In-context symbolic regression via iterative refinement |
+| 5 | [Asta DataVoyager (Allen AI, Oct 2025)](https://allenai.org/blog/asta-datavoyager) | NL queries → reproducible code → data-driven insights |
+| 6 | [ChartInsights (Wu et al., 2024)](https://arxiv.org/abs/2405.07001) | Benchmark for MLLM chart understanding |
+| 7 | [Automated Statistical Model Discovery / BoxLM (Li et al., ICML 2024)](https://arxiv.org/abs/2402.17879) | LLM-driven Box's Loop: probabilistic program proposal + critique; no handcrafted DSL |
+| 8 | [VIPER-R1 (Liu et al., 2025)](https://arxiv.org/abs/2508.17380) | Multimodal VLM for physics equation discovery from trajectory plots; SFT + GRPO training |
+| 9 | [Automated Model Discovery via Multi-modal Pipeline (Lee et al., NeurIPS 2025)](https://arxiv.org/abs/2509.25946) | VLM-based AnalyzerVLM + EvaluatorVLM with Visual Information Criterion |
+
+:::
+
+### From Raw Data to Publishable Insight
+
+Maya's computational experiments have generated results. Her molecular docking simulations produced binding affinity scores for hundreds of drug-protein pairs. Her gene expression analysis yielded tables of differentially expressed genes across conditions. Her network analysis identified clusters of interacting proteins in the disease pathway. Now comes the challenge that consumes the final phase of any research project and frequently takes longer than the experiments themselves: *making sense of the results*.
+
+Data analysis in scientific research is fundamentally different from data analysis in business intelligence or software engineering. Producing correct numbers is not enough. The numbers must be *interpreted* in the context of existing scientific knowledge, *visualized* in ways that reveal patterns rather than hiding them, and *communicated* in the precise language of the field. A bar chart showing that Drug A has a higher binding affinity than Drug B is not science. The science is in understanding *why* (which molecular interactions drive the difference), *whether the difference matters* (is the magnitude biologically significant?), and *what the difference implies* (does it predict clinical efficacy, or are there confounding factors?). This combination of statistical skill, domain expertise, and scientific judgment makes data analysis one of the hardest stages to fully automate, and one of the most impactful to partially automate.
+
+### Automated Machine Learning: DS-Agent's Case-Based Reasoning
+
+[**DS-Agent**]{style="color: #B45309;"} ([Guo et al., 2024](https://arxiv.org/abs/2402.17453)) tackled the data analysis challenge with a simple but effective insight: rather than asking an LLM to reason about data analysis from scratch, supply it with a curated library of successful strategies from expert data scientists, and let it retrieve and adapt the most relevant strategies for each new problem. This approach, *case-based reasoning* (CBR), borrows from a long tradition in AI. DS-Agent's application to LLM-based data science shows why CBR works so well here.
+
+The CBR pipeline works in two phases. In the **development phase**, DS-Agent's designers analyzed expert Kaggle competition solutions, extracting structured "cases." Each case described what the problem looked like (data characteristics, target variable, evaluation metric), what approach the expert chose (feature engineering strategies, model type, preprocessing steps), and why the approach worked (what properties of the data made it effective). These cases were stored in a retrieval-augmented knowledge base.
+
+In the **deployment phase**, when DS-Agent encounters a new data science task, it: (1) analyzes the dataset characteristics (number of features, data types, target distribution, missing value patterns); (2) retrieves the most similar cases from its knowledge base; (3) adapts the retrieved strategies to the specific problem, using the LLM's reasoning capabilities to modify the approach as needed; and (4) implements the adapted strategy by writing, executing, and iterating on code.
+
+The results were striking: DS-Agent achieved a **100% task completion rate** with GPT-4 on a benchmark of Kaggle-style data science tasks. Every task was completed successfully, and the solutions were competitive with expert human solutions. The same GPT-4 model without the CBR knowledge base achieved significantly lower performance. The knowledge base, not the model's inherent capabilities, was the critical factor.
+
+::: {.exercise-mcq correct="D"}
+
+DS-Agent achieves 100% task completion with GPT-4 on Kaggle-style data science tasks. What is the primary advantage of its case-based reasoning (CBR) approach over simply prompting the same GPT-4 model to "analyze this dataset"?
+
+- CBR fine-tunes GPT-4's weights on Kaggle data, permanently improving its data science capabilities.
+- CBR restricts GPT-4 to only use scikit-learn, preventing it from wasting time on inappropriate libraries.
+- CBR breaks the analysis into smaller subtasks, each handled by a separate specialized LLM.
+- CBR provides an explicit, retrievable library of expert strategies indexed by data characteristics, so the model matches proven approaches to specific problem types rather than relying on diffuse, implicit knowledge from pre-training.
+
+::: {.feedback-correct}
+Correct. The core advantage is making expert knowledge *explicit and retrievable*. Without CBR, GPT-4 draws on implicit statistical patterns from pre-training. CBR supplies a structured library of "when the data looks like X, approach Y works because Z," extracted from expert Kaggle solutions. This is analogous to the difference between asking an analyst to reason from memory versus handing them a handbook indexed by problem type.
+:::
+
+::: {.feedback-incorrect}
+Option A is wrong: CBR operates at inference time through retrieval, not by fine-tuning weights. Option B is wrong: CBR does not restrict library choices. Option C describes a multi-agent architecture, which is not how DS-Agent works. The correct answer is D: CBR converts diffuse pre-training knowledge into an explicit, indexed knowledge base that reliably matches strategies to data characteristics.
+:::
+
+:::
+
+::: {.callout-note title="Think Hard: How does DS-Agent's case-based reasoning differ from simply prompting an LLM to 'analyze this dataset'?"}
+The difference is both subtle and profound. When you prompt an LLM to "analyze this dataset," the model draws on statistical patterns learned during pre-training. It knows, in a loose sense, that classification tasks often benefit from ensemble methods, that time series data needs trend-deseasonalization, that class-imbalanced datasets need oversampling or weighted losses. But this knowledge is *diffuse*, encoded implicitly across billions of parameters. The model has no reliable mechanism for selecting the right approach for a specific dataset's characteristics. DS-Agent's case-based reasoning makes this knowledge *explicit and retrievable*: a structured library of "when the data looks like X, approach Y works well because Z." The difference is analogous to asking a junior data scientist "How would you analyze this?" (they draw on hazy memories of textbook techniques) versus giving them a handbook of successful approaches indexed by problem type (they retrieve and adapt proven solutions). The handbook does not make the junior data scientist smarter, but it dramatically improves their effectiveness. The same principle applies to LLMs: explicit knowledge injection through retrieval outperforms implicit knowledge extraction through prompting, especially for tasks that require matching strategies to specific data characteristics.
+:::
+
+### Visualization as Discovery: LIDA and DataVoyager
+
+A running theme in scientific research is that *seeing* the data is often more valuable than *testing* the data. Statistical tests tell you whether an effect is significant; visualizations tell you *what the effect looks like*: its shape, its outliers, its relationship to other variables. Many scientific discoveries begin with a researcher noticing an unexpected pattern in a plot, followed by months of work to understand and validate that pattern. Automating the creation of insightful visualizations is therefore not a cosmetic improvement; it is a potential accelerator of discovery.
+
+[**LIDA**]{style="color: #B45309;"} ([Dibia, Microsoft, ACL 2023](https://arxiv.org/abs/2303.02927)) established a multi-stage pipeline for generating visualizations from natural language queries:
+
+1. **Summarization**: the system analyzes the dataset, producing a structured description of its columns, data types, distributions, missing values, and potential relationships
+2. **Goal generation**: given the data summary, the system generates a set of *visualization goals*, specific analytical questions that the data might answer (e.g., "What is the distribution of binding affinities across drug families?" or "How does gene expression correlate with disease severity?")
+3. **Visualization code generation**: for each goal, the system generates executable code (in Python using matplotlib, seaborn, or plotly, or in other visualization grammars) that produces the appropriate chart type
+4. **Infographic creation**: optionally, the system takes the generated chart and creates a polished infographic with annotations, context, and styling suitable for publication
+
+The "grammar-agnostic" aspect of LIDA is its second key contribution. The system is not tied to any specific visualization library. By expressing the visualization goal as a natural language specification (e.g., "scatter plot of molecular weight vs. binding affinity, colored by drug family, with trend lines") and then generating code in whatever library is most appropriate, LIDA can produce visualizations in matplotlib, ggplot2, Vega-Lite, or any other grammar without having been specifically trained on that grammar. The LLM's code generation ability serves as a universal adapter between the user's intent and the visualization library's API.
+
+[Asta DataVoyager]{style="color: #B45309;"} ([Allen Institute for AI, October 2025](https://allenai.org/blog/asta-datavoyager)) represents a more recent evolution of this approach, specifically targeting scientific data exploration. DataVoyager operates as an interactive agent: the researcher describes their data and asks questions in natural language, and the system responds with reproducible code, visualizations, and interpretive commentary. The key distinction from LIDA is the emphasis on *transparency and reproducibility*. Every analysis step produces visible, editable code that the researcher can inspect, modify, and re-run. This audit trail ensures the researcher maintains understanding of what was done.
+
+For Maya, both LIDA and DataVoyager address a real pain point. Creating publication-quality figures (selecting the right chart type, formatting axes, adding annotations, adjusting colors for colorblindness accessibility, exporting at the right resolution) consumes hours of tedious work per figure. A system that takes a natural language description of what she wants to show and produces clean, production-ready code would save significant time without requiring her to cede any interpretive judgment. The visualization is the output. The scientific interpretation remains hers.
+
+### Equation Discovery: When AI Finds the Mathematics
+
+The deepest form of scientific discovery is not describing what happens or predicting what will happen, but finding the *mathematical law* that governs what happens. Kepler's laws, Newton's equations, Maxwell's equations: the history of science is punctuated by moments where the right equation crystallized a vast body of observations into a compact, generalizable relationship. Can AI agents discover such equations from data?
+
+**Symbolic regression** is the computational approach to this problem. Given a dataset of input-output pairs, the goal is to find the mathematical expression (not a black-box neural network, but an explicit formula like $f(x) = ax^2 + b\sin(cx)$) that best fits the data. Traditional symbolic regression methods use evolutionary algorithms to search the space of possible expressions, breeding successful candidates and introducing random mutations. But the space of mathematical expressions is enormous, and random search is inefficient.
+
+[**LLM-SR**]{style="color: #B45309;"} ([Shojaee et al., 2024](https://arxiv.org/abs/2404.18400)) combined the best of both approaches: the LLM's *scientific priors* (its implicit knowledge of what kinds of equations appear in physics, chemistry, and biology) with evolutionary optimization's *numerical precision* (its ability to fine-tune coefficients once the functional form is selected). The approach works in three steps:
+
+1. **Skeleton generation**: the LLM proposes candidate functional forms ("skeletons" of equations like $f(x) = a \cdot x^n + b \cdot e^{-cx}$) based on the dataset characteristics and a natural language description of the physical system. The LLM draws on its training-time knowledge of scientific equations to propose plausible forms, dramatically reducing the search space compared to random generation.
+
+2. **Coefficient optimization**: for each proposed skeleton, an external optimizer (typically scipy's `curve_fit` or similar) fits the numerical coefficients ($a$, $b$, $c$, $n$ in the example above) to minimize the prediction error on the data.
+
+3. **Evolutionary refinement**: the best-performing skeletons are fed back to the LLM along with their performance metrics. The LLM proposes variations: modifying terms, adding corrections, or combining successful subexpressions. This cycle repeats, with each generation producing progressively better-fitting equations.
+
+::: {.exercise-predict correct="C"}
+
+LLM-SR combines the LLM's scientific priors with evolutionary optimization to discover equations. How do you think it performs on *out-of-distribution* tasks (equations the LLM likely never saw during training)?
+
+- It outperforms on in-distribution tasks but performs worse on out-of-distribution tasks, because its priors bias it toward known equation types.
+- It performs comparably to traditional methods on both in-distribution and out-of-distribution tasks.
+- It outperforms on both in-distribution *and* out-of-distribution tasks, suggesting the LLM captures structural regularities in scientific equations that generalize beyond memorized forms.
+
+::: {.predict-reveal}
+**The answer is C.** LLM-SR outperformed traditional symbolic regression on both in-distribution and out-of-distribution tasks. The out-of-distribution result is the most significant finding: it suggests the LLM has learned not specific equations but *structural regularities* in the space of scientific equations (e.g., that exponential decay terms appear in kinetic systems, that periodic terms suggest oscillatory phenomena). These structural priors narrow the search space without preventing discovery of genuinely new equations.
+:::
+
+:::
+
+LLM-SR outperformed prior state-of-the-art symbolic regression methods on a benchmark of scientific equation discovery tasks, including both in-distribution (equations similar to those in the LLM's training data) and, critically, *out-of-distribution* tasks (equations that the LLM had likely never seen). The out-of-distribution performance is the most significant finding, because it suggests that the LLM's contribution is not mere memorization of known equations but a genuine understanding of the *structure* of mathematical relationships in science. The model knows, for example, that exponential decay terms commonly appear in kinetic systems, or that periodic terms suggest oscillatory phenomena.
+
+::: {.callout-note title="Think Hard: Why might LLM-SR's incorporation of scientific priors lead to better out-of-domain generalization than pure symbolic regression?"}
+Pure symbolic regression treats equation discovery as a purely syntactic optimization problem: find the expression tree that minimizes prediction error on the data, without any prior knowledge about what kinds of expressions are scientifically meaningful. The search must therefore explore the vast space of *all* possible expressions (including countless nonsensical ones like $f(x) = \sin(\log(\sqrt{x^x})) + e^{x/\cos(x)}$), wasting computational budget on unpromising regions. LLM-SR constrains the search by proposing only expressions that have the *shape* of real scientific equations: combinations of polynomials, exponentials, trigonometric functions, and logarithms in arrangements that typically arise from physical laws. This constraint is not absolute (the system can discover equations not in its training data), but it acts as a *prior* that biases search toward promising regions. The analogy is to a human physicist who, when faced with a new dataset, would not consider $\sin(\log(\sqrt{x^x}))$ as a candidate equation. Not because they know it is wrong, but because their scientific training has built intuitions about what kinds of relationships arise in nature. LLM-SR benefits from exactly the same bias, extracted from scientific literature rather than from an individual's education. The out-of-distribution success suggests that this prior captures genuine *structural regularities* in the space of scientific equations, regularities that generalize beyond the specific equations in the training set.
+:::
+
+[ICSR]{style="color: #B45309;"} (In-Context Symbolic Regression, [Merler et al., 2024](https://arxiv.org/abs/2404.19094)) takes a complementary approach. Instead of using the LLM to propose equation skeletons that are then optimized externally, ICSR uses the LLM to iteratively *refine* entire equations through in-context learning. The LLM receives the data points, a set of previous equation candidates alongside their numerical fitness scores (prediction errors), and a prompt to generate better candidates. In each round, the system selects the best-performing equations from the pool, presents them as in-context examples along with their error metrics, and asks the model to propose improved alternatives. This iterative refinement exploits the LLM's in-context learning ability (its capacity to extrapolate patterns from few examples within a single conversation) to progressively home in on the correct equation.
+
+ICSR is particularly effective when the correct equation is "close" to a known form. The LLM can make small, targeted modifications: adding a correction term, changing a power law exponent, or introducing a damping factor, rather than starting from scratch.
+
+### Automated Statistical Modeling: Box's Loop with Language Models
+
+Equation discovery assumes you know *what kind* of equation you want (a function mapping inputs to outputs). But scientific modeling often involves a more fundamental question: *what statistical model best explains this data?* Should you use a linear regression, a hierarchical Bayesian model, a Gaussian process with a periodic kernel, or something else entirely? Choosing the right model class (not just the right parameters within a class) is one of the most intellectually demanding tasks in data analysis.
+
+[Automated Statistical Model Discovery]{style="color: #B45309;"} ([Li et al., ICML 2024](https://arxiv.org/abs/2402.17879)) addresses this challenge by casting the problem within [Box's Loop]{style="color: #B45309;"}, the iterative modeling framework proposed by statisticians George Box and William Hunter in 1962: propose a model, fit it to data, critique the fit, and use the critique to propose a better model. The key innovation is representing statistical models as *probabilistic programs* (executable code in a probabilistic programming language) and using an LLM to play both roles: the *modeler* who proposes new programs, and the *domain expert* who critiques them.
+
+This approach solves two limitations of prior automated modeling systems like the Automatic Statistician ([Duvenaud et al., 2013](https://arxiv.org/abs/1302.4922)). First, it eliminates the need for a hand-crafted domain-specific language (DSL) that defines what models the system can consider. Because the LLM generates arbitrary probabilistic programs, the space of possible models is as large as the space of programs the LLM can write; this space is vastly larger than any pre-defined grammar. Second, it eliminates the need for a hand-crafted search procedure. The LLM's ability to reason about model misfit (examining residual patterns, identifying systematic deviations, suggesting structural modifications) serves as a flexible, context-sensitive search heuristic that adapts to each dataset.
+
+In practice, the system works in three phases. The LLM examines the data and proposes an initial probabilistic program (e.g., a linear regression model). The program is executed to fit the data and produce diagnostic outputs (residual plots, posterior predictive checks, information criteria). The LLM then critiques the fit: "The residuals show curvature, suggesting a non-linear relationship" or "The posterior predictive distribution is too narrow in the tails, suggesting heavier-tailed noise." Based on the critique, the LLM proposes a revised model (e.g., adding a quadratic term, switching from Gaussian to Student-t noise). This cycle repeats until the model adequately explains the data.
+
+For Maya, this capability would be transformative. Her dose-response data for drug candidates likely follows complex, non-standard statistical patterns (sigmoidal dose-response curves with heterogeneous noise, possible subpopulation effects, batch-to-batch variation). A Box's Loop system could automatically discover the appropriate statistical model for her data, rather than forcing her to choose between a handful of standard models from a textbook.
+
+### Vision-Language Models for Equation Discovery
+
+The systems discussed above (LLM-SR, ICSR, Box's Loop) all operate on numerical data: tables of numbers that the LLM reads as text. But scientists often encounter their data *visually* first, as plots, phase portraits, and trajectory diagrams. A physicist studying projectile motion sees a parabolic arc before fitting a quadratic equation. A biologist studying population dynamics sees oscillations in a time-series plot before writing down a Lotka-Volterra system. Can vision-language models (VLMs) replicate this visual-to-mathematical reasoning?
+
+[**VIPER-R1**]{style="color: #B45309;"} ([Liu et al., 2025](https://arxiv.org/abs/2508.17380)) directly tackles this question. The system frames physics formula discovery as a multimodal task: given a visual depiction of a physical phenomenon (a phase portrait, a trajectory plot, a position-time graph) together with numerical data, discover the symbolic equation governing the phenomenon. The name captures the approach: *Visual Induction for Physics-based Equation Reasoning.*
+
+VIPER-R1's training follows a curriculum with two stages. In the first stage, *Motion Structure Induction* (MSI), the model learns to interpret kinematic phase portraits through supervised fine-tuning. The model develops the ability to identify qualitative features (linear vs. quadratic vs. oscillatory motion) from visual inputs and translate them into structured hypotheses using a *Causal Chain of Thought* (C-CoT): a reasoning trace that explicitly links visual observations ("the trajectory shows periodic behavior with decreasing amplitude") to mathematical implications ("this suggests a damped sinusoidal equation"). In the second stage, *Reward-Guided Symbolic Calibration* (RGSC), the model is trained via GRPO reinforcement learning to refine its equation predictions, with rewards based on how well the predicted equation fits the data.
+
+During inference, VIPER-R1 acts as an agent. It first generates a high-confidence symbolic hypothesis from the visual and numerical inputs, then proactively invokes an external symbolic regression tool to perform *Symbolic Residual Realignment* (SR$^2$), refining the numerical coefficients and correcting structural errors. This agent-tool interaction mirrors the physicist's practice of proposing a theoretical model and then using perturbation analysis to reconcile the model with experimental data.
+
+A complementary system, the *Multi-modal Automated Model Discovery* pipeline ([Lee et al., NeurIPS 2025](https://arxiv.org/abs/2509.25946)), uses a pair of VLM-based modules. An *AnalyzerVLM* plans and executes multi-step data analyses (generating code, creating plots, inspecting results visually). An *EvaluatorVLM* assesses candidate models using a novel *Visual Information Criterion* (VIC). This criterion complements traditional quantitative metrics (like BIC) with a perceptual evaluation: does the model's prediction "look right" when plotted alongside the real data, as a human scientist would judge before trusting the numbers?
+
+These VLM-based approaches represent a genuine frontier in automated scientific discovery. They move beyond treating data as tables of numbers and engage with the visual, perceptual dimension of scientific reasoning, the dimension that human scientists rely on heavily but that previous automated systems ignored entirely.
+
+### Visual Understanding by AI: Interpreting Charts and Figures
+
+We have discussed AI systems that *create* visualizations (LIDA) and *discover* equations (LLM-SR). The complementary capability is *interpreting* existing visualizations: reading charts, figures, and diagrams from scientific papers and extracting quantitative information from them. This capability is the flip side of visualization generation, and it matters enormously for automated literature review and result verification.
+
+[ChartInsights]{style="color: #B45309;"} ([Wu et al., 2024](https://arxiv.org/abs/2405.07001)) established a benchmark for evaluating how well multimodal LLMs (MLLMs) understand scientific charts. The benchmark distinguishes between two levels of chart question-answering: *high-level* tasks (requiring reasoning about trends and relationships) and *low-level* tasks (requiring extraction of specific data points from the chart). ChartInsights focuses on the low-level tasks, grouping them into three categories:
+
+- **Analysis:** tasks requiring numerical reasoning about chart values (e.g., finding extremes, computing differences)
+- **Search:** tasks requiring locating specific data elements in the chart
+- **Query:** tasks requiring reading individual values from the chart
+
+The findings were revealing. Current MLLMs (GPT-4o, Gemini, Claude) performed unevenly across these task types. The researchers discovered a telling pattern: removing data labels from charts significantly affected accuracy, while in some tasks, removing labels actually *improved* performance by forcing the model to rely on visual comparisons rather than text parsing. This pattern suggests that MLLMs lean heavily on textual information within charts (data labels, axis values) and are weaker at genuine visual reasoning about geometric properties of the data (bar heights, line slopes, spatial relationships).
+
+::: {.callout-warning title="Common Misconception: Visual/multimodal capabilities are a nice-to-have for science agents"}
+It is easy to dismiss chart understanding as a secondary capability; after all, the "real" scientific content is in the data, not in the figure. But this view overlooks how scientific information actually flows. In a typical biomedical paper, key results are presented *exclusively* in figures, not in the text. A drug-response curve, a gene expression heatmap, a protein structure visualization: these are not decorations but the primary data representations. An AI agent that cannot interpret figures cannot read scientific papers completely. Robin's Falcon agent was designed specifically to address this gap, extracting quantitative information from paper figures as part of its literature review pipeline. The ChartInsights results suggest that chart understanding remains a significant bottleneck. Current MLLMs can describe what a chart looks like but struggle to extract the *scientific meaning* that a domain expert would immediately grasp. Systems that cannot fully understand figures work with incomplete information, and this limitation directly degrades the quality of AI-generated literature reviews and hypothesis generation.
+:::
+
+**Where Maya stands after this section.** Maya now has a concrete picture of how AI agents could help with her data analysis workflow. DS-Agent's CBR approach could help her systematically build ML models for predicting drug-protein interactions, using strategies from expert data scientists rather than relying on her own limited ML expertise. LIDA or DataVoyager could accelerate the creation of publication-quality figures, turning hours of matplotlib tweaking into minutes of natural language interaction. LLM-SR could potentially discover mathematical relationships in her dose-response data that she might miss with standard curve-fitting approaches. And Box's Loop could automatically discover the appropriate statistical model for her complex, non-standard dose-response data, rather than forcing her to choose from a textbook menu of standard models. The key realization is that each of these tools addresses a different aspect of the data analysis challenge, and the most effective approach would combine them: DS-Agent for ML modeling, Box's Loop for statistical modeling, LIDA for visualization, LLM-SR for equation discovery, and her own domain expertise for interpretation.
+

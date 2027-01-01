@@ -1,0 +1,258 @@
+## What Makes an Agent an Agent? {#sec-what-is-an-agent}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [CoALA: Cognitive Architectures for Language Agents (Sumers et al.)](https://arxiv.org/abs/2309.02427) | Unifying framework: memory, action space, decision procedure |
+| 2 | [LLM Powered Autonomous Agents (Lilian Weng)](https://lilianweng.github.io/posts/2023-06-23-agent/) | Planning + Memory + Tool Use decomposition |
+| 3 | [Andrew Ng's Agentic Design Patterns](https://www.deeplearning.ai/the-batch/agentic-design-patterns-part-2-reflection/) | Four canonical patterns |
+| 4 | [ReAct (Yao et al.)](https://arxiv.org/abs/2210.03629) | Original framing of reasoning + acting synergy |
+
+:::
+
+### Priya's Accidental Agent
+
+Let us return to Priya. After two frustrating days of manual orchestration, she writes a Python script. It is simple: a loop that calls an LLM to decide what to do next ("search for papers on RAG," "summarize this abstract," "check if we already have this paper"), executes the chosen action (calls the Semantic Scholar API, writes a note to a file, reads the existing notes), and feeds the result back to the LLM for the next decision. She adds a stopping condition: if the LLM says "I have enough information to begin writing," the loop terminates.
+
+Priya does not think of this as building an "agent." She thinks of it as a hacky automation script. But when she describes it to her labmate, she hears herself say: "It observes what we have so far, reasons about what to do next, takes an action, and then checks the result." Her labmate raises an eyebrow. "That is literally the definition of an agent."
+
+He is right. But the word "agent" is one of the most overloaded terms in computer science, and identifying exactly what makes something an agent (rather than a pipeline, a chatbot, or a fancy prompt chain) is both important and surprisingly subtle.
+
+### The Word "Agent" Is Overloaded
+
+In classical AI, an agent is any entity that perceives its environment through sensors and acts upon that environment through effectors ([Russell and Norvig, 2020](https://aima.cs.berkeley.edu/)). This definition is so broad that a thermostat qualifies. In reinforcement learning, an agent is an entity that learns a policy mapping states to actions by maximizing cumulative reward. In the LLM world circa 2024, "agent" seems to mean anything from "a chatbot with a web search tool" to "a fully autonomous system that can debug production codebases."
+
+This definitional mess causes real confusion. A developer who builds a prompt chain (step 1: extract entities, step 2: look them up, step 3: generate a summary) might call it an "agentic workflow." A researcher who builds a system with memory, planning, and tool use across hundreds of steps calls it the same thing. These two systems are qualitatively different, with qualitatively different challenges, and lumping them together obscures the field's actual intellectual contributions.
+
+We need a sharper vocabulary. The most useful way to think about this is as a *spectrum* of autonomy, not a binary classification. At one end, you have a single LLM call: text in, text out, no environment interaction. At the other end, you have a cognitive agent that maintains internal state, reasons about its own knowledge gaps, and plans multi-step strategies. This cognitive agent uses tools, learns from experience, and operates for extended periods without human supervision. Most real systems fall somewhere in between.
+
+```{.d2}
+direction: right
+vars: {
+  d2-config: {
+    layout-engine: elk
+  }
+}
+
+classes: {
+  base: {
+    style: {
+      fill: "white"
+      stroke: "#E5E7EB"
+      stroke-width: 2
+      shadow: true
+      border-radius: 8
+      font-size: 13
+    }
+  }
+  level1: {
+    style: {
+      stroke: "#94A3B8"
+      fill: "#F8FAFC"
+      font-color: "#475569"
+    }
+  }
+  level2: {
+    style: {
+      stroke: "#6366F1"
+      fill: "#EEF2FF"
+      font-color: "#3730A3"
+    }
+  }
+  level3: {
+    style: {
+      stroke: "#10B981"
+      fill: "#ECFDF5"
+      font-color: "#065F46"
+    }
+  }
+  level4: {
+    style: {
+      stroke: "#F43F5E"
+      fill: "#FFF1F2"
+      font-color: "#BE123C"
+      stroke-width: 3
+    }
+  }
+}
+
+llm_call: "LLM Call\n(text in, text out)" {
+  class: [base; level1]
+}
+
+prompt_chain: "Prompt Chain\n(fixed sequence of LLM calls)" {
+  class: [base; level2]
+}
+
+agent_loop: "Agent Loop\n(LLM decides actions in\na loop with environment)" {
+  class: [base; level3]
+}
+
+cognitive_agent: "Cognitive Agent\n(memory + reasoning +\nplanning + learning)" {
+  class: [base; level4]
+}
+
+llm_call -> prompt_chain: "add sequencing" {
+  style.stroke: "#94A3B8"
+}
+prompt_chain -> agent_loop: "add environment\nfeedback loop" {
+  style.stroke: "#6366F1"
+}
+agent_loop -> cognitive_agent: "add internal\nstate management" {
+  style.stroke: "#10B981"
+}
+```
+
+::: {.exercise-order correct="B,D,A,C"}
+
+Arrange these system types from *least* to *most* autonomous on the agentic spectrum:
+
+- A. Agent Loop (LLM decides actions dynamically based on observations)
+- B. LLM Call (single text-in, text-out invocation)
+- C. Cognitive Agent (memory, reasoning, planning, and learning)
+- D. Prompt Chain (fixed sequence of LLM calls)
+
+::: {.order-feedback}
+**Correct order: B, D, A, C.** The spectrum runs from a single LLM call (no environment interaction) through a prompt chain (fixed multi-step sequence) to an agent loop (dynamic control flow with environment feedback) and finally to a cognitive agent (which adds persistent internal state, planning, and learning). The critical qualitative jump is from prompt chain to agent loop: that is where fixed control flow becomes dynamic.
+:::
+
+:::
+
+Here is where it gets interesting. The transition from "prompt chain" to "agent loop" is the critical qualitative shift. A prompt chain has a fixed control flow: do step 1, then step 2, then step 3, regardless of what happens. An agent loop has a *dynamic* control flow: the LLM observes the result of each action and decides what to do next, which might include repeating a step, trying a different approach, or stopping early. This dynamic control flow is what gives agents their power (they can adapt to unexpected situations) and their fragility (they can get stuck in loops, take wrong turns, or drift off-task).
+
+### Historical Lineage: From STRIPS to LLM Agents
+
+The idea of an agent that perceives, reasons, and acts is not new. It goes back to the earliest days of AI. STRIPS ([Fikes and Nilsson, 1971](https://doi.org/10.1016/0004-3702(71)90010-5)) was a planning system for a robot that could push boxes around a room: it perceived the room state, planned a sequence of actions to achieve a goal, and executed them. SOAR ([Laird, Newell, and Rosenbloom, 1987](https://doi.org/10.1016/0004-3702(87)90050-6)) was a cognitive architecture that modeled human problem-solving as a production system: if-then rules applied to a working memory, with learning through "chunking" of successful rule sequences.
+
+What changed with LLMs is not the agent concept itself, but the *generality* of the reasoning engine at its core. STRIPS required hand-engineered symbolic representations of the world. SOAR required hand-authored production rules. RL agents required millions of episodes of trial-and-error learning. An LLM agent, by contrast, can reason about novel tasks using the commonsense knowledge and language understanding it acquired during pretraining. You do not need to hand-code rules for how to search a database, summarize a paper, or debug Python code. You describe the tools available, show a few examples, and the LLM figures out how to compose them.
+
+That generality is both the great strength and the great weakness of LLM agents. A single architecture can handle web browsing, code generation, scientific research, and customer service. But the commonsense reasoning that makes LLMs so flexible is also imprecise, probabilistic, and prone to hallucination in ways that symbolic planners and RL agents are not.
+
+### The CoALA Framework: A Unifying Lens
+
+The most rigorous attempt to organize the LLM agent field is [**CoALA**]{style="color: #4F46E5;"} ([Sumers et al., TMLR 2024](https://arxiv.org/abs/2309.02427)), proposed by Sumers, Yao, Narasimhan, and Griffiths at Princeton. CoALA draws an explicit analogy between LLM agents and classical cognitive architectures like SOAR, arguing that the same organizational principles apply. The key insight is that any language agent, no matter how complex, can be decomposed into three components: [**memory**]{style="color: #047857;"}, [action space]{style="color: #047857;"}, and [**decision procedure**]{style="color: #4F46E5;"}.
+
+**Memory** is split into two kinds. *Working memory* is the agent's current context: the conversation history, the current task description, the recent observations. In practice, working memory corresponds to the LLM's context window. This store is fast and immediately accessible, but limited in capacity (even with modern 128K+ token windows, you cannot fit everything).
+
+*Long-term memory* stores information that persists across interactions. It comes in three flavors: episodic memory (specific past experiences and trajectories), semantic memory (facts and knowledge, typically in a vector database), and procedural memory (learned skills and routines, such as Voyager's code library).
+
+The crucial design question for any agent is how to manage the flow between working memory and long-term memory: what goes into working memory, what gets stored long-term, what gets retrieved when.
+
+**Action space** is split into *internal* actions and *external* actions. Internal actions happen inside the agent's "head": reasoning (generating a thought trace), retrieval (pulling information from long-term memory), and learning (updating long-term memory based on experience). External actions affect the outside world: calling tools, sending messages, interacting with users, modifying files. The distinction matters because internal actions are "free" (they do not change the environment and can be undone), while external actions have consequences. You cannot un-send an email, un-delete a file, or un-execute a trade.
+
+**Decision procedure** is how the agent chooses what to do at each step. In the simplest agents, this is just "ask the LLM what to do next." In more sophisticated agents, it involves explicit planning (decompose the goal into subgoals), evaluation (assess the quality of candidate actions), and selection (choose the best one). CoALA frames this as an interactive loop: at each step, the agent retrieves relevant information from memory, reasons about the current state, generates candidate actions, evaluates them, selects one, executes it, observes the result, and updates memory.
+
+![The full CoALA architecture. The decision procedure (center) orchestrates retrieval, reasoning, learning, and grounding actions across working memory and long-term memory stores. External actions interact with the environment. Source: Sumers et al. (2023), Figure 4.](LLM and VLM Agentic Systems/images/coala-architecture.png){#fig-coala-architecture}
+
+What makes CoALA powerful as a framework is its generality. You can express virtually any LLM agent system as a specific instantiation of these three components.
+
+Consider three examples. [**ReAct**]{style="color: #4F46E5;"} ([Yao et al., ICLR 2023](https://arxiv.org/abs/2210.03629)) is an agent with minimal memory (just the context window), an action space that includes both reasoning (thoughts) and external actions (API calls), and a decision procedure that alternates between them. [**Generative Agents**]{style="color: #047857;"} ([Park et al., UIST 2023](https://arxiv.org/abs/2304.03442)) is an agent with rich long-term memory (observation streams, reflection trees, daily plans), an action space that includes social interactions and movement, and a decision procedure that retrieves relevant memories using a weighted scoring function. [**Voyager**]{style="color: #047857;"} ([Wang et al., TMLR 2023](https://arxiv.org/abs/2305.16291)) is an agent whose long-term memory includes a growing library of executable code (procedural memory), with a decision procedure driven by an automatic curriculum.
+
+
+![The CoALA action space taxonomy. Agents have internal actions (reasoning, retrieval, learning) that operate on memory, and external actions (grounding) that interact with the environment. Source: Sumers et al. (2023), Figure 5.](LLM and VLM Agentic Systems/images/coala-action-space.png){#fig-coala-action-space}
+
+::: {.callout-note title="Think Hard: How does the CoALA decision cycle differ from a simple while-loop calling an LLM?"}
+
+At first glance, the CoALA decision cycle might look like a dressed-up version of `while not done: action = llm(context); result = execute(action)`. But there are three crucial structural differences.
+
+First, CoALA explicitly separates *internal* and *external* actions. A simple loop treats everything the LLM outputs as an action to execute. CoALA recognizes that the agent might need to *think* (internal reasoning), *remember* (memory retrieval), or *learn* (memory update) before acting externally. These internal actions consume compute but do not affect the environment, and they can be performed multiple times before committing to an external action. This separation is precisely the structure that makes ReAct work: the "Thought" step is an internal action that improves the quality of the subsequent external "Action."
+
+Second, CoALA's decision procedure is not a flat loop but a *hierarchical* process. The agent can plan at multiple levels of abstraction: a high-level plan decomposes a goal into subgoals, each subgoal triggers its own inner loop of reasoning and action, and the results propagate back up. This hierarchical structure enables agents to handle complex, long-horizon tasks that a flat loop cannot.
+
+Third, and most subtly, the memory management in CoALA is itself an *action*. The agent actively decides what to store in long-term memory, what to retrieve, and what to forget. In a simple while-loop, memory management is implicit (the context window fills up and old content falls off). In CoALA, memory management is a first-class concern that the agent reasons about. This active memory control is the key idea behind systems like MemGPT ([Packer et al., ICLR 2024](https://arxiv.org/abs/2310.08560)), which we will explore in @sec-tools-memory-grounding.
+
+
+:::
+
+::: {.exercise-mcq correct="C"}
+
+In the CoALA framework, an agent that *generates a chain-of-thought trace before deciding which API to call* is performing which combination of action types?
+
+- A. Two external actions (reasoning is always external because it produces text output)
+- B. Two internal actions (both reasoning and API calls happen inside the agent's "head")
+- C. An internal action (reasoning) followed by an external action (API call)
+- D. An external action (API call) followed by an internal action (reasoning about the result)
+
+::: {.feedback-correct}
+Correct. CoALA distinguishes *internal* actions (reasoning, retrieval, learning) that do not affect the environment from *external* actions (tool calls, messages, file writes) that do. Generating a thought trace is an internal action; calling an API is an external action. This separation is what makes ReAct's Thought-Action-Observation loop structurally meaningful.
+:::
+
+::: {.feedback-incorrect}
+The key distinction in CoALA is between internal and external actions. Reasoning (generating thoughts) is an internal action because it does not change the environment and can be "undone." Calling an API is an external action because it has real-world consequences. The correct answer is C: an internal action followed by an external action.
+:::
+
+:::
+
+### Four Agentic Design Patterns (The Practitioner's Lens)
+
+While CoALA gives us a rigorous theoretical framework, Andrew Ng's four agentic design patterns ([Andrew Ng, DeepLearning.AI 2024](https://www.deeplearning.ai/the-batch/agentic-design-patterns-part-2-reflection/)) give us a practical vocabulary for the capabilities that matter most in real systems. The four patterns are:
+
+**Reflection** means the agent evaluates and critiques its own outputs. Instead of accepting the first response the LLM generates, the agent asks itself: "Is this correct? Is this complete? What could go wrong?" This self-critique can happen in a single step (generate, then evaluate) or iteratively (generate, critique, revise, critique again). Reflexion ([Shinn et al., NeurIPS 2023](https://arxiv.org/abs/2303.11366)) takes this further by storing self-critiques in episodic memory for use in future trials.
+
+**Tool Use** means the agent can call external functions: search engines, calculators, code interpreters, databases, APIs. Tool use is what grounds the agent in reality. Without it, the agent can only reason using the knowledge frozen in its weights, which is incomplete and potentially outdated. Tool use is what lets Priya's agent search Semantic Scholar for real papers rather than hallucinating plausible-sounding titles.
+
+**Planning** means the agent decomposes a complex goal into a sequence of simpler subgoals and executes them in order. This decomposition can be done by the LLM itself (ask it to generate a step-by-step plan) or by an external planner: LLM+P ([Liu et al., arXiv 2023](https://arxiv.org/abs/2304.11477)) translates the goal into PDDL and uses a classical planning algorithm. Planning is what transforms an agent from "do the next obvious thing" to "think several steps ahead."
+
+**Multi-Agent Collaboration** means multiple agents, each potentially specialized for different tasks, work together. One agent might be a researcher (good at finding and summarizing information), another a coder (good at writing and debugging programs), and a third an orchestrator (good at deciding who should do what next). Magentic-One ([Fourney et al., arXiv 2024](https://arxiv.org/abs/2411.04468)) is the canonical example, with an Orchestrator agent coordinating WebSurfer, FileSurfer, Coder, and ComputerTerminal specialists.
+
+These four patterns map neatly onto CoALA's framework. Reflection is an internal action (reasoning about the agent's own outputs). Tool Use extends the external action space. Planning enriches the decision procedure. Multi-Agent Collaboration distributes the architecture across multiple CoALA instances that communicate through shared actions.
+
+::: {.callout-warning title="Common Misconception: Agents are just LLMs in a while loop"}
+
+This is the most common misunderstanding about the field. Yes, the simplest agent is a while loop that calls an LLM and executes its output. But the field's actual contributions are about what happens *inside* that loop. Four papers illustrate this gap clearly. ReAct showed that interleaving reasoning traces with actions fundamentally changes performance. Reflexion showed that storing self-critiques in memory enables learning without weight updates. MemGPT showed that actively managing what is in the context window (rather than passively letting it fill up) enables long-term coherent behavior. [SWE-agent](https://arxiv.org/abs/2405.15793) ([Yang et al., NeurIPS 2024](https://arxiv.org/abs/2405.15793)) showed that redesigning the *interface* between the agent and its environment can matter more than changing the model.
+
+The loop is necessary but not sufficient. Saying "agents are just LLMs in a while loop" is like saying "neural networks are just matrix multiplications in a loop." Technically true, profoundly uninformative.
+:::
+
+::: {.exercise-mcq correct="B"}
+
+A developer builds a system that (1) takes a user question, (2) calls an LLM to extract search keywords, (3) queries a database with those keywords, and (4) calls the LLM again to generate an answer from the retrieved documents. The system always executes these four steps in the same order. This system is best classified as which level on the agentic spectrum?
+
+- A. LLM Call, because the LLM is doing all the reasoning
+- B. Prompt Chain, because the control flow is fixed regardless of intermediate results
+- C. Agent Loop, because the system uses a tool (the database) and feeds results back to the LLM
+- D. Cognitive Agent, because it has a form of semantic memory (the database)
+
+::: {.feedback-correct}
+Correct. The defining feature of a prompt chain is a *fixed* control flow: step 1, then step 2, then step 3, then step 4, regardless of what happens at each step. Even though this system uses a tool and feeds results back, it never *decides* what to do next. It always follows the same four-step recipe. An agent loop would need dynamic control flow where the LLM's output at one step determines which step comes next.
+:::
+
+::: {.feedback-incorrect}
+The key distinction is *who controls the flow*. This system always executes the same four steps in the same order. The LLM never decides "I should try a different search" or "I need more information, let me search again." That fixed control flow makes it a prompt chain (answer B), not an agent loop. Using a tool is necessary but not sufficient for agent status; the system must also have dynamic, observation-dependent control flow.
+:::
+
+:::
+
+### Where the Field Stands: A Taxonomy
+
+To ground all of this in concrete systems, here is how the major systems from 2022-2026 map onto the agentic spectrum:
+
+::: {.exercise-predict correct="B"}
+
+Before looking at the taxonomy table below: SWE-agent (2024) is a coding agent that resolves real GitHub issues. It uses GPT-4, has a specialized file-editing interface, but stores no information between tasks. Where on the agentic spectrum would you place it?
+
+- A. Prompt Chain, because it follows a fixed sequence of file-read, edit, test steps
+- B. Agent Loop, because it dynamically decides actions based on observations but has no long-term memory
+- C. Cognitive Agent, because it uses sophisticated tool interfaces and solves complex multi-step problems
+
+::: {.predict-reveal}
+**The answer is B.** SWE-agent operates as an agent loop: it dynamically chooses what to do next (open a file, search for a definition, edit code, run tests) based on the observations it receives. However, it has only working memory (the context window) with no persistent episodic, semantic, or procedural memory across tasks. Its sophistication comes from interface design (the ACI), not from memory or learning. This illustrates that an agent loop with a well-designed interface can be surprisingly capable even without the full cognitive agent stack.
+:::
+
+:::
+
+| System | Year | Memory | Action Space | Decision Procedure | Autonomy Level |
+|---|---|---|---|---|---|
+| ChatGPT (vanilla) | 2022 | Working only | Text generation | Single call | LLM Call |
+| LangChain pipeline | 2023 | Working only | Text + tools | Fixed chain | Prompt Chain |
+| [ReAct](https://arxiv.org/abs/2210.03629) (Yao et al.) | 2022 | Working only | Thoughts + actions | Thought-Action loop | Agent Loop |
+| [Reflexion](https://arxiv.org/abs/2303.11366) (Shinn et al.) | 2023 | Working + episodic | Thoughts + actions + self-critique | Multi-trial loop | Agent Loop + Learning |
+| [Generative Agents](https://arxiv.org/abs/2304.03442) (Park et al.) | 2023 | Working + episodic + semantic | Social + movement + internal | Retrieve-Reason-Plan | Cognitive Agent |
+| [Voyager](https://arxiv.org/abs/2305.16291) (Wang et al.) | 2023 | Working + procedural | Code generation + Minecraft actions | Auto-curriculum | Cognitive Agent |
+| [SWE-agent](https://arxiv.org/abs/2405.15793) (Yang et al.) | 2024 | Working only | Code editing via ACI | Agent loop with specialized interface | Agent Loop |
+| [Magentic-One](https://arxiv.org/abs/2411.04468) (Fourney et al.) | 2024 | Working + ledger | Multi-agent delegation | Orchestrator-directed | Multi-Cognitive Agent |
+| [ADAS](https://arxiv.org/abs/2408.08435) (Hu et al.) | 2024 | Archive of agent designs | Code generation of agents | Meta-search | Meta-Agent |
+
+
+This taxonomy gives us the conceptual vocabulary we need for the rest of the chapter. In the next section, we will explore the *reasoning* dimension: how ReAct, Tree of Thoughts, and Reflexion gave agents the ability to think, explore, and learn. These are the papers that, more than any others, launched the field of LLM agents.

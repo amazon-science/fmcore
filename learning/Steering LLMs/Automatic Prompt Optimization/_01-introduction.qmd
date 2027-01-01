@@ -1,0 +1,337 @@
+## Introduction {#sec-introduction}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [APO Survey (Ramnath et al., EMNLP 2025)](https://arxiv.org/abs/2502.16923) | 5-part APO taxonomy, formal definition |
+| 2 | [OPRO (ICLR 2024)](https://arxiv.org/abs/2309.03409) | Meta-prompt structure, "Take a deep breath" |
+| 3 | [GPO (AAAI 2025)](https://arxiv.org/abs/2402.17564) | Formal optimization objective |
+| 4 | [APE (ICLR 2023)](https://arxiv.org/abs/2211.01910) | Foundational LLM-as-prompt-engineer |
+| 5 | [ProTeGi (EMNLP 2023)](https://arxiv.org/abs/2305.03495) | First textual gradient method |
+| 6 | [TextGrad (NeurIPS 2024)](https://arxiv.org/abs/2406.07496) | PyTorch-like textual backpropagation |
+| 7 | [GEPA (ICLR 2026)](https://arxiv.org/abs/2507.19457) | Pareto-based prompt evolution |
+| 8 | [EvoPrompt (ICLR 2024)](https://arxiv.org/abs/2309.08532) | Evolutionary algorithms for prompts |
+| 9 | [MOPO (Menchaca Resendiz & Klinger, COLING 2025)](https://arxiv.org/abs/2412.12948) | Multi-objective prompt optimization |
+| 10 | [MORL-Prompt (Jafari et al., EMNLP 2024 Findings)](https://arxiv.org/abs/2402.11711) | Multi-objective RL for prompts |
+| 11 | [TRACE (NeurIPS 2024)](https://arxiv.org/abs/2406.16218) | Execution-trace optimization |
+| 12 | [HiveMind (AAAI 2026)](https://arxiv.org/abs/2512.06432) | Multi-agent prompt optimization |
+| 13 | [PE2 (Ye et al., ACL 2024 Findings)](https://arxiv.org/abs/2311.05661) | Hybrid trajectory + reflection |
+| 14 | [Feedback Descent (Lee & Finn, ICLR 2026 sub)](https://arxiv.org/abs/2511.07919) | Pairwise textual feedback, outperforms GRPO |
+| 15 | [Optimization Perspective Survey (Li et al., 2025)](https://arxiv.org/abs/2502.11560) | Unified optimization-theoretic lens on prompt engineering |
+| 16 | [Heuristic Search Survey (Cui et al., 2025)](https://arxiv.org/abs/2502.18746) | Five-dimensional heuristic search taxonomy |
+| 17 | [StraGo (Wu et al., 2024)](https://arxiv.org/abs/2410.08601) | Strategic guidance, mitigates prompt drifting |
+| 18 | [APOHF (Lin et al., 2024)](https://arxiv.org/abs/2405.17346) | Prompt optimization with human preference feedback |
+| 19 | [Directional Feedback (Nie et al., 2024)](https://arxiv.org/abs/2405.16434) | Directional vs non-directional feedback theory |
+
+:::
+
+### When "Just Write a Better Prompt" Isn't Enough
+
+You are an ML engineer building a chatbot that sorts customer support tickets by urgency. A customer writes: "My account has been charged twice and I need a refund immediately." Your LLM reads the message, classifies it as "medium urgency," and moves on. But this customer has been waiting three days, is threatening to cancel, and has already called twice. The urgency should be "high." You rewrite the prompt, adding a line about repeated contacts. Now it catches that case, but it starts flagging every billing question as high urgency, burying truly critical tickets. You try again. And again.
+
+After two weeks and 47 prompt variants, you've stumbled onto a frustrating pattern. Some prompts nail accuracy but produce responses so long they overwhelm the support agents reading them. Others are concise but miss safety-critical edge cases (the customer who mentions chest pain while asking about health insurance). One prompt works beautifully with GPT-4 but falls apart when you switch to the cheaper model your budget demands for production. You start keeping a spreadsheet: prompt text, accuracy on your test set, average response length, number of missed critical cases. The rows multiply. The relationships between these columns make no sense. Improving accuracy from 78% to 84% cost you six missed safety cases and doubled the response length.
+
+Here is the thing nobody tells you about prompt engineering: you are solving an optimization problem. A real one, with an objective function, a search space, and trade-offs. And like most optimization problems worth solving, it is too big and too subtle for manual search. The space of possible English instructions is effectively infinite. Small changes in wording cause large swings in performance. OPRO ([Yang et al., ICLR 2024](https://arxiv.org/abs/2309.03409)) found that changing "Let's think step by step" to "Take a deep breath and work on this problem step-by-step" improved math accuracy from 71.8% to 80.2%. Improving one quality (accuracy) often degrades another (safety, conciseness). This sensitivity is not a problem you can brute-force with intuition and a spreadsheet.
+
+![The landscape of automatic prompt optimization, organized by the Ramnath et al. (EMNLP 2025) survey's five-part taxonomy. Every algorithm in this chapter fits somewhere in this tree: from how it initializes seed prompts, to how it generates candidates, collects feedback, iterates, and selects the best. Source: Ramnath et al. (EMNLP 2025), Figure 1.](Automatic Prompt Optimization/images/apo-taxonomy.png){#fig-apo-taxonomy}
+
+Over the past four years (2022--2026), researchers have developed increasingly sophisticated algorithms that treat prompts as parameters to be optimized, feedback as gradients, and LLMs themselves as both the system being tuned and the optimizer doing the tuning. This chapter traces the full arc of that story.
+
+### The Story of Prompt Optimization
+
+To understand where the field stands today, it helps to understand the problem it grew out of. The rise of large language models in 2020--2022 created a new kind of engineering bottleneck. These models could do remarkable things, but their performance was exquisitely sensitive to how you asked. The instruction was the interface, and the interface was fragile.
+
+Researchers noticed this fragility early. On the GSM8K math benchmark, the prompt "Let's think step by step" achieved 71.8% accuracy with PaLM 2-L. A seemingly minor rephrasing to "Take a deep breath and work on this problem step-by-step" jumped to 80.2%. That is an 8.4 percentage point swing from what a human would consider a trivial edit. For our support ticket system, imagine that rephrasing "Assess the urgency of this ticket" to "Carefully evaluate the emotional tone and practical impact of this message, then assign an urgency level" changes your accuracy from 72% to 84%. The words matter, and we cannot predict which words will matter, or why.
+
+This observation motivated a question: if the choice of prompt has such a large impact on performance, and if humans are poor at predicting which prompts work best, can we automate the search? The answer, developed across dozens of papers from 2022 to 2026, is yes, and the methods are surprisingly elegant.
+
+::: {.exercise-mcq correct="C"}
+
+The section describes OPRO finding that "Let's think step by step" scored 71.8% and "Take a deep breath and work on this problem step-by-step" scored 80.2% on GSM8K. An ML engineer argues: "This just means we need longer, more detailed prompts. If I keep adding specificity, accuracy will keep climbing." Why is this reasoning flawed?
+
+- Because longer prompts exceed the model's context window, causing truncation
+- Because the model has a fixed set of memorized prompt templates from pretraining, and only those will work
+- Because the prompt-to-performance mapping is non-linear and rugged: adding detail can *degrade* accuracy (as the triage example shows, where a more detailed prompt caught more cases but also introduced 6 new safety failures)
+- Because all prompts converge to the same accuracy given enough evaluation examples
+
+::: {.feedback-correct}
+Correct! The triage example at the start of the section directly illustrates this: a more detailed prompt improved accuracy from 72% to 84% but *simultaneously* introduced 6 new safety-critical failures. The relationship between prompt detail and performance is not monotonically increasing. It is rugged and unpredictable, with small edits causing large swings in both directions. This non-linearity is exactly what makes manual search inadequate and motivates algorithmic approaches.
+:::
+
+::: {.feedback-incorrect}
+Not quite. The flaw is not about context windows, memorized templates, or convergence. The section's own triage example shows the problem: adding detail (mentioning emotional tone, financial impact, repeated contacts) improved accuracy from 72% to 84% but *also caused 6 safety-critical misses*. More detail does not monotonically improve performance. The prompt-to-performance mapping is rugged and non-linear, which is the central motivation for automated prompt optimization.
+:::
+
+:::
+
+The first insight came from APE ([Zhou et al., ICLR 2023](https://arxiv.org/abs/2211.01910), November 2022) and was beautifully simple: ask the LLM itself to propose instructions, then score each one and keep the best. This framing (prompts as programs to be synthesized) unlocked the entire field. But it was a one-shot process with no iterative refinement. OPRO ([Yang et al., ICLR 2024](https://arxiv.org/abs/2309.03409), September 2023) added memory: a "meta-prompt" containing the history of previous attempts and their scores, allowing the optimizer to learn from its own trajectory. The results were striking, but the feedback was limited to a scalar score. The optimizer knew a prompt scored 78%, but not why.
+
+The next wave asked: can we give the optimizer richer, directional feedback, analogous to the gradients that guide neural network training? ProTeGi ([Pryzant et al., EMNLP 2023](https://arxiv.org/abs/2305.03495)) introduced "textual gradients": an LLM examines cases where the prompt fails, generates a natural language critique ("the prompt failed to catch this stroke presentation because it lacks neurological symptom keywords"), and then rewrites the prompt to address the critique. TextGrad ([Yuksekgonul et al., NeurIPS 2024](https://arxiv.org/abs/2406.07496)) generalized this into a full backpropagation framework, complete with computation graphs, chain rules, and an optimizer that updates text variables the way Adam updates weights. TRACE ([Cheng et al., NeurIPS 2024](https://arxiv.org/abs/2406.16218)) pushed further, using execution traces to propagate feedback through arbitrary computational workflows.
+
+In parallel, a different branch of the field drew on evolutionary computation. EvoPrompt ([Guo et al., ICLR 2024](https://arxiv.org/abs/2309.08532), September 2023) maintained populations of prompts and used LLMs as crossover and mutation operators. PE2 ([Ye et al., ACL 2024 Findings](https://arxiv.org/abs/2311.05661)) combined both trajectory memory (like OPRO) and textual reflection (like ProTeGi) into a single system, creating the most feature-rich optimizer of 2023, but GPO ([Tang et al., AAAI 2025](https://arxiv.org/abs/2402.17564)) later showed that simpler design choices (relevance-based trajectory retrieval, cosine-decay edit distance) could outperform PE2's hybrid approach. PromptAgent ([Wang et al., ICLR 2024](https://arxiv.org/abs/2310.16427)) framed the problem as planning, using Monte Carlo Tree Search to look ahead and avoid local optima.
+
+But all of these methods optimized a single metric. Real-world prompts must balance competing objectives. Our support ticket system needs to be accurate and safe and concise, and these goals conflict. The multi-objective branch of prompt optimization, which arrived in force in 2024, applied established tools from multi-objective optimization (Pareto dominance, NSGA-II, hypervolume indicators) to the prompt setting. MORL-Prompt ([Jafari et al., EMNLP 2024 Findings](https://arxiv.org/abs/2402.11711)) identified "objective collapse" (one metric dominates while others are sacrificed) and proposed solutions. MOPO ([Menchaca Resendiz & Klinger, COLING 2025](https://arxiv.org/abs/2412.12948)) built a three-layer evolutionary architecture that lost only 1--2 percentage points per objective compared to single-objective optimization. GEPA ([Agrawal et al., ICLR 2026](https://arxiv.org/abs/2507.19457)) unified reflection on execution traces with Pareto-based candidate selection, outperforming both reinforcement learning (GRPO) and prior prompt optimizers (MIPROv2) with dramatically fewer rollouts.
+
+The story has two more dimensions. First, prompt optimization has expanded beyond single prompts to multi-module pipelines (where credit assignment across modules is the central challenge), evaluation rubrics (optimizing the judge, not just the examinee), and vision-language models (where prompts live in continuous embedding space). Feedback Descent ([Lee & Finn, ICLR 2026 submission](https://arxiv.org/abs/2511.07919)) recently showed that accumulating rich pairwise comparative feedback across iterations can outperform both GEPA and RL-based methods, achieving competitive prompt optimization performance while discovering drug-like molecules surpassing the 99.9th percentile of a 260,000-compound database. Second, production frameworks (DSPy, TextGrad, TRACE, GEPA's `optimize_anything`) now package these algorithms for real-world deployment, each built around a different programming abstraction.
+
+::: {.exercise-predict correct="B"}
+
+The introduction described four waves of prompt optimization: generate-and-select (APE, OPRO), textual gradients (ProTeGi, TextGrad), evolutionary (EvoPrompt, GPO), and multi-objective (MOPO, GEPA). Before reading the chapter roadmap, predict: what is the *one common thread* that connects all four waves?
+
+- Each wave uses a fundamentally different optimization algorithm (gradient descent, evolutionary search, Bayesian optimization), so there is no single thread
+- All four waves increasingly rely on the LLM itself as the core optimization subroutine; the difference is *what information* the LLM receives to guide its search
+- Each successive wave requires more training data and compute, so the thread is increasing cost
+
+::: {.predict-reveal}
+**The answer is B.** The text will explain that all four paradigms use LLMs as the core subroutine: proposing candidates (APE), providing feedback (TextGrad), performing crossover and mutation (EvoPrompt), and reflecting on execution traces (GEPA). The differentiating question is shifting from "which algorithm?" to "what information does the optimizer LLM receive, and how is its search guided?" This convergence is one of the chapter's key takeaways.
+:::
+
+:::
+
+### What to Expect
+
+This chapter is organized as a progression from simpler to more sophisticated methods, mirroring the historical development of the field. @sec-problem formalizes the optimization problem and introduces the APO taxonomy as a roadmap. @sec-first-wave covers the first generation of generate-and-select methods (APE, OPRO, InstructZero). @sec-textual-gradients traces the development of textual gradients from ProTeGi through TextGrad to TRACE and Feedback Descent. @sec-evolutionary covers evolutionary and search-based approaches (EvoPrompt, GPO, StraGo, PromptAgent). @sec-multi-objective is a dedicated deep-dive into multi-objective prompt optimization (NSGA-II, MOPO, MORL-Prompt, ParetoPrompt, GEPA). @sec-pipeline addresses the distinct challenge of optimizing multi-step LLM pipelines, where credit assignment across modules is the core difficulty (DSPy/MIPROv2, Feedback Descent, HiveMind, GEPA). @sec-applications explores frontier applications: LLM-as-a-Judge and multimodal prompt tuning. @sec-frameworks surveys the production frameworks and provides a decision guide for practitioners.
+
+Each section revisits our support ticket triage system. By the end, you will see it evolve from a single fragile prompt into a multi-module pipeline with multi-objective optimization, credit assignment across modules, and production-ready deployment. The mathematics scales with the ambition, from simple argmax formulations to Pareto fronts and Shapley values.
+
+A few things will be challenging. The textual gradient analogy (@sec-textual-gradients) sounds elegant but breaks down under scrutiny; we will be honest about where and why. Multi-objective optimization (@sec-multi-objective) requires comfort with Pareto dominance and hypervolume indicators, which we will build from first principles. The most common misconception to watch for: "textual gradients are actual mathematical gradients." They are not. They are natural language critiques that serve an analogous function (providing directional improvement information) but operate in a fundamentally different space. We will return to this distinction repeatedly.
+
+### Learning Objectives
+
+After completing this chapter, you will be able to:
+
+- Formalize prompt optimization as a mathematical optimization problem and explain why classical gradient descent does not apply
+- Describe the generate-and-select paradigm (APE, OPRO, InstructZero) and explain the role of the meta-prompt in iterative optimization
+- Explain how "textual gradients" work in ProTeGi, TextGrad, and TRACE, and how they relate (and don't relate) to numerical gradients
+- Compare evolutionary approaches (EvoPrompt, GPO, PromptAgent) and articulate the trade-offs between population-based exploration and single-trajectory refinement
+- Define Pareto dominance, hypervolume indicator, and NSGA-II, and apply them to multi-objective prompt optimization problems (MOPO, MORL-Prompt, ParetoPrompt, GEPA)
+- Explain credit assignment in multi-agent prompt optimization (HiveMind), judge prompt optimization (BLPO), and vision-language prompt tuning (CoOp, MPO)
+- Select the right prompt optimization framework (DSPy, TextGrad, TRACE, GEPA) for a given use case
+
+```{.d2}
+# =========================================================================
+# CONCEPT MAP: Prompt Optimization Landscape
+# =========================================================================
+direction: right
+vars: {
+  d2-config: {
+    layout-engine: elk
+  }
+}
+
+classes: {
+  base: {
+    style: {
+      fill: "white"
+      stroke: "#E5E7EB"
+      stroke-width: 2
+      shadow: true
+      border-radius: 8
+      font-size: 13
+    }
+  }
+  input: {
+    style: {
+      stroke: "#6366F1"
+      fill: "#EEF2FF"
+      font-color: "#3730A3"
+    }
+  }
+  process: {
+    style: {
+      stroke: "#10B981"
+      fill: "#ECFDF5"
+      font-color: "#065F46"
+    }
+  }
+  decision: {
+    style: {
+      stroke: "#F59E0B"
+      fill: "#FFFBEB"
+      font-color: "#92400E"
+    }
+  }
+  output: {
+    style: {
+      fill: "#3B82F6"
+      stroke: "#1D4ED8"
+      font-color: "white"
+    }
+  }
+  highlight: {
+    style: {
+      stroke: "#F43F5E"
+      fill: "#FFF1F2"
+      font-color: "#BE123C"
+      stroke-width: 3
+    }
+  }
+  container: {
+    style: {
+      fill: "#F9FAFB"
+      stroke: "#D1D5DB"
+      font-color: "#1F2937"
+      font-size: 16
+      bold: true
+    }
+  }
+}
+
+# =========================================================================
+# PARADIGM CONTAINERS
+# =========================================================================
+
+Generate: "Generate & Select\n(§2)" {
+  class: [base; container]
+  label.near: top-left
+
+  APE: "    APE (2022)    " {
+    class: [base; input]
+  }
+  OPRO: "    OPRO (2023)    " {
+    class: [base; input]
+  }
+  IZ: "InstructZero (2023)" {
+    class: [base; input]
+  }
+}
+
+Gradient: "Textual Gradients\n(§3)" {
+  class: [base; container]
+  label.near: top-left
+
+  ProTeGi: "  ProTeGi (2023)  " {
+    class: [base; process]
+  }
+  TextGrad: "  TextGrad (2024)  " {
+    class: [base; process]
+  }
+  TRACE: "   TRACE (2024)   " {
+    class: [base; process]
+  }
+}
+
+Evo: "Evolutionary & Search\n(§4)" {
+  class: [base; container]
+  label.near: top-left
+
+  EvoPrompt: " EvoPrompt (2023) " {
+    class: [base; decision]
+  }
+  PE2: "   PE2 (2023)   " {
+    class: [base; decision]
+  }
+  GPO: "   GPO (2024)   " {
+    class: [base; decision]
+  }
+  PA: "PromptAgent (2023)" {
+    class: [base; decision]
+  }
+}
+
+MOO: "Multi-Objective\n(§5)" {
+  class: [base; container]
+  label.near: top-left
+
+  MOPO: "  MOPO (2024)  " {
+    class: [base; highlight]
+  }
+  MORL: "MORL-Prompt (2024)" {
+    class: [base; highlight]
+  }
+  PP: "ParetoPrompt (2025)" {
+    class: [base; highlight]
+  }
+  GEPA: "  GEPA (2025)  " {
+    class: [base; output]
+  }
+}
+
+# =========================================================================
+# EDGES (evolutionary relationships)
+# =========================================================================
+
+Generate.APE -> Generate.OPRO: "adds memory" {
+  style.stroke: "#6366F1"
+  style.font-size: 11
+}
+Generate.OPRO -> Gradient.ProTeGi: "adds\ndirectional\nfeedback" {
+  style.stroke: "#10B981"
+  style.font-size: 11
+}
+Generate.OPRO -> Evo.PE2: "adds\nreflection" {
+  style.stroke: "#F59E0B"
+  style.font-size: 11
+}
+Gradient.ProTeGi -> Evo.PE2: "adds\ntrajectory" {
+  style.stroke: "#F59E0B"
+  style.font-size: 11
+}
+Gradient.ProTeGi -> Gradient.TextGrad: "generalizes to\ncomputation graphs" {
+  style.stroke: "#10B981"
+  style.font-size: 11
+}
+Gradient.TextGrad -> Gradient.TRACE: "adds execution\ntraces" {
+  style.stroke: "#10B981"
+  style.font-size: 11
+}
+Generate.APE -> Evo.EvoPrompt: "adds populations" {
+  style.stroke: "#F59E0B"
+  style.font-size: 11
+}
+Evo.EvoPrompt -> Evo.GPO: "adds trajectory\nretrieval" {
+  style.stroke: "#F59E0B"
+  style.font-size: 11
+}
+Evo.PE2 -> Evo.GPO: "drops reflection\nimproves trajectory" {
+  style.stroke: "#F59E0B"
+  style.font-size: 11
+}
+Evo.EvoPrompt -> MOO.MOPO: "adds Pareto\nselection" {
+  style.stroke: "#F43F5E"
+  style.font-size: 11
+}
+MOO.MORL -> MOO.PP: "RL on Pareto front" {
+  style.stroke: "#F43F5E"
+  style.font-size: 11
+}
+Gradient.TRACE -> MOO.GEPA: "adds reflection\n+ Pareto" {
+  style.stroke: "#1D4ED8"
+  style.font-size: 11
+  style.stroke-width: 2
+}
+Evo.GPO -> MOO.GEPA: "adds evolution\n+ Pareto" {
+  style.stroke: "#1D4ED8"
+  style.font-size: 11
+  style.stroke-width: 2
+}
+```
+
+### Notation
+
+| Symbol | Definition | Valid Values | Example |
+|---|---|---|---|
+| $p$, $\rho$ | Prompt / instruction (text string) | $p \in \mathcal{P}$ (any natural language string) | "Classify this ticket's urgency as low, medium, or high" |
+| $\mathcal{P}$ | Prompt space (set of all possible prompts) | Discrete, combinatorial ($\lvert\mathcal{P}\rvert$ is finite but vast) | All English instructions up to 500 tokens |
+| $p^*$ | Optimal prompt that maximizes the scoring function | $p^* \in \mathcal{P}$ | The best triage instruction found by OPRO |
+| $M_T$ | Task model: the LLM performing the task | Any LLM | GPT-4, Llama 3, Claude |
+| $M_O$ | Optimizer model: the LLM proposing prompt improvements | Any LLM (can be same as $M_T$) | GPT-4 generating candidate triage instructions |
+| $F$, $f$, $\mu$ | Metric / scoring function: $F\colon \text{outputs} \to \mathbb{R}$ | $F \in [0, 1]$ (typically) | $F = \text{accuracy} = 0.84$ |
+| $S(p)$ | Accuracy score of prompt $p$: $S\colon \mathcal{P} \to [0,1]$ | $S(p) \in [0, 1]$ | $S(\text{triage prompt v3}) = 0.84$ |
+| $\mathcal{D}$ | Dataset of input-output examples | Set of $(x, y)$ pairs | 500 labeled support tickets |
+| $(x, y)$ | Input-output example pair | $x \in \text{inputs}$, $y \in \text{labels}$ | ("Account charged twice...", "high") |
+| $\partial \mathcal{L} / \partial v$ | Textual gradient of loss $\mathcal{L}$ w.r.t. variable $v$ | Natural language string | "The prompt lacks neurological symptom keywords" |
+| $\nabla_f$ | Textual gradient operator for function $f$ | LLM call producing critique text | TextGrad's backward pass through one edge |
+| $\Phi$ | Compound AI system (multi-module pipeline) | DAG of modules | Extractor $\to$ Classifier $\to$ Safety Checker |
+| $\pi_i$ | Prompt for module $i$ in a multi-module system | $\pi_i \in \mathcal{P}$ | $\pi_1$ = extraction prompt, $\pi_2$ = classification prompt |
+| $f_i$ | $i$-th objective function (multi-objective setting) | $f_i\colon \mathcal{P} \to \mathbb{R}$ | $f_1 = \text{accuracy}$, $f_2 = \text{safety}$, $f_3 = \text{conciseness}$ |
+| $a \succ b$ | Solution $a$ Pareto-dominates solution $b$ | Boolean relation | Prompt A (85% acc, 90% safe) $\succ$ Prompt B (80% acc, 85% safe) |
+| $H(S)$ | Hypervolume indicator of solution set $S$ | $H(S) \geq 0$ | $H(\{\text{prompt A, prompt B}\}) = 650$ |
+| $B$ | Optimization budget (number of LLM calls allowed) | $B \in \{1, 2, 3, \ldots\}$ | $B = 500$ calls for MIPROv2 |
+| $\text{Feedback}$ | Diagnostic feedback (execution traces, errors, scores) | Structured text (errors, traces, scores) | Compiler error from a CUDA kernel attempt |
+| $\phi_i$ | Shapley value for agent/module $i$ | $\phi_i \in \mathbb{R}$; $\sum_i \phi_i = v(N)$ | $\phi_\text{Retriever} = 35.3\%$ of total system accuracy |
+| $\mathbf{c}$ | Continuous soft prompt ($L$ learnable vectors of dim $d$) | $\mathbf{c} \in \mathbb{R}^{d \times L}$ | 16 vectors of dimension 512 prepended to CLIP input |
+| $R_\varphi(P, x, y)$ | Reward model score (learned from human preferences) | $R_\varphi \in \mathbb{R}$ (higher = better) | $R_\varphi = 0.92$ for a helpful, safe response |
+| $b$ | Beam width in beam search | $b \in \{1, 2, 3, \ldots\}$ | $b = 4$ parallel prompt candidates in ProTeGi |
+| $\cos(\varphi_{ij})$ | Gradient cosine similarity between objectives $i$ and $j$ | $\cos(\varphi_{ij}) \in [-1, 1]$ | $\cos(\varphi_{\text{acc, safe}}) = -0.3$ (conflicting) |

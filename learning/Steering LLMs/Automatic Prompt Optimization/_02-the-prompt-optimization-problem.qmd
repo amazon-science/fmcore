@@ -1,0 +1,217 @@
+## The Prompt Optimization Problem {#sec-problem}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [APO Survey (2025)](https://arxiv.org/abs/2502.16923) | Formal APO definition, 5-part taxonomy |
+| 2 | [OPRO (ICLR 2024)](https://arxiv.org/abs/2309.03409) | Mathematical formulation, sensitivity examples |
+| 3 | [GPO (AAAI 2025)](https://arxiv.org/abs/2402.17564) | Formal optimization objective with expectation |
+| 4 | [Optimization Perspective Survey (Li et al., 2025)](https://arxiv.org/abs/2502.11560) | Unified optimization-theoretic formalization; DPO/CPO/HPO framework |
+| 5 | [Heuristic Search Survey (Cui et al., 2025)](https://arxiv.org/abs/2502.18746) | Five-dimensional taxonomy: where, what, criteria, operators, algorithms |
+| 6 | [Directional Feedback (Nie et al., 2024)](https://arxiv.org/abs/2405.16434) | Formal taxonomy of directional vs non-directional feedback |
+
+:::
+
+### Why Prompts Need Algorithms
+
+Consider our support ticket triage system. You write the prompt: "Read the following customer message and classify its urgency as low, medium, or high." It achieves 72% accuracy on your test set. You revise it: "Carefully evaluate the emotional tone, financial impact, and time sensitivity of this customer message. Consider whether the customer has contacted us before. Assign an urgency level: low, medium, or high." Accuracy jumps to 84%. You are pleased, but then you realize the new prompt misses 6 safety-critical tickets that the old one caught. And when you switch from GPT-4 to a cheaper model, accuracy drops back to 69%.
+
+This sensitivity to surface form is not an artifact of your specific task. OPRO ([Yang et al., ICLR 2024](https://arxiv.org/abs/2309.03409)) found that on the GSM8K math benchmark, "Let's think step by step" achieved 71.8% accuracy with PaLM 2-L, while "Take a deep breath and work on this problem step-by-step" reached 80.2%. An empty string scored 34.0%. The relationship between prompt wording and model performance is highly non-linear, model-dependent, and difficult for humans to predict.
+
+The question is: can we formalize this and automate the search?
+
+### The Formal Problem
+
+In standard machine learning, we optimize a model's parameters $\theta \in \mathbb{R}^n$ by minimizing a differentiable loss function (see @sec-math-gd for a review of gradient descent and the chain rule):
+
+$$
+\theta^* = \arg\min_{\theta \in \mathbb{R}^n} \; \mathbb{E}_{(x,y) \sim \mathcal{D}} \left[ \mathcal{L}(f_\theta(x), y) \right]
+$$
+
+The gradient $\nabla_\theta \mathcal{L}$ tells us exactly which direction to move in parameter space. Each update $\theta \leftarrow \theta - \alpha \nabla_\theta \mathcal{L}$ reduces the loss. This works because $\theta$ is continuous, $\mathcal{L}$ is differentiable almost everywhere, and the gradient provides dense directional information.
+
+Prompt optimization looks deceptively similar but differs in every important way:
+
+$$
+p^* = \arg\max_{p \in \mathcal{P}} \; \mathbb{E}_{(x,y) \sim \mathcal{D}} \left[ F(M_T(x; p), \; y) \right]
+$$ {#eq-apo-objective}
+
+Here $p$ is a natural language prompt drawn from the prompt space $\mathcal{P}$, $M_T$ is the task model (the LLM performing the task), and $F$ is a scoring function that measures how well the model's output matches the ground truth $y$ on input $x$. We maximize rather than minimize because $F$ is typically an accuracy or quality metric.
+
+The formulation is clean. The execution is hard for five reasons:
+
+1. **Discrete search space.** The prompt $p$ is a sequence of tokens from a finite vocabulary, making $\mathcal{P}$ discrete and combinatorial. For a vocabulary of 50,000 tokens and a prompt length of 100 tokens, the search space contains $50{,}000^{100}$ candidates. There is no continuous manifold to walk along.
+
+2. **Non-differentiable objectives.** The scoring function $F$ is typically accuracy, $S(p) = \frac{1}{N} \sum_{i=1}^{N} \mathbb{1}\{M_T(p, x_i) = y_i\}$, which is a step function with zero gradient almost everywhere. Even softer metrics like BLEU or F1 are not differentiable with respect to the discrete prompt.
+
+3. **Sensitivity to surface form.** Small perturbations in $p$ (adding a word, reordering a sentence) can cause large, unpredictable changes in $F$. The optimization landscape is rugged rather than smooth.
+
+4. **Expensive evaluation.** Each candidate prompt requires running $M_T$ on a set of examples. With LLM inference costs at scale, evaluating thousands of candidates is a serious budget constraint.
+
+5. **Prompt-model coupling.** The optimal prompt $p^*$ depends on the specific model $M_T$. A prompt optimized for GPT-4 may perform poorly on Llama 3 or Claude, and vice versa.
+
+::: {.exercise-predict correct="C"}
+
+The five challenges above describe *properties of the search space* that make prompt optimization hard. But there is a deeper problem with the *optimization signal itself*. Before reading the next paragraph, predict: what additional information would a prompt optimizer need beyond a scalar accuracy score to improve sample-efficiently?
+
+- A larger evaluation dataset to reduce variance in the accuracy estimate
+- The computational cost of each LLM inference call, so the optimizer can budget efficiently
+- Feedback about *which specific parts* of the prompt caused failures and *what to change*, not just the overall score
+
+::: {.predict-reveal}
+**The answer is C.** The text calls this the "blindfolded optimizer problem." A scalar score (78%) tells the optimizer *how good* a prompt is but nothing about *why* it failed or *which words* to change. Neural network gradients solve this for continuous parameters by providing per-parameter direction and magnitude. The textual gradient methods in @sec-textual-gradients attempt to recover this directional information through natural language critiques, replacing $\nabla_\theta \mathcal{L}$ with an LLM-generated analysis like "the prompt failed to catch stroke presentations because it lacks neurological symptom keywords."
+:::
+
+:::
+
+There is a sixth challenge, more subtle than the others: **the blindfolded optimizer problem.** Without directional feedback, a prompt optimizer must explore at random. It can try a prompt and learn that it scored 78%, but not learn *which parts* of the prompt contributed to success and *which parts* caused failures. [Nie et al. (2024)](https://arxiv.org/abs/2405.16434) formalize this distinction rigorously: they classify feedback into *directional* (analogous to first-order gradient information, e.g. "add neurological symptom keywords"), *non-directional* (identifies relevant attributes but not the direction, e.g. "the temperature is not quite right"), and *reward-only* (a scalar score with no explanation). Their experiments confirm that LLMs are dramatically more capable of optimization when they receive directional feedback: the performance gap between directional and reward-only feedback mirrors the gap between gradient descent and random search in classical optimization. This limitation is what the textual gradient methods of @sec-textual-gradients address.
+
+::: {.callout-warning title="Common Misconception: Prompt optimization is just asking an LLM to write a better prompt"}
+This is the most common simplification. While the final step of many algorithms does involve an LLM generating a new prompt, the algorithms surrounding that step are what matter. OPRO ([Yang et al., ICLR 2024](https://arxiv.org/abs/2309.03409)) maintains a sorted trajectory history and uses ascending-order placement to exploit recency bias. GPO ([Tang et al., AAAI 2025](https://arxiv.org/abs/2402.17564)) retrieves semantically similar past prompts as demonstrations using embedding models. GEPA ([Agrawal et al., ICLR 2026](https://arxiv.org/abs/2507.19457)) runs per-instance Pareto selection to maintain diversity. The LLM is a powerful subroutine, but the optimization logic wrapping it is what turns "write a better prompt" into a principled search algorithm. GPO's ablation study makes this concrete: removing trajectory retrieval degrades performance by 15%, and removing the edit distance schedule costs another 10%.
+:::
+
+### Two Key Distinctions
+
+Two distinctions will be important throughout this chapter. First, prompt optimization algorithms typically involve two models:
+
+- The **task model** $M_T$: the LLM performing the actual task (e.g., classifying ticket urgency)
+- The **optimizer model** $M_O$: the LLM proposing prompt improvements (e.g., generating new prompt candidates)
+
+These can be the same model or different models. Using a stronger model as $M_O$ to optimize prompts for a weaker $M_T$ is common in practice.
+
+Second, the feedback function $F$ can provide information at different levels of richness:
+
+- **Scalar feedback**: a single number (accuracy = 0.78). Used by APE, OPRO, EvoPrompt.
+- **Natural language feedback**: a critique ("the prompt failed on stroke cases because it lacks neurological symptom keywords"). Used by ProTeGi, TextGrad, TRACE.
+- **Structured diagnostics**: execution traces, compiler errors, profiler output. Used by TRACE and GEPA's diagnostic feedback function.
+
+The richness of feedback is a key differentiator among methods. Richer feedback enables more sample-efficient optimization, as we will see.
+
+::: {.exercise-mcq correct="B"}
+
+The section describes three search spaces: discrete (DPO), continuous (CPO), and hybrid (HPO). A researcher uses CoOp to prepend 16 learnable embedding vectors to a CLIP model's input. These vectors are optimized with standard gradient descent and achieve strong accuracy, but when the researcher tries to read what the "prompt" says, the vectors have no human-interpretable meaning. Which trade-off does this illustrate?
+
+- Continuous prompts are always less accurate than discrete ones because they lose the semantic structure of language
+- Continuous prompts enable gradient-based optimization but sacrifice interpretability and require model weight access, both of which discrete methods preserve
+- Continuous prompts only work for vision models and cannot be applied to text-only LLMs
+- Continuous prompts are a subset of discrete prompts because they can always be decoded back into text
+
+::: {.feedback-correct}
+Correct! Continuous prompt optimization (CPO) trades interpretability and API-only access for the ability to use standard gradient descent. The soft prompt $\mathbf{c} \in \mathbb{R}^{d \times L}$ is a set of real-valued vectors with no human-readable meaning. This is the core trade-off the section identifies: discrete methods (APE, OPRO, TextGrad) produce readable prompts and work with black-box APIs, while continuous methods require model internals but can exploit gradients directly.
+:::
+
+::: {.feedback-incorrect}
+The trade-off is not about accuracy, model type, or decodability. Continuous prompts (soft prompts) enable standard gradient descent because the search space is $\mathbb{R}^{d \times L}$, but the resulting vectors have no human-interpretable meaning and require access to model weights (not just API access). Discrete prompt optimization preserves both readability and API-only compatibility but must deal with a non-differentiable, combinatorial search space.
+:::
+
+:::
+
+### The Search Space Taxonomy
+
+Not all prompt optimization operates in the same space. Three families have emerged:
+
+- **Discrete prompt optimization** (DPO): The prompt $p$ is a natural language string. The optimizer searches over human-readable instructions. This is the setting for most methods in this chapter (APE, OPRO, TextGrad, EvoPrompt, GPO, GEPA).
+
+- **Continuous prompt optimization** (CPO): The "prompt" $\mathbf{c} \in \mathbb{R}^{d \times L}$ is a sequence of $L$ learnable embedding vectors, each of dimension $d$, prepended to the input. Standard gradient descent applies because $\mathbf{c}$ is continuous. But the resulting prompts are uninterpretable and require model weight access. This is the setting for CoOp/CoCoOp (covered in @sec-applications).
+
+- **Hybrid prompt optimization** (HPO): Combines discrete knowledge descriptions with continuous context vectors. KAPT ([Bahar et al., 2023](https://arxiv.org/abs/2308.11186)), for instance, uses category-level text descriptions alongside learnable embedding vectors.
+
+This chapter focuses primarily on discrete prompt optimization, with continuous methods covered in @sec-applications.
+
+### The APO Taxonomy: A Roadmap
+
+The EMNLP 2025 survey by [Ramnath et al.](https://arxiv.org/abs/2502.16923) organizes the entire field into a five-part anatomy. Two complementary surveys published in early 2025 provide alternative lenses: [Li et al.](https://arxiv.org/abs/2502.11560) frames the field through an optimization-theoretic perspective (classifying methods as foundation-model-based, evolutionary, gradient-based, or RL), while [Cui et al.](https://arxiv.org/abs/2502.18746) categorizes along five heuristic-search dimensions (where, what, criteria, operators, algorithms). We follow Ramnath et al.'s taxonomy as the primary organizational framework because it maps most naturally onto the algorithm-level detail in this chapter, but the alternative perspectives are valuable for seeing the same landscape from different angles. Every algorithm we will study fits into this framework:
+
+1. **Seed initialization.** How do you get your first candidate prompts? Options range from manual crafting to LLM-generated proposals (APE) to empty strings.
+
+2. **Candidate generation.** How do you produce new prompt candidates from existing ones? By LLM editing (ProTeGi), by evolutionary crossover and mutation (EvoPrompt), by Bayesian surrogate optimization (InstructZero, MIPRO), or by meta-prompt-guided generation (OPRO).
+
+3. **Inference and feedback.** How do you evaluate candidates and what feedback do you collect? Scalar scores (accuracy), natural language critiques (textual gradients), execution traces (TRACE), or structured diagnostics (GEPA's diagnostic feedback).
+
+4. **Iteration depth.** How many optimization rounds? Fixed (APE: 1 round) or variable with convergence checking (OPRO: up to 200 steps).
+
+5. **Filter and retain.** How do you select which candidates survive? Top-$k$ greedy, UCB bandits (ProTeGi), Pareto-based selection (GEPA), or Bayesian expected improvement (InstructZero).
+
+The formal objective across all these methods remains @eq-apo-objective, but each makes different choices along these five dimensions.
+
+::: {.exercise-order correct="B,D,A,E,C"}
+
+Arrange these five components of the APO taxonomy in the order they occur during one optimization cycle:
+
+- Candidate generation: produce new prompts from existing ones
+- Seed initialization: obtain first candidate prompts
+- Filter and retain: select which candidates survive to the next round
+- Inference and feedback: run candidates on examples and collect scores or critiques
+- Iteration: repeat the generate-evaluate-select loop
+
+::: {.order-feedback}
+**Correct order: B, D, A, E, C.** Seed initialization (B) comes first: the optimizer needs starting prompts. Inference and feedback (D) evaluates these seeds (even the first generation must be scored before any selection can occur). Candidate generation (A) then produces new prompts informed by the evaluation results. Iteration (E) determines whether the cycle continues. Finally, filter and retain (C) selects which candidates survive into the next round. The key insight: inference and feedback must occur before candidate generation because the optimizer needs evaluation results to inform its proposals.
+:::
+
+:::
+
+### Four Paradigms, One Progression
+
+The methods in this chapter form a natural progression from less to more sophisticated feedback:
+
+| Paradigm | Feedback Type | Key Methods | Section |
+|---|---|---|---|
+| Generate-and-Select | Scalar (accuracy) | APE, OPRO, InstructZero | @sec-first-wave |
+| Textual Gradients | Natural language critiques | ProTeGi, TextGrad, TRACE, Feedback Descent | @sec-textual-gradients |
+| Evolutionary / Search | Scalar + population diversity | EvoPrompt, GPO, PromptAgent | @sec-evolutionary |
+| Multi-Objective | Multiple competing scores + Pareto | MOPO, MORL-Prompt, ParetoPrompt, GEPA | @sec-multi-objective |
+| Multi-Step Pipelines | End-to-end + credit assignment | MIPROv2, TextGrad, TRACE, HiveMind, GEPA | @sec-pipeline |
+
+The progression from APE to GEPA is a progression from "no feedback" (propose and score) to "scalar feedback" (OPRO's trajectory) to "directional feedback" (TextGrad's critiques) to "population-based exploration with rich diagnostics" (GEPA's execution traces and Pareto selection). Each paradigm addresses a limitation of the previous one.
+
+There is also a convergence happening across paradigms. All of them increasingly use LLMs as the core subroutine: the LLM proposes candidates (APE), the LLM provides feedback (TextGrad), the LLM performs crossover and mutation (EvoPrompt), the LLM reflects on execution traces (GEPA). The differentiating question is shifting from "which algorithm?" to "what information does the optimizer LLM receive, and how is its search guided?"
+
+::: {.exercise-mcq correct="D"}
+
+The section describes four paradigms (generate-and-select, textual gradients, evolutionary, multi-objective) and says that "there is also a convergence happening across paradigms." What does this convergence refer to?
+
+- All paradigms are converging on the same optimal prompts, regardless of the search method used
+- All paradigms increasingly rely on Bayesian optimization as the theoretical backbone
+- All paradigms are converging on evolutionary algorithms because they scale best
+- All paradigms increasingly use LLMs as the core subroutine; the differentiating question is shifting from "which algorithm?" to "what information does the optimizer LLM receive?"
+
+::: {.feedback-correct}
+Correct! Across all four paradigms, the LLM plays an increasingly central role: it proposes candidates (APE), provides feedback (TextGrad), performs crossover and mutation (EvoPrompt), and reflects on execution traces (GEPA). The optimization logic wrapping the LLM is what differs. As the section states, the differentiating question is no longer "which algorithm?" but "what information does the optimizer LLM receive, and how is its search guided?"
+:::
+
+::: {.feedback-incorrect}
+The convergence is not about prompts, Bayesian optimization, or evolutionary algorithms specifically. It is that all four paradigms increasingly use LLMs as the core subroutine (proposing, evaluating, mutating, reflecting), with the key differentiator being what information the LLM receives. The algorithm surrounding the LLM call is what turns "write a better prompt" into a principled search.
+:::
+
+:::
+
+| Year | Method | Venue | Paradigm | Key Result |
+|---|---|---|---|---|
+| 2022 | [APE](https://arxiv.org/abs/2211.01910) | ICLR 2023 | Generate-Select | Matches human prompts on 24/24 Instruction Induction tasks |
+| 2023 | [OPRO](https://arxiv.org/abs/2309.03409) | ICLR 2024 | Generate-Select | +8% on GSM8K ("Take a deep breath") |
+| 2023 | [ProTeGi](https://arxiv.org/abs/2305.03495) | EMNLP 2023 | Textual Gradient | +31% on Jailbreak detection |
+| 2023 | [EvoPrompt](https://arxiv.org/abs/2309.08532) | ICLR 2024 | Evolutionary | +25% on BBH |
+| 2023 | [PromptAgent](https://arxiv.org/abs/2310.16427) | ICLR 2024 | MCTS Search | +9% over baselines on 12 tasks |
+| 2023 | [InstructZero](https://arxiv.org/abs/2306.03082) | ICML 2024 | Bayesian | Best on all 32 BIG-Bench Instruction Induction tasks |
+| 2024 | [TextGrad](https://arxiv.org/abs/2406.07496) | NeurIPS 2024 | Textual Gradient | GPQA 51%→55%, LeetCode 26%→36% |
+| 2024 | [GPO](https://arxiv.org/abs/2402.17564) | AAAI 2025 | Gradient-Inspired | Up to 56.8% relative improvement on BBH, 62.6% on MMLU |
+| 2024 | [EMO-Prompts](https://arxiv.org/abs/2401.09862) | -- | Multi-Objective | HVI up to 0.45 |
+| 2024 | [MORL-Prompt](https://arxiv.org/abs/2402.11711) | EMNLP 2024 | Multi-Objective RL | Identifies objective collapse |
+| 2024 | [MOPO](https://arxiv.org/abs/2412.12948) | COLING 2025 | Multi-Objective Evo | +34pp improvement, 1--2pp trade-off |
+| 2024 | [MIPRO/MIPROv2](https://arxiv.org/abs/2406.11695) | -- | Bayesian Pipeline | +13% on multi-stage pipelines |
+| 2024 | [TRACE](https://arxiv.org/abs/2406.16218) | NeurIPS 2024 | Execution Trace | Generalizes backprop to workflows |
+| 2025 | [ParetoPrompt](https://openreview.net/forum?id=HGCk5aaSvE) | ICLR 2025 | Multi-Objective RL | RL on Pareto front, no scalarization |
+| 2025 | [GEPA](https://arxiv.org/abs/2507.19457) | ICLR 2026 | Pareto Evolution | +9.6% on Qwen3-8B, 6x fewer rollouts than GRPO |
+| 2025 | [HiveMind](https://arxiv.org/abs/2512.06432) | AAAI 2026 | Multi-Agent | Shapley credit, 80%+ fewer LLM calls |
+| 2025 | [Feedback Descent](https://arxiv.org/abs/2511.07919) | ICLR 2026 sub | Textual Feedback | Outperforms GRPO, competitive with GEPA; 3.8x fewer evaluations |
+| 2024 | [StraGo](https://arxiv.org/abs/2410.08601) | -- | Strategic Search | Mitigates prompt drifting via experience-guided strategies |
+| 2024 | [APOHF](https://arxiv.org/abs/2405.17346) | -- | Preference-Only | Dueling bandit optimization with human preferences, no numeric scores |
+| 2024 | [Directional Feedback](https://arxiv.org/abs/2405.16434) | -- | Theory | Formalizes directional vs non-directional feedback |
+
+::: {.callout-note title="Think Hard: Is there a fundamental limit to prompt optimization?"}
+Is there a "Bayes-optimal" prompt for a given task and model? In principle, yes: for a fixed model $M_T$, dataset $\mathcal{D}$, and metric $F$, the prompt $p^*$ that maximizes @eq-apo-objective exists (assuming $\mathcal{P}$ is finite, which it is for bounded-length prompts). But finding it is computationally intractable (the space is combinatorial), and the optimal prompt changes with the model, the data distribution, and the evaluation metric. Moreover, as models become more capable, the "headroom" for prompt optimization may shrink. SAMMO ([Schnabel & Neville, EMNLP 2024 Findings](https://arxiv.org/abs/2404.02319)) found weak correlation between optimal prompts across different LLMs, suggesting that $p^*$ is highly model-specific. The practical implication: prompt optimization is not a one-time cost but an ongoing engineering investment that must be re-run when any component changes.
+:::
+
+
+

@@ -1,0 +1,163 @@
+## Autonomous Experimentation: From Code to Chemistry {#sec-experimentation}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [ChemCrow (Bran et al., 2023)](https://arxiv.org/abs/2304.05376) | 18 chemistry tools augmenting GPT-4; Nature MI 2024 |
+| 2 | [Coscientist (Boiko et al., Nature 2023)](https://www.nature.com/articles/s41586-023-06792-0) | GPT-4-driven autonomous chemistry experiments via cloud labs |
+| 3 | [Agent Laboratory (Schmidgall et al., 2025)](https://arxiv.org/abs/2501.04227) | Three-stage pipeline with human feedback; 84% cost reduction |
+| 4 | [CodeAct (Wang et al., 2024)](https://arxiv.org/abs/2402.01030) | Code-centric LLM action framework; OpenHands foundation |
+| 5 | [SELA (Chi et al., 2024)](https://arxiv.org/abs/2410.17238) | MCTS-based AutoML; 65-80% win rate across 20 datasets |
+| 6 | [AutoLabs (PNNL, 2025)](https://arxiv.org/abs/2509.25651) | Multi-agent lab protocol generation |
+| 7 | [AutoSciLab (Desai et al., AAAI 2025)](https://arxiv.org/abs/2412.12347) | Self-driving lab: VAE + active learning + equation discovery; novel nanophotonics discovery |
+
+:::
+
+### Code as the Universal Action Language
+
+Every form of computational experimentation (running simulations, training models, analyzing data, generating figures) ultimately reduces to writing and executing code. That single fact makes coding ability the foundational capability for any AI agent that aspires to conduct scientific research autonomously. Before we can discuss systems that run chemistry experiments or optimize ML pipelines, we need to understand how LLM agents write, execute, debug, and iterate on code in practice.
+
+[**CodeAct**]{style="color: #047857;"} ([Wang et al., 2024](https://arxiv.org/abs/2402.01030)) established a principle that has become the architectural foundation of modern coding agents: *all agent actions should be expressed as executable Python code.* This principle may sound obvious, but it represented a deliberate departure from earlier agent architectures where actions were expressed as structured JSON commands (e.g., `{"action": "search", "query": "protein interactions"}`) or natural language instructions.
+
+CodeAct's insight was that code has significant practical advantages as an action language. Anything you can express in JSON, you can express in Python. But Python additionally gives you variables, loops, conditionals, function definitions, error handling, and access to every library in the scientific Python ecosystem (NumPy, pandas, scikit-learn, BioPython, RDKit, and so on). Code inherently supports control and data flow in ways that JSON requires careful engineering to approximate. More importantly, code execution produces *observable output*: print statements, error tracebacks, and return values that the agent can read, interpret, and react to.
+
+The CodeAct framework works through a tight read-eval-print loop. The agent observes the current state (conversation history, terminal output from previous code executions) and reasons about what to do next via chain-of-thought prompting. It then writes a block of Python code, submits that code for execution in a sandboxed environment, reads the output (including any errors), and decides whether to proceed or modify its approach.
+
+When the code fails (and it frequently does, especially for complex scientific computations involving multiple data transformations, library installations, and file I/O), the agent reads the error traceback, diagnoses the problem, and generates corrected code. This *self-debugging* capability is what distinguishes agent-based coding from simple code generation. The system can recover from errors autonomously, iterating until the code runs successfully or a maximum retry count is reached.
+
+CodeAct became the foundation of [**OpenHands**]{style="color: #047857;"} (formerly OpenDevin), an open-source platform for building coding agents. OpenHands provides the sandboxed execution environment, the observation-action loop infrastructure, and pre-built tools for file manipulation, web browsing, and terminal interaction that other scientific agents can build upon. When we discuss systems like Agent Laboratory or SELA below, keep in mind that they typically run *on top of* a CodeAct-style execution substrate. The ability to write and execute code is not their invention but their inherited foundation.
+
+::: {.exercise-mcq correct="C"}
+
+Why does CodeAct use executable Python code, rather than structured JSON commands, as the action language for LLM agents?
+
+- Python executes faster than JSON parsers on modern hardware, reducing agent latency.
+- LLMs were pre-trained primarily on Python code, so they generate Python more fluently than JSON.
+- Code has significant practical advantages over JSON: it inherently supports control and data flow (variables, loops, error handling, library access) and produces observable output that enables self-debugging.
+- JSON cannot represent scientific data types like arrays and matrices, whereas Python can.
+
+::: {.feedback-correct}
+Correct. CodeAct's key insight is that Python has *significant practical advantages* as an action language: it inherently supports control and data flow, and provides access to the full scientific Python ecosystem. Crucially, code execution produces observable output (error tracebacks, print statements) that the agent can read and react to, enabling autonomous self-debugging.
+:::
+
+::: {.feedback-incorrect}
+Option A is wrong: the advantage is expressiveness, not execution speed. Option B captures a partial truth but fluency is not CodeAct's stated rationale; the argument is about what the language *can express*. Option D is factually incorrect: JSON handles arrays and nested structures fine. The correct answer is C: code provides variables, loops, library access, and observable error output that JSON cannot support.
+:::
+
+:::
+
+For Maya, CodeAct represents the first concrete capability she could adopt today. Her computational experiments (molecular docking simulations, gene expression analyses, statistical tests) involve running Python and R scripts that she currently writes and debugs manually. A CodeAct-based agent could, in principle, take a natural language description of an analysis ("Run differential expression analysis between the disease and control samples, correcting for multiple comparisons, and export the top 50 genes as a table") and autonomously write, debug, and execute the corresponding code. The practical question is whether the agent's code would be correct and scientifically sound, a question that benchmarks are beginning to answer, as we will see in @sec-benchmarks.
+
+### Structured Search Over Experiment Space
+
+Writing code to execute a predefined analysis is one level of capability. A more ambitious goal is to *explore* a space of possible experiments, systematically testing different approaches to find the best one. This goal is the domain of automated machine learning (AutoML), and [**SELA**]{style="color: #047857;"} (Tree-Search Enhanced LLM Agents for Automated Machine Learning, [Chi et al., 2024](https://arxiv.org/abs/2410.17238)) brought a powerful new technique to this domain: Monte Carlo Tree Search (MCTS).
+
+The insight behind SELA is that selecting and configuring an ML pipeline (which features to engineer, which preprocessing steps to apply, which models to train, which hyperparameters to use) can be modeled as a *tree-search problem*. Each node in the tree represents a partial pipeline configuration. Each branch represents a specific decision (e.g., "use random forest" vs. "use gradient boosting" vs. "use neural network"). The value of each node is estimated by actually running the partial pipeline and measuring its performance. MCTS provides a principled way to balance *exploration* (trying configurations that haven't been tested) with *exploitation* (refining configurations that have shown promise).
+
+SELA uses a modified Upper Confidence Bound formula called UCT-DP (Upper Confidence bounds applied to Trees with Depth Preference) to select which node to expand:
+
+$$\text{UCT-DP}(s) = \frac{v(s)}{n(s)} + \alpha_{\text{explore}} \cdot \sqrt{\frac{\ln N(s_{\text{parent}})}{n(s)}}$$
+
+where $v(s)/n(s)$ is the average observed performance of pipeline configurations descended from node $s$, $n(s)$ is the visit count (set to a constant $\alpha_{\text{unvisited}} \in (0, 1)$ for unvisited nodes to encourage exploration), $N(s_{\text{parent}})$ is the visit count of the parent, and $\alpha_{\text{explore}}$ (set to 1.4) controls the exploration-exploitation tradeoff.
+
+This formula tells SELA to favor nodes that have either (a) high average performance (the first term) or (b) been under-explored relative to their siblings (the second term). The result is a systematic exploration of the pipeline space that avoids two failure modes of naive approaches. Pure random search wastes compute on unpromising configurations. Pure greedy search gets stuck in local optima. MCTS steers between both.
+
+::: {.exercise-predict correct="B"}
+
+SELA applies Monte Carlo Tree Search (MCTS) to explore ML pipeline configurations, balancing exploration and exploitation via the UCB formula. On a benchmark of 20 diverse datasets, how do you think SELA performed against strong baselines (including traditional AutoML systems like Auto-sklearn)?
+
+- A 40-55% win rate: a modest improvement, since traditional AutoML systems are already highly optimized.
+- A 65-80% win rate: a substantial advantage, with the win rate increasing as more MCTS iterations were allowed.
+- A 90%+ win rate: MCTS completely dominated all baselines.
+
+::: {.predict-reveal}
+**The answer is B.** SELA achieved a **65-80% win rate** across 20 datasets, and the win rate increased with more compute (more MCTS iterations). This is substantial but not overwhelming: MCTS provides a principled way to explore fundamentally different pipeline strategies (avoiding the irreversibility trap of greedy refinement), but traditional AutoML is still competitive when the best pipeline is near the default configuration.
+:::
+
+:::
+
+On a benchmark of 20 diverse datasets, SELA achieved a **65-80% win rate** against strong baselines including single-pass LLM agents, iterative LLM agents, and traditional AutoML systems like Auto-sklearn. The win rate increased with the compute budget (more MCTS iterations), demonstrating the scalable benefit of structured search.
+
+::: {.callout-note title="Think Hard: Why might tree-search produce better results than iterative refinement for ML experiments?"}
+Iterative refinement, the approach used by most LLM agents, works as follows: try a pipeline, observe the results, reflect on what to change, try again. This amounts to a greedy walk through the configuration space, where each step tries to improve on the previous best. The problem is *irreversibility*. Once the agent commits to a particular preprocessing approach or feature set, it tends to refine within that subspace rather than exploring fundamentally different approaches.
+
+MCTS avoids this trap by maintaining the full tree and periodically expanding under-explored branches, ensuring that fundamentally different approaches are tested. In practice, SELA might discover that a simple logistic regression with carefully engineered features outperforms a complex neural network. An iterative agent would miss this finding if it had committed early to the neural network path.
+
+The analogy to AlphaGo is direct: in domains with high branching factors and deceptive intermediate evaluations, systematic exploration dominates greedy exploitation. Scientific experimentation has exactly these properties. The best approach is often not the "obvious" next improvement but a structurally different strategy that requires backing up and exploring a new branch.
+:::
+
+### Agent Laboratory: The Human-in-the-Loop Research Pipeline
+
+While CodeAct provides the execution substrate and SELA demonstrates intelligent search over experiment space, [**Agent Laboratory**]{style="color: #047857;"} ([Schmidgall et al., 2025](https://arxiv.org/abs/2501.04227), AMD/JHU) represents the most complete framework for autonomous computational research that explicitly incorporates human judgment.
+
+Agent Laboratory divides the research process into three stages, each of which can operate autonomously but includes a human feedback gate:
+
+**Stage 1: Literature Review.** The agent searches for and synthesizes relevant prior work, producing a structured literature review that identifies the state of the art, key methods, open questions, and relevant datasets. The human reviews this literature review and provides feedback: "You're missing the important work by [group X]," "The framing should emphasize [aspect Y]," "This dataset is not suitable because [reason Z]."
+
+**Stage 2: Experimentation.** Based on the reviewed literature, the agent designs and executes computational experiments: writing code, running it, interpreting results, debugging errors, and iterating on the experimental design. This is the most compute-intensive stage and the one where autonomous operation provides the greatest time savings. The human reviews experimental results at key milestones: "Why did you use this baseline and not that one?", "Check whether these results hold up to cross-validation," "This effect size is implausibly large, double-check your preprocessing."
+
+**Stage 3: Report Writing.** The agent produces a research report (structured like a paper with introduction, methods, results, and discussion) that synthesizes the literature review and experimental findings. The human reviews the report and provides feedback on clarity, accuracy, and interpretation.
+
+The key finding was that **human feedback significantly improves output quality at each stage.** When human researchers provided feedback at the literature review and experimentation gates, the final reports were rated substantially higher on scientific rigor, novelty, and clarity compared to fully autonomous runs. This finding has an important implication: the most productive use of AI research agents, at least in the near term, is not full autonomy but *collaborative augmentation*. The AI handles the time-consuming mechanical work (searching papers, writing code, running experiments, drafting text). The human provides the strategic judgment (evaluating whether the right question is being asked, whether the methodology is sound, whether the conclusions are warranted).
+
+The practical impact was quantified through cost analysis: Agent Laboratory achieved an **84% reduction in research costs** compared to having human researchers perform the same tasks manually. The savings came primarily from time savings in literature review (where the agent could process hundreds of papers in minutes) and experimentation (where the agent could run and iterate on experiments 24/7). Human time was concentrated on the highest-value activities: providing strategic direction and quality evaluation.
+
+::: {.callout-warning title="Common Misconception: Autonomous experimentation requires AGI-level capabilities"}
+A common assumption is that "autonomous experimentation" requires human-level intelligence across all domains. But ChemCrow and Coscientist demonstrated that *focused, tool-augmented approaches* can achieve genuine autonomy within constrained domains without anything approaching AGI. ChemCrow does not understand chemistry the way a PhD chemist does. The system has no genuine physical intuition about molecular interactions. What ChemCrow has is access to eighteen specialized tools that collectively encode decades of chemistry knowledge, and the language understanding to orchestrate those tools in response to natural language queries.
+
+The system's intelligence is *distributed* between the LLM (which provides flexible reasoning and planning) and the tools (which provide domain-specific computation). This decomposition (general-purpose reasoning + domain-specific tools) is a design pattern that scales to many scientific domains without requiring the LLM itself to become a domain expert.
+:::
+
+### Chemistry in the Loop: From Planning Reactions to Executing Them
+
+The systems we have discussed so far operate entirely in the computational space: they write code, process data, and produce analyses. But science is ultimately about the physical world, and the most dramatic demonstrations in the AI-for-science field involve agents that cross the boundary from computation to physical experimentation.
+
+[**ChemCrow**]{style="color: #047857;"} ([Bran et al., Nature MI 2024](https://arxiv.org/abs/2304.05376)) was a pioneering demonstration of tool-augmented LLMs for chemistry. The system augmented GPT-4 with eighteen expert chemistry tools, organized into five functional categories:
+
+- **Molecule tools**: translating drug names to molecular structures (SMILES strings), looking up molecular properties (molecular weight, solubility, charge), checking patents, finding similar molecules, and modifying molecular structures
+- **Reaction tools**: naming reactions, predicting reaction outcomes, planning synthesis routes, and executing reaction predictions
+- **Safety tools**: checking whether proposed compounds or reagents are controlled substances, explosive, or otherwise hazardous
+- **Search tools**: web search and literature search for chemistry-specific information
+- **Standard tools**: Python REPL for general computation and a human-in-the-loop tool for clarification
+
+The key innovation was not the tools themselves (each pre-existed as a standalone chemistry package) but the *integration through natural language*. A researcher could ask ChemCrow "Design an organic compound that absorbs light at 500nm and is synthesizable in three steps from commercially available reagents," and the system would orchestrate multiple tool calls. It would search for structurally similar known chromophores, predict absorption spectra, check synthetic feasibility, verify reagent availability, and validate safety. The system would then produce a specific molecular design with a proposed synthesis route.
+
+In landmark experiments, ChemCrow successfully designed a novel chromophore (a light-absorbing compound used in solar cells and displays) and proposed an actionable synthesis plan. The result was a genuine, if narrow, act of molecular design.
+
+[**Coscientist**]{style="color: #047857;"} ([Boiko et al., Nature 2023](https://www.nature.com/articles/s41586-023-06792-0)) went one step further by connecting the AI planning agent to *robotic laboratory equipment* through cloud laboratory APIs. Where ChemCrow planned experiments that a human chemist would then execute, Coscientist both planned *and executed* them autonomously.
+
+The system's architecture connected GPT-4 to both a local robotic liquid handler (an Opentrons OT-2, physically present in the lab) and a cloud laboratory platform (Emerald Cloud Lab) that provides programmatic access to automated chemistry instruments. For the Suzuki-Miyaura and Sonogashira coupling reactions, the local OT-2 robot was used. Coscientist planned the experimental procedures, issued instructions to the robot for reagent dispensing, and the robot executed the physical synthesis steps. For more sophisticated analytical tasks (like HPLC characterization), the Emerald Cloud Lab integration was demonstrated.
+
+The system's optimization capability was shown on pre-existing reaction datasets. Given a dataset of Suzuki coupling reactions with known yields across different combinations of catalysts, bases, solvents, and temperatures, Coscientist used an intelligent 20-iteration search strategy to identify high-yield conditions. On the physical side, the system planned and executed actual synthesis reactions that were confirmed by GC-MS analysis to produce the expected products.
+
+The *Nature* publication marked a milestone: the paper was one of the first demonstrations that an LLM-based system could autonomously design and execute real-world chemical experiments with physical materials. The authors describe the system as "(semi-)autonomous," noting that some manual steps (such as moving plates between instruments) were still required.
+
+### Self-Driving Laboratories: The Future of Physical Experimentation
+
+ChemCrow designed experiments; Coscientist executed some of them autonomously. The logical endpoint of this trajectory is the **self-driving laboratory**: a fully automated research facility where AI agents drive the full experimental cycle 24/7, without human involvement in day-to-day operations.
+
+[**AutoLabs**]{style="color: #047857;"} ([PNNL, 2025](https://arxiv.org/abs/2509.25651)) represents a step toward this vision. The system uses a multi-agent architecture to translate high-level research goals expressed in natural language (e.g., "Synthesize a perovskite thin film with a band gap of 1.7 eV") into precise laboratory synthesis protocols: specific sequences of steps with exact quantities, temperatures, durations, and equipment settings. The multi-agent architecture separates three concerns. First, the planning intelligence reasons about what to synthesize and why. Second, the protocol generation translates plans into machine-readable lab instructions. Third, the safety verification checks that no proposed step involves hazardous conditions or incompatible reagents.
+
+A complementary approach comes from [**AutoSciLab**]{style="color: #047857;"} ([Desai et al., AAAI 2025](https://arxiv.org/abs/2412.12347)), which demonstrates what a self-driving laboratory looks like when the entire scientific method is automated, not just the physical execution. AutoSciLab follows four steps: (1) a variational autoencoder (VAE) generates high-dimensional experiment designs; (2) active learning with Gaussian processes selects the most informative experiments to run next, using acquisition functions like Expected Improvement to maximize information gain per experiment; (3) a "directional autoencoder" distills results to discover the relevant low-dimensional latent variables (finding the few factors that actually matter from a sea of measured quantities); and (4) a neural network equation learner discovers human-interpretable equations connecting those latent variables to the quantity of interest.
+
+The most striking aspect of AutoSciLab is its real-world validation. Beyond rediscovering known physics (projectile motion, Ising model phase transitions), the system tackled an open nanophotonics problem and discovered a fundamentally novel method for directing incoherent light emission that surpasses the previous state of the art. This outcome represents genuine scientific discovery. The system found something new, not just something it had been trained to find.
+
+AutoSciLab is not LLM-based (it uses classical ML components: VAEs, Gaussian processes, equation learners), which makes it an important contrast to the LLM-agent systems discussed elsewhere in this chapter. AutoSciLab shows that the "self-driving lab" approach does not require language models. What it requires is the *closed-loop integration* of experiment generation, selection, execution, analysis, and knowledge extraction.
+
+For Maya, the relevance of self-driving laboratories is still somewhat distant. Her work is primarily computational, and the wet-lab validation of her drug candidates would be done by collaborating experimental biologists. But the existence of systems like Coscientist and AutoLabs means that the eventual validation step (testing whether a computationally predicted drug candidate actually works in cell cultures or animal models) could itself become more automated, reducing the turnaround time from months to weeks.
+
+::: {.callout-note title="Think Hard: What are the key safety concerns when LLM agents control physical laboratory equipment?"}
+When an LLM agent makes a mistake in code, the worst case is usually a wrong result or a crashed program. When an LLM agent makes a mistake in a physical laboratory, the consequences can include chemical spills, fires, toxic gas releases, or the synthesis of dangerous substances. Three types of safety failures are particularly concerning:
+
+- **Hallucinated safety assessments**: the LLM might confidently declare a reagent "safe" because it sounds similar to a safe compound, when in fact the specific isomer or concentration is hazardous. ChemCrow addressed this concern with dedicated safety-checking tools, but the safety check is only as good as the underlying database.
+- **Off-distribution instructions**: the LLM might generate plausible-sounding instructions for equipment settings that fall outside the equipment's operating range, potentially causing mechanical failures.
+- **Adversarial exploitation**: a jailbroken LLM chemistry agent could potentially be used to plan the synthesis of controlled substances, chemical weapons, or explosives. ChemCrow incorporated explicit safety filters for this scenario, rejecting queries related to dangerous substances, but the arms race between safety filters and adversarial prompting is ongoing.
+
+The *Nature* publication of Coscientist included extensive discussion of these safety considerations. The consensus is that physical lab automation requires *defense in depth*: multiple independent safety layers (LLM-level filters, chemical database checks, hardware interlocks, real-time monitoring) rather than reliance on any single safeguard.
+:::
+
+**Where Maya stands after this section.** Maya's computational experiments (molecular docking, network analysis, gene expression analysis) could plausibly be automated today using three approaches: a CodeAct-style coding agent (for writing and debugging analysis scripts), SELA-style search (for exploring different modeling approaches), and Agent Laboratory-style human-in-the-loop review (for ensuring scientific rigor at each stage). The physical validation of her drug candidates remains harder to automate, but the existence of Coscientist and AutoLabs shows the direction of travel.
+
+The key lesson from Agent Laboratory is that the most cost-effective approach is not full autonomy but strategic automation: let the AI handle the time-consuming mechanical work while the human provides strategic judgment at critical decision points.
+

@@ -1,0 +1,24 @@
+<!-- CDN deps: pinned versions with SRI hashes (see chat-cdn-deps.html for details) -->
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"
+    integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+"
+    crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.3.3/dist/purify.min.js"
+    integrity="sha384-pcBjnGbkyKeOXaoFkmJiuR9E08/6gkmus6/Strimnxtl3uk0Hx23v345pWyC/MMr"
+    crossorigin="anonymous"></script>
+
+<!-- Load chat.js: derive path from the CSS link Quarto already generated -->
+<script>
+(function() {
+    var cssLink = document.querySelector('link[href*="chatbot/assets/chat.css"]');
+    if (cssLink) {
+        var jsPath = cssLink.getAttribute("href").replace("chat.css", "chat.js");
+        var s = document.createElement("script");
+        s.src = jsPath;
+        document.body.appendChild(s);
+    } else {
+        var s = document.createElement("script");
+        s.src = "_extensions/chatbot/assets/chat.js";
+        document.body.appendChild(s);
+    }
+})();
+</script>

@@ -1,0 +1,197 @@
+## The Reliability Gap: Why Agents Fail {#sec-real-world-agents}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [AgentBench (Liu et al., 2023)](https://arxiv.org/abs/2308.03688) | 8 environments, 29 models benchmarked; ICLR 2024 |
+| 2 | [SWE-agent (Yang et al., 2024)](https://arxiv.org/abs/2405.15793) | ACI design impact on coding performance; NeurIPS 2024 |
+| 3 | [OSWorld (Xie et al., 2024)](https://arxiv.org/abs/2404.07972) | Real computer environment; humans 72% vs best agent ~12% |
+| 4 | [$\tau$-bench (Yao et al., 2024)](https://arxiv.org/abs/2406.12045) | Multi-turn tool-agent-user evaluation; ICLR 2025 |
+| 5 | [OmniParser V2 (Microsoft, 2025)](https://www.microsoft.com/en-us/research/articles/omniparser-v2-turning-any-llm-into-a-computer-use-agent/) | UI screenshot tokenization for computer-use agents |
+| 6 | [UltraCUA (Apple, 2025)](https://arxiv.org/abs/2510.17790) | Hybrid GUI + programmatic actions; 41% OSWorld |
+
+:::
+
+### Priya's Reality Check
+
+Priya's multi-agent research assistant works. On simple tasks, it is impressive: "Find the three most-cited RAG papers from 2024" completes in under a minute with accurate results. "Write a Python script to compute BLEU scores" produces runnable code on the first try. Even "Summarize this 20-page paper and extract the key equations" works reliably.
+
+Then she gives it a real task: "Find the top 20 RAG papers from 2023-2025, reproduce the training pipeline from Lewis et al. (2020) on the Natural Questions dataset, compare its performance against three recent baselines, and write a 5-page synthesis with tables and figures." This is a 50-step workflow that spans multiple days of computation.
+
+The agent crashes at step 23. It successfully downloads 18 papers but fails to find 2 (they are behind paywalls). It starts reproducing the baseline, encounters a CUDA out-of-memory error, and generates a workaround that introduces a subtle bug. The resulting numbers are 15 points below the reported baseline. The agent does not notice the discrepancy and writes a synthesis that confidently presents the wrong numbers.
+
+When Priya benchmarks her system more carefully, she finds it succeeds at 45% of "easy" tasks (3-5 steps), 20% of "medium" tasks (10-15 steps), and less than 5% of "hard" tasks (20+ steps). These numbers, it turns out, are representative of the entire field. The gap between what agents *can* do on simple tasks and what they *reliably* do on complex tasks is the central challenge of agentic AI research. This is the [**reliability gap**]{style="color: #0369A1;"}.
+
+### The Benchmark Field
+
+The field has developed a rich ecosystem of benchmarks, each measuring different aspects of agent capability. Understanding what these benchmarks test and what they miss is essential for interpreting the current state of the art.
+
+![AgentBench overview: 8 distinct environments spanning operating systems, databases, knowledge graphs, card games, lateral thinking puzzles, web shopping, web browsing, and household environments. Source: Liu et al. (2023), Figure 1.](LLM and VLM Agentic Systems/images/agentbench-overview.png){#fig-agentbench-overview}
+
+![AgentBench evaluation framework showing the multi-environment setup and standardized scoring methodology. Source: Liu et al. (2023), Figure 2.](LLM and VLM Agentic Systems/images/agentbench-framework.png){#fig-agentbench-framework}
+
+[**AgentBench**]{style="color: #0369A1;"} ([Liu et al., ICLR 2024](https://arxiv.org/abs/2308.03688)) was the first thorough multi-environment agent benchmark. It tests LLMs across 8 environments: operating system interaction, database manipulation, knowledge graph reasoning, a card game, lateral thinking puzzles, web shopping, web browsing, and a household simulation.
+
+The headline finding from 2023 was stark: GPT-4 scored 4.01 out of 8.0 on average, while the best open-source model scored below 1.0. Even GPT-4 could not reliably complete tasks in most environments. AgentBench revealed that general-purpose LLMs, despite their impressive language capabilities, were poor agents out of the box.
+
+[**SWE-bench**]{style="color: #0369A1;"} ([Jimenez et al., ICLR 2024](https://arxiv.org/abs/2310.06770)) focuses on software engineering: given a real GitHub issue and the associated codebase, the agent must produce a patch that fixes the issue and passes the repository's test suite. The metric is simple:
+
+$$
+\text{Resolve Rate} = \frac{|\{i : \text{all\_tests\_pass}(\text{patch}_i)\}|}{N}
+$$ {#eq-swe-bench-resolve}
+
+On the original SWE-bench (2,294 issues), the best agents resolve around 30% of issues. On SWE-bench Verified (a curated subset of 500 issues vetted by human developers), leading systems exceed 50% as of early 2026.
+
+These numbers sound impressive until you realize: SWE-bench Verified was curated to contain solvable issues with clear test suites. Real codebases contain ambiguous issues, missing tests, and dependency conflicts that curated benchmarks exclude.
+
+[**OSWorld**]{style="color: #0369A1;"} ([Xie et al., NeurIPS 2024](https://arxiv.org/abs/2404.07972)) tests agents in a real desktop environment: Ubuntu virtual machines running common applications (LibreOffice, Firefox, VS Code, terminal). The agent observes screenshots and issues mouse/keyboard actions to complete tasks like "Create a presentation with these slides" or "Find this information online and paste it into a spreadsheet."
+
+OSWorld is a remarkably demanding test. It requires visual understanding, multi-application coordination, and long-horizon planning.
+
+The results are sobering. Humans complete 72.4% of OSWorld tasks. The best agent as of early 2026 ([UltraCUA](https://arxiv.org/abs/2510.17790) at 41%) completes barely half of what humans can. And the gap widens dramatically with task complexity: on tasks requiring 5+ steps, agent success rates often drop below 15%.
+
+[**$\tau$-bench**]{style="color: #0369A1;"} ([Yao et al., ICLR 2025](https://arxiv.org/abs/2406.12045)) takes a different approach. Instead of testing agents on isolated tasks, $\tau$-bench tests multi-turn interactions between an agent, a user, and a set of tools. The agent must help the user accomplish goals (like booking a flight or managing a retail order) while correctly using the provided tools and following domain-specific policies. This design tests not just task completion but *reliability over repeated interactions*.
+
+The key metric from $\tau$-bench is [$\text{pass}^k$]{style="color: #0369A1;"}: the probability that an agent succeeds on all $k$ independent trials of the same task:
+
+$$
+\text{pass}^k = P(\text{all } k \text{ independent trials succeed})
+$$ {#eq-pass-k}
+
+::: {.exercise-predict correct="B"}
+
+Before reading on: an agent achieves $\text{pass}^1 = 70\%$ (succeeds 70% of the time on a single trial). If failures are independent across trials, what do you predict $\text{pass}^5$ (success on *all* 5 trials) would be?
+
+- Around 50-60%, because most failures cluster on a few hard tasks, so 5 consecutive successes is only slightly harder than 1.
+- Around 15-25%, because independent success probabilities multiply: $0.7^5 \approx 0.17$, and real performance is close to this.
+- Around 35-45%, because agents learn from earlier trials, so later trials are more likely to succeed than the first.
+
+::: {.predict-reveal}
+**The answer is B.** An agent with $\text{pass}^1 = 70\%$ drops to $0.7^5 = 16.8\%$ at $\text{pass}^5$ if failures are independent. Real benchmarks confirm this pattern: $\tau$-bench reports that GPT-4o achieves about 61% $\text{pass}^1$ on retail tasks, with $\text{pass}^8$ dropping below 25%. The devastation of this metric is its core message: *occasional success is not reliability*.
+:::
+
+:::
+
+This $\text{pass}^k$ metric is devastating. To illustrate: an agent that achieves 70% $\text{pass}^1$ (succeeds 70% of the time on a single trial) drops to just 17% at $\text{pass}^5$ (succeeds on all 5 trials) if the failures are independent. In practice, $\tau$-bench shows that GPT-4o achieves only about 61% $\text{pass}^1$ on retail tasks, with $\text{pass}^8$ dropping below 25%. The qualitative point is stark: *occasional success is not reliability*. For any production deployment, you need consistent success, and the gap between $\text{pass}^1$ and $\text{pass}^k$ quantifies how far current agents are from that standard.
+
+| Benchmark | Domain | Environment | Best Agent Score | Human Score | Year |
+|---|---|---|---|---|---|
+| AgentBench | General (8 domains) | Simulated | 4.01/8.0 (GPT-4) | ~7.5/8.0 | 2023 |
+| SWE-bench Verified | Code | Real GitHub repos | >50% (leading systems, as of early 2026) | ~77% (est.) | 2024 |
+| OSWorld | Desktop tasks | Real Ubuntu VM | 41% (UltraCUA) | 72.4% | 2024 |
+| WebArena | Web navigation | Live websites | ~57% (leaderboard, early 2026) | ~78% | 2024 |
+| $\tau$-bench | Tool-user interaction | Simulated retail/airline | <50% $\text{pass}^1$ (GPT-4o) | >90% | 2024 |
+| GAIA | General assistant | Mixed | ~65% (Magentic-One) | 92% | 2024 |
+
+### Code Agents: SWE-agent and the ACI Revolution
+
+We discussed SWE-agent's ([Yang et al., NeurIPS 2024](https://arxiv.org/abs/2405.15793)) Agent-Computer Interface in @sec-tools-memory-grounding. In the context of benchmarks, the ACI results are worth examining more carefully, because they demonstrate a principle that applies across all agent domains: *interface design can matter as much as model capability*.
+
+![SWE-agent teaser: the impact of Agent-Computer Interface design on coding agent performance. Well-designed interfaces with line numbers, error feedback, and constrained commands significantly improve resolve rates. Source: Yang et al. (2024), Figure 1.](LLM and VLM Agentic Systems/images/swe-agent-overview.png){#fig-swe-agent-teaser}
+
+SWE-agent's [**ACI**]{style="color: #047857;"} improved GPT-4's SWE-bench resolve rate from low single digits (with a raw terminal interface) to 12.5% (with the specialized [ACI]{style="color: #047857;"}). Subsequent work (OpenHands, Agentless, SWE-agent v2) pushed this further by refining the interface, adding better error recovery, and improving the planning strategy. By late 2025, the best systems resolve over 50% of SWE-bench Verified issues.
+
+The ACI insight generalizes beyond coding. In OSWorld, the best-performing agents (UltraCUA from Apple, OpenAI's CUA) use *hybrid action spaces* that combine GUI actions (clicking, typing) with programmatic actions (shell commands, API calls). When the agent needs to fill a form, clicking is natural. When it needs to process data, calling a Python script is more efficient. The hybrid approach achieves 41% on OSWorld, compared to roughly 25% for GUI-only or programmatic-only approaches.
+
+::: {.callout-warning title="Common Misconception: Scaling the model will fix agent reliability"}
+
+This is an appealing belief: if current models are not reliable enough for 50-step tasks, surely the next generation (with more parameters, more training data, better architecture) will be. The evidence does not support this.
+
+Recent failure analysis of agents in OSWorld and $\tau$-bench shows that many failures are not due to reasoning errors (which larger models might fix) but to *structural* problems: the agent loses track of its progress (a context management issue), takes an irreversible wrong action early and cannot recover (an error recovery issue), or misinterprets the environment state due to interface limitations (an ACI issue).
+
+Consider a concrete example from OSWorld. An agent is asked to "copy the table from page 3 of this PDF into a LibreOffice Calc spreadsheet." A 32B model fails because it cannot figure out how to navigate to page 3 in the PDF viewer. A 400B model *also* fails, because it navigates to page 3 but uses a copy command that captures text without table formatting. The bottleneck is not reasoning capacity; it is the interface between the agent and the PDF viewer.
+
+The $\tau$-bench data makes the same point quantitatively: scaling from GPT-3.5 to GPT-4 improves $\text{pass}^1$ by about 20 percentage points on average, but $\text{pass}^8$ (which measures consistency) improves by only 5-10 points. Larger models are better on average but barely more *reliable*. This pattern suggests that the unreliability has structural causes (interaction design, context management, error recovery) that do not disappear with scale.
+:::
+
+::: {.exercise-mcq correct="D"}
+
+A team's coding agent achieves 90% per-step accuracy on a 20-step refactoring task ($0.9^{20} \approx 12\%$ end-to-end success). They want to reach 50% end-to-end success. Which approach is most likely to achieve this, based on the evidence in this section?
+
+- Scaling to a 10x larger model, which should improve per-step accuracy enough to close the gap.
+- Adding a multi-agent debate step where three agents independently attempt each step and vote on the correct action.
+- Increasing the context window so the agent can maintain more information about the task, preventing context pollution.
+- Redesigning the Agent-Computer Interface to prevent common errors and provide immediate feedback, combined with lightweight error recovery.
+
+::: {.feedback-correct}
+Correct. To reach 50% end-to-end on 20 steps, you need per-step accuracy of about 96.6% ($0.966^{20} \approx 0.50$). The section shows that model scaling (GPT-3.5 → GPT-4) improves $\text{pass}^1$ by 20 points but $\text{pass}^8$ by only 5-10 points, meaning scaling does not fix structural reliability issues. The ACI evidence is strong: SWE-agent's interface design took GPT-4 from low single digits to 12.5%, and hybrid action spaces raised OSWorld from ~25% to 41%. Interface design prevents errors (raising $p$) and error recovery corrects them cheaply (reducing the exponent's impact).
+:::
+
+::: {.feedback-incorrect}
+Reaching 50% end-to-end on 20 steps requires $p \approx 0.966$ per step (from 0.90). The callout-warning shows that model scaling barely improves $\text{pass}^8$ consistency, so scaling alone (A) is unlikely to close this gap. Multi-agent debate (B) adds 3-7x token cost and helps most on factual tasks, not sequential execution. Context window expansion (C) addresses one failure mode but not the structural interface and error-recovery problems. D is correct: the ACI revolution (SWE-agent, hybrid action spaces) produced the largest reliability gains in practice by preventing errors at the interface level and enabling cheap recovery.
+:::
+
+:::
+
+### Computer-Use Agents: The VLM Frontier
+
+The most ambitious agent applications involve direct computer use: agents that see screenshots, move the mouse, type on the keyboard, and operate arbitrary software. This category of application requires Vision-Language Models (VLMs) that can parse complex visual interfaces.
+
+**CogAgent** ([Hong et al., CVPR 2024](https://arxiv.org/abs/2312.08914)) introduced a dual-resolution encoding for UI understanding. The model processes screenshots at both low resolution (for overall layout understanding) and high resolution (for reading small text and identifying precise click targets). At 18B parameters, CogAgent set early benchmarks for GUI navigation across web and mobile interfaces.
+
+**[OmniParser V2](https://www.microsoft.com/en-us/research/articles/omniparser-v2-turning-any-llm-into-a-computer-use-agent/)** (Microsoft, 2025) took a different approach: instead of training a specialized VLM, OmniParser "tokenizes" UI screenshots into structured representations that *any* LLM can understand. OmniParser detects UI elements (buttons, text fields, menus), labels them, and presents them as a structured text description: "Button 1: 'Submit' at position (340, 520). Text field 2: 'Email' at position (340, 460). Dropdown 3: 'Country' at position (340, 400)." This conversion turns the visual problem into a text problem, enabling even text-only LLMs to act as computer-use agents.
+
+**OpenAI's Operator** (launched January 2025) and **Google's Mariner** represent the first production deployments of computer-use agents. Operator uses a Computer-Using Agent (CUA) model that can book flights, order food, fill forms, and work through complex web applications. But it still requires human oversight for tasks involving personal information, payments, and captchas.
+
+The hybrid action approach of **UltraCUA** (Apple, 2025) represents the current frontier. At each step, the agent can choose between GUI actions (clicking, scrolling) and programmatic actions (shell commands, API calls), selecting whichever approach is most efficient for the current subtask. This hybrid design achieves 41% on OSWorld, the highest published score as of early 2026.
+
+::: {.callout-note title="Think Hard: Why is the gap between agent and human performance so large on computer-use tasks?"}
+
+Humans complete 72.4% of OSWorld tasks. The best agents complete about 41%. Why is the gap so large?
+
+Part of the answer is visual understanding. Humans instantly recognize UI layouts, parse dense information screens, and identify interactive elements. Current VLMs still struggle with small text, overlapping elements, and non-standard UI designs. But this is not the main bottleneck.
+
+The deeper problem is *error recovery in long-horizon tasks*. When a human makes a wrong click, they immediately see the unexpected result, recognize the error, and use Ctrl+Z or navigate back. This recovery takes about 2 seconds. When an agent makes a wrong click, it must perform five steps: (1) observe the new screenshot, (2) recognize that the state does not match its expectation, (3) reason about what went wrong, (4) plan a recovery strategy, and (5) execute the recovery. Each of these steps consumes an LLM call, and each call might itself fail. In a 15-step task, even a 10% per-step error rate (with imperfect recovery) leads to a very low overall success rate.
+
+This cascading effect is the *compound error problem*: if each step succeeds with probability $p$ and there are $n$ steps, the overall success rate is approximately $p^n$. At $p = 0.95$ and $n = 15$, the rate is $0.95^{15} \approx 46\%$. At $p = 0.90$ and $n = 15$, it drops to $0.90^{15} \approx 21\%$. To achieve 72% overall success on a 15-step task, you need per-step reliability of about 98%. Current agents are nowhere near that.
+
+The implication is stark: incremental improvements in per-step accuracy have outsized effects on end-to-end reliability. Going from 90% to 95% per-step accuracy does not sound like much, but for a 15-step task, that improvement nearly doubles the overall success rate (from 21% to 46%). This exponential relationship is why interface design (which prevents errors) and error recovery (which corrects errors cheaply) matter so much.
+:::
+
+::: {.exercise-fillin}
+
+The compound error formula states that for $n$ sequential steps, each succeeding with probability $p$, the overall success rate is approximately $p^n$. Walk through this calculation for a realistic scenario:
+
+1. A web agent must complete a 10-step form-filling task, where each step succeeds with probability 0.92. The overall success rate is approximately: {B|A: 65%|B: 43%|C: 78%}
+2. The team improves per-step accuracy to 0.97 using a better ACI. The new overall success rate is $0.97^{10} \approx 74\%$.
+3. The improvement from 92% to 97% per-step (just 5 percentage points) changed the end-to-end success rate from the value in Step 1 to 74%, a gain of roughly 31 percentage points.
+
+::: {.fillin-feedback}
+The correct answer is **B: 43%**. The calculation: $0.92^{10} = 0.434$, or about 43%. This illustrates the compound error problem's core lesson: small per-step improvements have outsized effects on end-to-end reliability. A 5-percentage-point improvement per step (92% → 97%) nearly doubles the end-to-end rate (43% → 74%). Option A (65%) would require $p \approx 0.96$ per step. Option C (78%) would require $p \approx 0.975$. The compound error formula is why ACI design and error prevention are so critical.
+:::
+
+:::
+
+### The Four Failure Archetypes
+
+Why do agents fail on long-horizon tasks? Analysis of agent trajectories across multiple benchmarks reveals four recurring failure patterns:
+
+**Premature action without grounding.** The agent acts before fully understanding the task or the environment. Instead of reading the full task description, it starts executing after the first sentence. Instead of exploring the file structure, it opens the first file it finds. This pattern is especially common with aggressive "chain-of-thought" agents that are optimized for speed rather than thoroughness.
+
+**Over-helpfulness.** The agent tries to do more than asked. Given a task to "fix the bug in the login function," it refactors the entire authentication module, introducing new bugs in previously-working code. Over-helpfulness is a deep problem because the LLM's training incentivizes being helpful and thorough, but the correct behavior for an agent is often to do the minimum required and stop.
+
+**Context pollution from distractors.** As the context window fills up with observations, tool outputs, and intermediate results, irrelevant information displaces relevant information. The agent "forgets" its original goal because that goal is buried under 10,000 tokens of error logs from a failed attempt. This accumulation is the working memory management problem that [MemGPT](https://arxiv.org/abs/2310.08560) addresses, but most agents still suffer from context pollution.
+
+**Fragile execution under load.** The agent works fine on easy tasks but breaks down when the task requires long sequences of actions, complex tool interactions, or recovery from unexpected errors. A coding agent that resolves simple one-file bugs fails catastrophically on bugs that span multiple files with complex dependencies. A web agent that fills simple forms fails on multi-page wizards with validation logic.
+
+::: {.exercise-mcq correct="B"}
+
+A coding agent is asked to "fix the bug in the authentication module." It successfully identifies and fixes the bug, but then proceeds to refactor the session management code, rename several variables for "clarity," and add input validation to three other functions. Two of these additional changes introduce new bugs. Which failure archetype best describes this behavior?
+
+- Premature action without grounding, because the agent did not fully understand the scope of the task before acting.
+- Over-helpfulness, because the agent did more than asked, introducing new bugs in previously-working code.
+- Context pollution from distractors, because the agent's context filled with irrelevant code changes that displaced the original goal.
+- Fragile execution under load, because the agent broke down when handling the complexity of multiple file changes.
+
+::: {.feedback-correct}
+Correct. The section describes over-helpfulness as: "The agent tries to do more than asked. Given a task to 'fix the bug in the login function,' it refactors the entire authentication module, introducing new bugs." This example matches almost exactly. The LLM's training incentivizes being helpful and thorough, but the correct agent behavior is often to do the minimum required and stop. The agent successfully fixed the original bug; everything after that was over-helpfulness.
+:::
+
+::: {.feedback-incorrect}
+The agent *did* correctly understand the task (it fixed the bug), so A (premature action) is wrong. The context did not fill with distractors from the environment (C); the agent itself generated unnecessary changes. The failure is not about load or complexity (D); the agent handled the original task fine. B is correct: this is over-helpfulness. The agent did more than asked and introduced new bugs in previously-working code. The section notes this is a deep problem because LLM training incentivizes thoroughness, but good agent behavior requires restraint.
+:::
+
+:::
+
+The benchmarks paint a clear picture: LLM agents are genuinely capable on short-horizon, well-defined tasks, but the reliability gap on long-horizon, complex tasks remains enormous. Closing this gap requires advances not just in model capability but in error recovery, context management, and interface design. Before we can see how these foundational abstractions compose into the products millions of people use daily, we need to understand the engineering stack that connects agents to the real world: the protocols, configuration patterns, and production practices that turn research prototypes into reliable systems.

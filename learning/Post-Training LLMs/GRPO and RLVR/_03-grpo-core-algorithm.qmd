@@ -1,0 +1,224 @@
+## The GRPO Algorithm {#sec-grpo-core}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [DeepSeekMath](https://arxiv.org/abs/2402.03300) | Full GRPO objective, advantage calculation, outcome vs process supervision, iterative RL |
+| 2 | [DeepSeek-R1](https://arxiv.org/abs/2501.12948) | GRPO in R1 context, PPO vs GRPO comparison |
+| 3 | [Dr. GRPO](https://arxiv.org/abs/2503.20783) | GRPO as REINFORCE variant, connection to RLOO, unbiased baseline |
+
+:::
+
+Now Ava faces the problem from the previous section head-on. [PPO]{style="color: #4F46E5;"} works, but it requires *four* models in GPU memory (policy, critic, reference, reward model). That footprint is impractical for her 7B parameter model on a single multi-GPU node. She needs a way to get the variance-reducing benefits of a [baseline]{style="color: #B45309;"} without the cost of training a separate critic network.
+
+### The Group-Relative Baseline: GRPO's Core Idea
+
+Instead of training a separate neural network to predict the expected [reward]{style="color: #047857;"} for each question, Ava estimates it empirically. For each question $q$, she generates not one but $G$ outputs: $\{o_1, o_2, \ldots, o_G\}$. She runs all $G$ SQL queries against the database and collects the rewards $\mathbf{r} = \{r_1, r_2, \ldots, r_G\}$. The mean of these rewards, $\text{mean}(\mathbf{r})$, serves as the [baseline]{style="color: #B45309;"}. Outputs that score above the mean are "better than average for this question" and get positive [advantage]{style="color: #B45309;"}; outputs that score below the mean get negative advantage.
+
+Let us walk through a concrete example. Ava's model receives the question: "What were the total sales by region last quarter?" She samples $G = 8$ SQL queries. After executing each against the database:
+
+::: {.exercise-predict correct="B"}
+
+Before reading the worked example below: suppose Ava's model generates $G = 8$ SQL queries for a question, and all 8 happen to return the correct answer (reward = 1). What advantage does each output receive under GRPO's group-relative normalization?
+
+- Each output gets advantage $+1.0$ because the reward is 1
+- Each output gets advantage $0$ because all rewards are identical, so there is no variation within the group
+
+::: {.predict-reveal}
+**The answer is 0.** When all rewards are identical, $\text{mean}(\mathbf{r}) = 1$ and $\text{std}(\mathbf{r}) = 0$. The numerator $r_i - \text{mean}(\mathbf{r}) = 0$ for every output. GRPO produces zero gradient for this question: if the model already solves it perfectly, there is nothing to learn. The same happens when all outputs fail. GRPO only generates a learning signal when there is variation within the group, which is why it naturally focuses on "medium difficulty" questions.
+:::
+
+:::
+
+| Output # | SQL Query (abbreviated) | Correct? | Reward |
+|---|---|---|---|
+| $o_1$ | `SELECT region, SUM(amount) FROM orders JOIN ...` | Yes | 1 |
+| $o_2$ | `SELECT * FROM products WHERE quarter = 'Q3'` | No | 0 |
+| $o_3$ | `SELECT region, SUM(amount) FROM orders WHERE ...` | Yes | 1 |
+| $o_4$ | `SELECT region FROM orders GROUP BY region` | No | 0 |
+| $o_5$ | `SELECT region, SUM(amount) FROM orders JOIN ...` | Yes | 1 |
+| $o_6$ | `SELECT SUM(amount) FROM orders` | No | 0 |
+| $o_7$ | `SELECT region, COUNT(*) FROM orders ...` | No | 0 |
+| $o_8$ | `SELECT region, SUM(amount) FROM orders JOIN ...` | Yes | 1 |
+
+The group mean is $\text{mean}(\mathbf{r}) = 4/8 = 0.5$. The standard deviation is $\text{std}(\mathbf{r}) = 0.535$. The normalized advantage for each output is:
+
+$$
+\textcolor{#B45309}{\hat{A}_{i,t}} = \tilde{r}_i = \frac{r_i - \text{mean}(\mathbf{r})}{\text{std}(\mathbf{r})}
+$$
+
+So the four correct outputs ($r_i = 1$) each get [advantage]{style="color: #B45309;"} $(1 - 0.5) / 0.535 = +0.935$, and the four incorrect outputs ($r_i = 0$) each get advantage $(0 - 0.5) / 0.535 = -0.935$. The model is pushed to reinforce the token patterns that led to correct SQL (the proper joins, the correct column selections) and to penalize the patterns that led to failures (missing joins, wrong table references). No critic model needed. The group itself provides the baseline.
+
+The resulting quantity is the [**group-relative advantage**]{style="color: #B45309;"} that gives [**GRPO**]{style="color: #4F46E5;"} its name. Notice how naturally it handles question difficulty. For an easy question where all 8 outputs are correct ($\mathbf{r} = \{1, 1, 1, 1, 1, 1, 1, 1\}$), the mean is 1 and the standard deviation is 0. All advantages are zero, and the model receives no gradient for this question. The zero gradient makes sense: if the model already solves this question perfectly, there is nothing to learn.
+
+Conversely, for a very hard question where all outputs fail ($\mathbf{r} = \{0, 0, 0, 0, 0, 0, 0, 0\}$), the advantages are again all zero. The model cannot learn when it has no successes to reinforce. **GRPO's learning signal is strongest on "medium difficulty" questions, where some outputs succeed and some fail.**
+
+::: {.callout-note title="Think Hard: GRPO removes the critic but introduces a new cost: generating G outputs per prompt. Under what conditions is this trade-off favorable?"}
+The trade-off hinges on inference cost versus training cost. Generating $G$ outputs per prompt requires $G$ forward passes through the policy model during the *sampling* phase, which is compute-intensive but memory-light (only one model in memory at a time, used in inference mode). Training the critic in PPO requires a second model in memory *during the training phase*, which is memory-intensive. On modern GPU clusters, generating more outputs is relatively cheap because inference can be parallelized across many GPUs with frameworks like vLLM. Training a second 7B model is much harder to parallelize and requires dedicated GPU memory. The trade-off favors GRPO when: (1) the model is large (so the critic's memory cost is significant), (2) inference infrastructure is available (vLLM, SGLang), and (3) the reward is sparse (only at the end), making the critic's per-token advantage estimates unreliable anyway. In DeepSeekMath's experiments, $G = 64$ outputs per prompt achieved strong results, and the total training cost was substantially lower than PPO because the memory savings allowed larger batch sizes and fewer GPU nodes.
+:::
+
+### The Full GRPO Objective
+
+Armed with the group-relative advantage, GRPO uses PPO's clipped surrogate objective for stability. The complete objective function, as defined in DeepSeekMath ([Shao et al., 2024](https://arxiv.org/abs/2402.03300), Equation 3), is:
+
+$$
+\mathcal{J}_{GRPO}(\theta) = \mathbb{E}_{q \sim P(Q), \; \{o_i\}_{i=1}^G \sim \pi_{\theta_{old}}(\cdot \mid q)} \left[ \frac{1}{G}\sum_{i=1}^G\frac{1}{|o_i|} \sum_{t=1}^{|o_i|} \left\{ \min \left[ \textcolor{#4F46E5}{r_{i,t}(\theta)} \textcolor{#B45309}{\hat{A}_{i,t}}, \; \text{clip}(\textcolor{#4F46E5}{r_{i,t}(\theta)}, 1-\epsilon, 1+\epsilon) \textcolor{#B45309}{\hat{A}_{i,t}} \right] - \beta \textcolor{#E11D48}{D_{KL}[\pi_\theta \| \pi_{ref}]} \right\} \right]
+$$ {#eq-grpo-objective}
+
+The objective looks dense, so let us unpack its six pieces:
+
+1. **Group sampling**: $\{o_i\}_{i=1}^G \sim \pi_{\theta_{old}}(\cdot \mid q)$ generates $G$ outputs for each question $q$ using the old policy (a snapshot of the model from the previous iteration).
+
+2. **Importance sampling ratio**: $\textcolor{#4F46E5}{r_{i,t}(\theta)} = \frac{\pi_\theta(o_{i,t} \mid q, o_{i,<t})}{\pi_{\theta_{old}}(o_{i,t} \mid q, o_{i,<t})}$ measures how much each token's probability has changed since the outputs were generated (see @sec-math-importance-sampling for the foundations of importance sampling). If a token is now more likely ($r > 1$), the policy has moved toward it; if less likely ($r < 1$), the policy has moved away.
+
+3. **Group-relative advantage**: $\textcolor{#B45309}{\hat{A}_{i,t}} = \frac{r_i - \text{mean}(\mathbf{r})}{\text{std}(\mathbf{r})}$ is the same for all tokens in a given output $o_i$. Under *outcome supervision*, every token gets the same advantage because the [reward]{style="color: #047857;"} arrives only at the end of the sequence.
+
+4. **Clipping**: $\text{clip}(\textcolor{#4F46E5}{r_{i,t}}, 1-\epsilon, 1+\epsilon)$ constrains the importance ratio, preventing excessively large policy updates. The $\min$ with the clipped version creates a pessimistic bound, just as in PPO.
+
+5. **Per-output normalization**: $\frac{1}{|o_i|}$ divides by the length of each output. This normalization means longer outputs contribute less gradient per token than shorter ones. (We will see in @sec-grpo-variants that this division introduces a [length bias]{style="color: #E11D48;"} that later variants fix.)
+
+6. **KL regularization**: $\beta \textcolor{#E11D48}{D_{KL}[\pi_\theta \| \pi_{ref}]}$ penalizes the policy for deviating from the reference model (see @sec-math-kl-divergence for the definition and properties of KL divergence), using an unbiased estimator:
+
+$$
+D_{KL}[\pi_\theta \| \pi_{ref}] = \frac{\pi_{ref}(o_{i,t} \mid q, o_{i,<t})}{\pi_\theta(o_{i,t} \mid q, o_{i,<t})} - \log \frac{\pi_{ref}(o_{i,t} \mid q, o_{i,<t})}{\pi_\theta(o_{i,t} \mid q, o_{i,<t})} - 1
+$$ {#eq-kl-estimator}
+
+This [KL estimator]{style="color: #E11D48;"} (from [Schulman, 2020](http://joschu.net/blog/kl-approx.html)) is guaranteed to be non-negative. Unlike PPO, which adds the KL penalty inside the reward signal, [GRPO]{style="color: #4F46E5;"} adds it directly to the loss.
+
+Placing the KL penalty in the loss (rather than the reward) keeps the [advantage]{style="color: #B45309;"} calculation clean: $\textcolor{#B45309}{\hat{A}_{i,t}}$ reflects only the task reward, not the KL penalty.
+
+::: {.exercise-mcq correct="A"}
+
+In the GRPO objective, the per-output normalization term $\frac{1}{|o_i|}$ divides the loss by the length of each output. What is the practical consequence of this normalization?
+
+- Longer incorrect outputs are penalized less per token than shorter ones, incentivizing the model to pad failing outputs with extra tokens
+- It ensures that all outputs contribute equally to the gradient regardless of their length
+- It amplifies the gradient for short outputs, causing the model to prefer short answers
+- It has no practical consequence because the advantage already accounts for output length
+
+::: {.feedback-correct}
+Correct! Dividing by $|o_i|$ means that a 200-token incorrect output receives half the per-token penalty of a 100-token incorrect output with the same reward. The model can reduce its penalty by generating longer failing outputs, even if the extra tokens are meaningless. This length bias is one of the key problems that later variants (Dr. GRPO, DAPO) fix by removing or modifying the $\frac{1}{|o_i|}$ normalization.
+:::
+
+::: {.feedback-incorrect}
+Not quite. The $\frac{1}{|o_i|}$ term divides the total loss contribution of each output by its length. For outputs with negative advantage (incorrect), this means longer outputs receive a *smaller* penalty per token. A 200-token wrong answer is penalized half as much per token as a 100-token wrong answer. The model can exploit this by padding failing outputs with unnecessary tokens, reducing the per-token gradient signal. This "length bias" is a known issue that GRPO variants address.
+:::
+
+:::
+
+To summarize: [GRPO]{style="color: #4F46E5;"} samples a group of outputs, scores them, computes each output's [advantage]{style="color: #B45309;"} relative to the group mean, and then updates the policy using a clipped surrogate loss with a [KL penalty]{style="color: #E11D48;"}. The group replaces the critic. The clipping and KL penalty provide the same stability guarantees as PPO.
+
+![Comparison of the PPO and GRPO training pipelines. PPO requires a policy model, a value model (critic), a reference model, and a reward model. GRPO eliminates the value model by using group-relative advantages. Source: Shao et al. (2024).](GRPO and RLVR/images/ppo-vs-grpo.png){#fig-ppo-vs-grpo}
+
+::: {.exercise-order correct="D,A,C,B,E"}
+
+Arrange these steps of a single GRPO training iteration in the correct order:
+
+- Score all $G$ outputs with the reward function to get $\{r_1, \ldots, r_G\}$
+- Compute the clipped surrogate loss using the importance ratios and advantages, then update $\theta$ via gradient descent
+- Compute group-relative advantages: $\hat{A}_i = (r_i - \text{mean}(\mathbf{r})) / \text{std}(\mathbf{r})$
+- Sample a batch of questions $q$ and generate $G$ outputs per question using $\pi_{\theta_{old}}$
+- Add the KL penalty $\beta D_{KL}[\pi_\theta \| \pi_{ref}]$ to the loss
+
+::: {.order-feedback}
+**Correct order: D, A, C, B, E.** First, sample questions and generate $G$ outputs per question using the old policy snapshot (D). Second, score all outputs with the reward function (A). Third, compute advantages from the group statistics (C). Fourth, compute the clipped surrogate loss using importance ratios $r_{i,t}(\theta) = \pi_\theta / \pi_{\theta_{old}}$ and the advantages (B). Finally, add the KL divergence penalty against the reference model and perform the gradient update (E). The KL term is added to the loss (not the reward), which is why it comes after the surrogate loss computation.
+:::
+
+:::
+
+### Outcome Supervision vs. Process Supervision
+
+GRPO supports two reward regimes that give the optimizer different granularities of feedback:
+
+**Outcome supervision** assigns a single reward $r_i$ at the end of each output $o_i$. All tokens in the output share the same advantage: $\hat{A}_{i,t} = \tilde{r}_i$ for all $t$. This regime is the simpler and more common setting. For Ava's SQL task, the output is either correct or incorrect as a whole, so outcome supervision is natural.
+
+**Process supervision** assigns rewards at intermediate steps within the output. If the model structures its reasoning into steps (separated by, say, newline characters), a process reward model can score each step independently. The advantage at token $t$ then becomes the sum of normalized rewards from all subsequent steps.
+
+Step-level scoring provides finer-grained credit assignment: early steps that set up the correct approach receive more credit than final steps that simply format the output.
+
+DeepSeekMath found that GRPO with process supervision (GRPO+PS) outperformed GRPO with outcome supervision (GRPO+OS) on mathematical reasoning tasks, confirming the value of step-level feedback when it is available.
+
+::: {.callout-warning title="Common Misconception: Removing the critic sacrifices training quality"}
+GRPO achieves comparable or better performance than PPO on mathematical reasoning. DeepSeekMath improved from 46.8% to 51.7% on MATH with GRPO, matching PPO's improvements. The reason is subtle: with outcome-only rewards (a single score at the end of the sequence), the PPO critic must learn to predict this score from *every intermediate token position*, which is extremely difficult. The critic's advantage estimates are noisy in practice, often not much better than GRPO's uniform-across-tokens group advantage. GRPO trades per-token precision (which is noisy anyway) for computational simplicity and memory savings. When process rewards are available (step-level feedback), the critic's per-step advantage estimates become more accurate, and PPO's advantage narrows. But for most practical RLVR tasks with outcome-only rewards, GRPO is the better trade-off.
+:::
+
+### The Connection to REINFORCE and RLOO
+
+[GRPO]{style="color: #4F46E5;"} may look novel, but it is fundamentally a variant of [REINFORCE]{style="color: #4F46E5;"} with a specific choice of [baseline]{style="color: #B45309;"}. Dr. GRPO ([Liu et al., 2025](https://arxiv.org/abs/2503.20783)) made this connection precise. Starting from the Monte Carlo policy gradient (see @eq-reinforce-baseline), if we set the baseline to $B(q) = \text{mean}(\{R(q, o_1), \ldots, R(q, o_G)\})$, the resulting advantage is $\tilde{A}_{i,t} = R(q, o_i) - \text{mean}(\mathbf{R})$. This expression is exactly the unbiased [group-relative advantage]{style="color: #B45309;"} (without the standard-deviation normalization).
+
+The connection goes further. The RLOO (REINFORCE Leave-One-Out) estimator uses the average reward of *the other* $G-1$ outputs as the baseline for output $i$:
+
+$$
+\hat{A}^{RLOO}_{i,t} = R(q, o_i) - \frac{1}{G-1} \sum_{j \neq i} R(q, o_j)
+$$
+
+Dr. GRPO showed that the unbiased GRPO advantage $\tilde{A}_{i,t}$ and the RLOO advantage are related by a simple scaling factor:
+
+$$
+\frac{G}{G-1} \cdot \tilde{A}_{i,t} = \hat{A}^{RLOO}_{i,t}
+$$ {#eq-rloo-connection}
+
+Since the scaling factor $G/(G-1)$ can be absorbed into the learning rate without affecting optimization dynamics, GRPO's group-relative baseline (without std normalization) is equivalent to the RLOO baseline. This equivalence is significant because RLOO is a well-studied, provably unbiased variance reduction technique from the statistics literature. GRPO did not invent a new estimator; it rediscovered an effective one in the context of LLM training.
+
+### The Unified Paradigm: SFT, RFT, DPO, PPO, GRPO
+
+One of the most clarifying contributions of the DeepSeekMath paper was its unified view of different training methods. All of these methods can be expressed through the same gradient formula:
+
+$$
+\nabla_\theta \mathcal{J}_{\mathcal{A}}(\theta) = \mathbb{E}_{(q, o) \sim \mathcal{D}} \left[ \frac{1}{|o|} \sum_{t=1}^{|o|} GC_{\mathcal{A}}(q, o, t, \pi_{rf}) \cdot \nabla_\theta \log \pi_\theta(o_t \mid q, o_{<t}) \right]
+$$ {#eq-unified-paradigm}
+
+The three key components that distinguish each method are:
+
+| Method | Data Source | Reward Function | Gradient Coefficient |
+|---|---|---|---|
+| SFT | Fixed dataset of correct $(q, o)$ pairs | None | 1 (always reinforce) |
+| RFT | $o \sim \pi_{sft}$, filtered by correctness | Rule-based | 1 for correct, 0 otherwise |
+| DPO | Pairs $(o^+, o^-)$ from SFT model | Rule-based | Implicit preference |
+| Online RFT | $o \sim \pi_\theta$ (real-time), filtered | Rule-based | 1 for correct, 0 otherwise |
+| PPO | $o \sim \pi_\theta$ (real-time) | Learned model | Critic advantage |
+| GRPO | $\{o_i\}_{i=1}^G \sim \pi_\theta$ (groups) | Learned model | Group-relative advantage |
+
+The table reveals a key insight: [GRPO]{style="color: #4F46E5;"} differs from Online RFT in that it adjusts the gradient coefficient based on the *magnitude* of the [reward]{style="color: #047857;"}, not just its sign. Online RFT uniformly reinforces all correct responses at the same intensity and ignores incorrect ones. GRPO reinforces *above-average* responses more strongly and actively *penalizes* below-average ones. This gradient-coefficient modulation is why GRPO outperforms Online RFT in DeepSeekMath's experiments.
+
+::: {.exercise-mcq correct="C"}
+
+The unified paradigm table shows that Online RFT and GRPO both sample from the current policy $\pi_\theta$ in real time. What is the key difference in how they use the reward signal?
+
+- Online RFT uses a learned reward model while GRPO uses rule-based rewards
+- GRPO generates multiple outputs per prompt while Online RFT generates only one
+- Online RFT assigns a binary gradient coefficient (1 for correct, 0 for incorrect), while GRPO assigns a continuous gradient coefficient proportional to how much above or below the group mean each output scored
+- GRPO adds KL regularization while Online RFT does not
+
+::: {.feedback-correct}
+Correct! The gradient coefficient is the crucial difference. Online RFT treats all correct outputs identically (coefficient 1) and discards incorrect outputs entirely (coefficient 0). GRPO uses the group-relative advantage as a continuous coefficient: an output that scored well above the group mean gets a larger positive coefficient than one that barely beat the mean, and outputs below the mean receive negative coefficients that actively push the model away from those patterns. This finer-grained signal is why GRPO consistently outperforms Online RFT.
+:::
+
+::: {.feedback-incorrect}
+Not quite. Both methods can use the same type of reward function, and while GRPO does generate groups, the deeper distinction is in the gradient coefficient. Online RFT uses a binary coefficient: 1 if correct, 0 if incorrect. GRPO uses the group-relative advantage as a continuous coefficient that reflects *how much better or worse* each output was compared to the group mean. A barely-correct output gets a small positive push; a clearly-above-average output gets a large push; and incorrect outputs get actively penalized rather than simply ignored. This continuous modulation gives GRPO a richer learning signal from the same data.
+:::
+
+:::
+
+
+### Memory and Compute Comparison
+
+The practical advantage of GRPO becomes clear when comparing the resource requirements:
+
+| Aspect | PPO | GRPO |
+|---|---|---|
+| Models in memory | 4 (policy + critic + reference + reward) | 2 (policy + reference) |
+| Memory for 7B model | ~56 GB (fp16) | ~28 GB (fp16) |
+| Sampling cost | 1 output per prompt | G outputs per prompt |
+| Training stability | High (critic provides per-token advantage) | High (clipping + KL regularization) |
+| Reward utilization | Per-token (via critic) | Per-output (uniform advantage) |
+| Math benchmark (MATH) | Comparable (1.3B; Fig. 5) | 51.7% (DeepSeekMath 7B) |
+
+Removing the critic eliminates one of the four models, and DeepSeekMath described this change as "significantly reducing training resources" compared to PPO. This memory reduction lets practitioners train larger models on the same hardware, or use larger batch sizes (which reduces gradient variance further). The sampling cost increases by a factor of $G$, but inference is highly parallelizable with modern frameworks like vLLM, and the additional outputs provide better gradient estimates.
+
+For Ava, the choice is clear. With GRPO, she can train her 7B model on a single node with 4 A100 GPUs. With PPO, she would need 8 GPUs or more, and the critic would be difficult to train effectively on her sparse SQL execution rewards.
+
+::: {.callout-note title="Think Hard: How does GRPO's group-relative baseline interact with the difficulty distribution of training questions?"}
+This interaction is a subtle point that connects to the biases discussed in @sec-grpo-variants. GRPO's baseline is the mean reward within each group, which adapts automatically to question difficulty. For easy questions (high mean reward), the baseline is high, so even correct outputs have small positive advantages. For hard questions (low mean reward), the baseline is low, so correct outputs have large positive advantages. This adaptation means GRPO naturally focuses its learning signal on "medium difficulty" questions where some outputs are correct and some are incorrect. If the training set is dominated by very easy or very hard questions, the effective gradient signal is weak because advantages are nearly zero. This self-adjusting property is generally beneficial (it prevents the model from wasting compute on questions it already solves or cannot yet solve), but it also means the training data distribution matters. DAPO's dynamic sampling (dropping questions with 0% or 100% accuracy) explicitly takes advantage of this observation.
+:::

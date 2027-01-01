@@ -1,0 +1,10 @@
+title: Chatbot
+author: Antigravity
+version: 2.0.0
+contributes:
+  format:
+    html:
+      css: assets/chat.css
+      include-after-body:
+        - include-after.html
+        - assets/chat-script-loader.html

@@ -1,0 +1,151 @@
+## Applications: Judges, Multimodal Prompt Tuning, and Beyond {#sec-applications}
+
+::: {.callout-note collapse="true" title="Sources for this section"}
+
+| # | Source | Summary |
+|---|---|---|
+| 1 | [HiveMind (AAAI 2026)](https://arxiv.org/abs/2512.06432) | DAG-Shapley credit, multi-agent optimization |
+| 2 | [BLPO (Feb 2026)](https://arxiv.org/abs/2602.11340) | Bi-level optimization for multimodal judges |
+| 3 | [MPO (ICLR 2026 sub)](https://arxiv.org/abs/2510.09201) | Multimodal prompt optimization |
+| 4 | [GEPA (ICLR 2026)](https://arxiv.org/abs/2507.19457) | Agent architecture evolution |
+| 5 | [TRACE (NeurIPS 2024)](https://arxiv.org/abs/2406.16218) | Heterogeneous workflow optimization |
+| 6 | [MIPRO (2024)](https://arxiv.org/abs/2406.11695) | Multi-stage pipeline optimization |
+| 7 | [TextGrad (NeurIPS 2024)](https://arxiv.org/abs/2406.07496) | Non-NLP applications |
+
+:::
+
+### Beyond Single Prompts
+
+The previous sections (@sec-first-wave through @sec-multi-objective) all optimized a single prompt for a single model. @sec-pipeline extended the formulation to multi-step pipelines, where multiple modules, each with its own prompt, must be optimized jointly. This section explores three additional frontier applications that each pose distinct challenges beyond the standard single-prompt and pipeline formulations: LLM-as-a-Judge evaluation, vision-language prompt tuning, and cross-domain applications.
+
+### LLM-as-a-Judge: Optimizing the Evaluator
+
+LLM-as-a-Judge uses an LLM to evaluate the quality of other LLMs' outputs. The judge prompt is itself a prompt optimization target:
+
+$$
+p_\text{judge}^* = \arg\max_p \; \sum_i \text{Corr}(\text{Judge}(p, x_i), \text{Human}(x_i))
+$$
+
+The objective is alignment with human judgment, not task accuracy. This changes the optimization problem in three ways: (a) the "ground truth" is noisy human preferences, not deterministic labels, (b) judges must generalize across domains and models, and (c) multi-criteria evaluation (helpfulness, safety, style) is inherently multi-objective.
+
+::: {.exercise-predict correct="B"}
+
+A multimodal LLM judge must evaluate vision-language model outputs, but the context window is too small to fit both the image and a long evaluation rubric. Engineers decide to first convert the image to a text description, then have the judge evaluate the text-only summary. They optimize the image-to-text prompt and the judge prompt *independently* (first find the best image-to-text prompt, freeze it, then optimize the judge prompt). What happens?
+
+- The pipeline works well because the two stages are naturally decoupled: image description is objective, and the judge prompt is independent of how the image was described.
+- The pipeline underperforms because the optimal image description depends on what the judge is looking for, and independent optimization misses this dependency.
+- The pipeline fails entirely because image-to-text conversion always loses critical visual information regardless of the prompt.
+
+::: {.predict-reveal}
+**The answer is B.** This is exactly the problem BLPO solves with bi-level optimization. The optimal image description is not a fixed "best summary"; it depends on the judge's evaluation criteria. A judge focused on spatial layout needs descriptions of object positions; a judge focused on style needs descriptions of color palette and composition. Independent optimization freezes the image-to-text prompt before knowing what the judge needs, missing the dependency. BLPO's inner-outer loop structure captures this: the inner level optimizes the image-to-text prompt *conditioned on* the current judge prompt, and the outer level optimizes the judge prompt given the best image description strategy.
+:::
+
+:::
+
+**BLPO ([Feb 2026](https://arxiv.org/abs/2602.11340))** addresses a challenge specific to multimodal judges. When evaluating vision-language model outputs, the judge must process both text and images. Context window limits force a two-stage pipeline: first convert the image to text (via an image-to-text prompt $p_\text{i2t}$), then evaluate the output (via a judge prompt $p_\text{judge}$). BLPO jointly optimizes both prompts through bi-level optimization (see @sec-math-bilevel for a review of bi-level optimization):
+
+$$
+\min_{p_\text{judge}} \; \mathcal{L}_\text{outer}(p_\text{judge}, p_\text{i2t}^*(p_\text{judge})) \quad \text{s.t.} \quad p_\text{i2t}^*(p_\text{judge}) = \arg\min_{p_\text{i2t}} \; \mathcal{L}_\text{inner}(p_\text{judge}, p_\text{i2t})
+$$ {#eq-blpo}
+
+The outer level optimizes the judge prompt given the best image-to-text prompt; the inner level finds the best image-to-text prompt for a given judge prompt. This nesting captures the dependency: the optimal way to describe an image depends on what the judge is looking for.
+
+**SedarEval** ([Fan et al., EMNLP 2024 Findings](https://arxiv.org/abs/2501.15595)) takes a different approach: instead of a single generic rubric, it generates self-adaptive rubrics customized per question, mimicking how human examiners create question-specific grading criteria.
+
+The connection to multi-objective optimization (@sec-multi-objective) is direct: a judge evaluating helpfulness, safety, and style is optimizing three objectives simultaneously. The MOPO/ParetoPrompt framework applies directly, with each evaluation criterion as an objective and the Pareto front giving rubric configurations that trade off criteria.
+
+::: {.callout-warning title="Common Misconception: Optimizing a judge prompt is the same as optimizing a task prompt"}
+The objectives are fundamentally different. A task prompt optimization targets accuracy: "did the model get the right answer?" A judge prompt optimization targets alignment: "does the judge's evaluation match human judgment?" This means the optimization problem is different (noisier, since human judgments vary), the feedback signal is different (agreement with humans, not correctness), and the generalization requirement is different (judges must work across tasks and models, not just one). Over-optimizing a judge prompt can lead to a judge that perfectly predicts *one annotator's* preferences but fails to generalize. This is the judge-optimization version of overfitting.
+:::
+
+
+### Vision-Language Prompt Tuning
+
+The extension from text-only to multimodal optimization introduces new mathematical structure. Two paradigms have emerged:
+
+**Soft/continuous prompt tuning** (CoOp ([Zhou et al., IJCV 2022](https://arxiv.org/abs/2109.01134)), CoCoOp ([Zhou et al., CVPR 2022](https://arxiv.org/abs/2203.05557)), VPT) optimizes continuous embedding vectors prepended to the input of a vision-language model:
+
+$$
+\mathbf{c}^* = \arg\min_{\mathbf{c} \in \mathbb{R}^{d \times L}} \; \mathbb{E}_{(x,y)} \left[ \ell(f(x; \mathbf{c}), y) \right]
+$$ {#eq-coop}
+
+where $\mathbf{c}$ is a sequence of $L$ learnable $d$-dimensional vectors. Standard gradient descent applies because $\mathbf{c}$ is continuous. CoCoOp extends this by making prompts instance-conditional: $\mathbf{c}_i = \mathbf{c} + h_\theta(x_i)$, where a small network $h_\theta$ generates per-input adjustments. Multi-modal prompt tuning optimizes *both* textual and visual soft prompts simultaneously, addressing the **modality gap** (the structural disparity between vision and text embeddings in the shared CLIP-like space).
+
+**The Base-to-New Trade-off (BNT)** is a defining multi-objective problem in VLM prompt tuning. When a model like CLIP is adapted via prompt tuning on "base" classes (16 examples each of 10 flower species), the learned prompts overfit to these classes. Performance on unseen "new" classes (birds, cars) degrades. This creates a Pareto conflict:
+
+$$
+\max \; \text{Accuracy}_\text{base}(\mathbf{c}) \quad \text{vs.} \quad \max \; \text{Accuracy}_\text{new}(\mathbf{c})
+$$
+
+Three solution families have emerged:
+
+- *Ensembling general + specific*: Treat hand-crafted prompts ("a photo of a [CLASS]") and learned soft prompts as two "views," optimizing their combination.
+- *Regularization*: Add a consistency loss anchoring learned prompts to the frozen pre-trained encoder: $\mathcal{L}_\text{total} = \mathcal{L}_\text{task}(\mathbf{c}) + \lambda \cdot D(f_\text{prompted}(x; \mathbf{c}), f_\text{frozen}(x))$. This is the prompt-optimization analogue of weight decay.
+- *Architectural decoupling (DPC)*: Clone the learnable prompt into two copies (one for base, one for generalization) with separate gradient flows.
+
+
+A subtle failure mode: **RPO** ([Lee et al., ICCV 2023](https://arxiv.org/abs/2308.14960)) discovered that standard prompt tuning corrupts the frozen VLM's pre-trained representations. Learned prompt tokens interact with original tokens via self-attention, degrading the model's general capabilities. RPO's fix: masked attention where prompts can *read from* original tokens but original tokens *cannot attend to* prompts. This one-way information flow preserves the model's pre-trained knowledge while allowing task adaptation.
+
+**Discrete/hard prompt optimization for MLLMs** (MPO, [Zhu et al., ICLR 2026 submission](https://arxiv.org/abs/2510.09201)) extends discrete prompt optimization to multimodal inputs, optimizing text prompts and visual prompts jointly across images, videos, and molecular data.
+
+::: {.exercise-mcq correct="C"}
+
+A CLIP-based classifier is prompt-tuned with CoOp on 16 examples each of 10 flower species ("base" classes). Accuracy on flowers jumps from 68% to 91%. The team then evaluates on bird species ("new" classes) and finds accuracy dropped from 63% to 54%. Which solution family addresses this Base-to-New Trade-off?
+
+- Increase the number of learnable prompt tokens $L$ so the model has more capacity to represent both base and new classes.
+- Switch from soft prompt tuning (CoOp) to discrete prompt optimization (OPRO), since discrete prompts generalize better.
+- Add a regularization loss that anchors the learned prompts to the frozen pre-trained encoder, preventing the prompts from drifting too far from CLIP's general-purpose representations.
+- Use RPO's masked attention mechanism, which prevents prompt tokens from attending to original tokens.
+
+::: {.feedback-correct}
+Correct! Regularization is one of the three solution families for the BNT problem. By adding a consistency loss $\mathcal{L}_\text{total} = \mathcal{L}_\text{task}(\mathbf{c}) + \lambda \cdot D(f_\text{prompted}(x; \mathbf{c}), f_\text{frozen}(x))$, the learned prompts stay close to the frozen encoder's representations. This preserves CLIP's general knowledge (which handles unseen classes) while still allowing task-specific adaptation. Increasing prompt tokens (option A) does not address the overfitting problem. RPO's masked attention (option D) is related but addresses a different issue: it prevents prompt tokens from *corrupting* original token representations, whereas regularization prevents the *prompts themselves* from drifting.
+:::
+
+::: {.feedback-incorrect}
+Not quite. Increasing prompt length (A) gives more capacity but does not prevent overfitting to base classes. Switching to discrete prompts (B) does not inherently solve the trade-off; discrete prompts can also overfit. RPO's masked attention (D) prevents prompt tokens from corrupting original representations via self-attention, which is a different mechanism from regularization. The correct answer is C: regularization anchors learned prompts to the frozen encoder, acting as a "prompt-optimization analogue of weight decay" that preserves general capabilities while allowing task adaptation.
+:::
+
+:::
+
+| Approach | Optimization Space | Model Access | Interpretable? | Key Trade-off |
+|---|---|---|---|---|
+| Soft prompts (CoOp) | Continuous $\mathbb{R}^{d \times L}$ | Full (weight access) | No | Best optimization, uninterpretable |
+| Discrete APO (OPRO, TextGrad) | Discrete text | Black-box (API) | Yes | Combinatorial search, human-readable |
+| Hybrid (KAPT) | Continuous + discrete text | Partial | Partially | Combines both paradigms |
+
+### Other Application Domains
+
+Prompt optimization has demonstrated impact well beyond classification and text generation:
+
+- **Code generation**: TextGrad achieves 20% relative improvement on LeetCode-Hard. GEPA's `optimize_anything` generates CUDA kernels faster than PyTorch-eager for over 20% of the 35 representative KernelBench tasks.
+- **Scientific discovery**: TextGrad designs drug-like molecules with competitive binding affinity and optimizes radiotherapy treatment plans surpassing clinician-designed plans.
+- **RAG systems**: DSPy/MIPROv2 optimizes multi-stage retrieval-augmented pipelines. SAMMO compresses and restructures prompts, achieving over 40% cost reduction for prompt compression (and 26-133% gains on RAG pipelines) while maintaining accuracy.
+- **Mathematical reasoning**: GEPA improves GPT-4.1-mini from a 49.33% baseline to 59.33% on AIME 2025 through pure prompt optimization.
+
+![GEPA-optimized prompt for NPU kernel generation, demonstrating prompt optimization applied to code generation tasks. The optimized prompt achieves significant performance gains on specialized hardware programming. Source: GEPA (2025).](Automatic Prompt Optimization/images/gepa-npu-prompt.png){#fig-gepa-npu}
+
+The common thread: each domain provides domain-specific evaluation signals (compiler errors for code, docking scores for molecules, retrieval relevance for RAG) that serve as richer feedback than generic accuracy. This explains why trace-aware methods (TRACE, GEPA with diagnostic feedback) excel in these settings. The richer the diagnostic feedback, the fewer rollouts needed for effective optimization.
+
+::: {.exercise-fillin}
+
+Match each application domain to the approach that produced its headline result:
+
+1. Evolving an agent architecture on ARC-AGI from a stub to a 300+ line program was achieved by {B|A: TextGrad's textual gradient descent|B: GEPA's optimize_anything evolving agent architecture|C: DSPy/MIPROv2 pipeline compilation}
+2. LeetCode-Hard 20% relative improvement was achieved by {A|A: TextGrad refining individual code solutions at test time|B: OPRO searching over system prompts|C: SAMMO compressing prompt structure}
+3. Prompt compression with over 40% cost reduction was achieved by {C|A: TextGrad backward pass through the retriever|B: GEPA evolving the full pipeline as text|C: SAMMO's structural mutations compressing and restructuring prompts}
+
+::: {.fillin-feedback}
+**Correct: B, A, C.** The ARC-AGI result (B) came from GEPA's `optimize_anything`, which evolved an entire agent architecture (not just a prompt) from a 10-line stub to a 300+ line program. LeetCode-Hard (A) used TextGrad's *instance-level* optimization: each code solution was refined at test time by propagating compiler feedback backward through the computation graph. Prompt compression (C) used SAMMO's structural prompt mutations (dropping sections, changing format) to compress prompts, achieving over 40% cost reduction while maintaining accuracy. The pattern: GEPA excels at architecture-level evolution, TextGrad at test-time refinement of individual instances, and SAMMO at structural compression.
+:::
+
+:::
+
+| Domain | Optimization Target | Feedback Signal | Best Methods | Key Result |
+|---|---|---|---|---|
+| Agents / pipelines | Multiple module prompts | End-to-end performance + traces | MIPRO, TRACE, HiveMind, GEPA | Agent architecture evolution |
+| LLM-as-a-Judge | Judge rubric prompt | Human agreement | BLPO, SedarEval | Improved alignment |
+| Vision-language | Soft/hard prompts | Classification accuracy | CoOp, CoCoOp, MPO | BNT trade-off resolution |
+| Code generation | System/task prompts | Compiler errors, test results | TextGrad, GEPA | LeetCode +20%, CUDA >20% of tasks |
+| Scientific discovery | Solution prompts | Docking scores, physical simulations | TextGrad | Drug molecules, radiotherapy |
+| RAG systems | Retriever + reader prompts | Retrieval relevance + answer quality | DSPy/MIPRO, SAMMO | 26-133% RAG gains; 40%+ compression savings |
+| Math reasoning | Chain-of-thought prompts | Answer correctness | OPRO, GEPA | AIME 49.33%$\to$59.33% |
