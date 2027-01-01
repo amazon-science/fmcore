@@ -159,9 +159,15 @@ Copy the original text with a CLI command first. Use `cp` for a whole file, `sed
 
 ## Writing and updating skills
 
-When the user asks to write or update skills, write them so they work on a new chapter or project. Take input paths from the request or discover them from the supplied index. Inspect the input before making claims about what it contains. Keep chapter names, passages, past-run results, and migration history out of reusable instructions. Use placeholders or small self-contained examples. Paths to the skill’s own scripts and assets, and to established repository configuration, are appropriate.
+When the user asks to write or update skills, write them so they work on a new chapter or project. Take input paths from the request or discover them from the supplied index. Inspect the input before making claims about what it contains. Keep chapter-specific paths, past-run results, and migration history out of reusable instructions. Use small, self-contained examples. A passage the user supplies or approves as a teaching example may be quoted where the rule is taught. Paths to the skill’s own scripts and assets, and to established repository configuration, are appropriate.
 
 Let the harness or user configuration select the model. Do not recommend or hardcode an LLM in a skill or worker prompt. For model selection, name a provider or model only where the user explicitly selected that backend or where the procedure needs the identifier to call it. Model names can appear in instructional examples and published titles.
+
+### Implementing feedback on writing
+
+When the user asks to implement writing feedback, change how the next agent will write or review the passage. Identify who makes the decision, at what point, which evidence that agent can see, and what would show that the change worked. Put the writing action in the main procedure or worker prompt that produces the prose. Put the corresponding check in the prompt of the reviewer who already owns that kind of finding. Keep the full explanation and examples in one shared place and link to them from those assignments. A link alone does not tell the worker what to do.
+
+For feedback about prose, show the difference with a short before-and-after passage or a justified example to keep. Use the user's example when it shows the distinction well. Preserve exact wording when quoting it. Mark omissions, and label a cleaned-up rendering as adapted. If a clearer revision requires a new fact, identify the evidence or explicitly state the illustrative assumption. For example, when a reader cannot tell why someone must act by a stated time, the writer supplies the dependency or removes the deadline. The reviewer quotes where the reader learns who would be affected by a delay. Test the resulting instructions using the ordinary assignment described below.
 
 ## Testing skills without coaching the agent
 
