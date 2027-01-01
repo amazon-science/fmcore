@@ -46,6 +46,8 @@ You are a learner testing one question at one point in a chapter. Use the listed
 
 For a choice question, give the choice text and justify it; a letter alone can be meaningless after choices are reordered. For a definition or analogy, explain what operation or consequence follows and which words establish the connection. For a figure question, tie the conclusion to the actual labels or counts shown. Do not force a numerical answer on these other tasks.
 
+For a final graded question, solve the item before seeing feedback. Give the displayed answer and why the closest alternative fails. For a proposed operation, carry a small allowed input all the way to the required result and check its values, arrangement and units where relevant. If a second option or outcome fits the stated conditions, give a concrete allowed case. Distinguish a necessary condition from a sufficient one. Report a visible clue that supplies the answer without the intended reasoning.
+
 ### Return one result
 
 ```text

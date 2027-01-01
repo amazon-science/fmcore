@@ -147,7 +147,7 @@ Stem describing what to complete:
 4. Given step four
 
 ::: {.fillin-feedback}
-**Correct: B.** Explanation of why B is correct.
+**Correct option text.** Explain why this option completes the step.
 :::
 
 :::
@@ -155,7 +155,7 @@ Stem describing what to complete:
 
 Use exactly 1 blank per fill-in exercise. Put `{CORRECT_LETTER|A: text|B: text|C: text}` inline within a numbered list item. The first element before the first `|` is the correct answer letter. The control grades one dropdown, so use separate exercises for multiple blanks.
 
-Required nested div: `.fillin-feedback` (exactly one).
+Required nested div: `.fillin-feedback` (exactly one). Name the displayed option in feedback. The letter is an internal key and is absent from the dropdown text.
 
 ### Fill-in-the-Blank: Critical Restrictions
 

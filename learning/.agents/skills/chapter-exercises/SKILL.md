@@ -293,7 +293,7 @@ Complete the missing component in [this derivation/process/mapping]:
 4. [Given step 4 / conclusion]
 
 ::: {.fillin-feedback}
-**Correct: B.** [2-3 sentences explaining why the correct option is correct and what the blank step accomplishes in the overall process. Then 1 sentence on why the most tempting wrong option is wrong.]
+**[Correct option text].** [2-3 sentences explaining why the correct option is correct and what the blank step accomplishes in the overall process. Then 1 sentence on why the most tempting wrong option is wrong.]
 :::
 
 :::
@@ -358,6 +358,8 @@ The highest-value questions are those that:
 3. **Reference the running example.** When the section applies a concept to the chapter's running example, the exercise should extend that application.
 4. **Require applying a principle to a new scenario.** "Given this new situation, which principle from the section applies?" is better than "What is the definition of X?"
 5. **Exploit common misconceptions.** If the section addresses a common misconception (via a `.callout-warning`), the MCQ distractors should include the misconception as an option.
+
+For each new or revised item, identify the section objective, the worked step already taught, the changed condition, and what the learner must infer. Keep this design note outside the exercise. In a comparison section, try removing the names of the alternatives. If no question still requires the distinction that the section promises to teach, change an item to test a documented difference. When a whole set can be solved by copying the preceding text, following a hint in the stem, or matching a word found in just one option, vary the input, blank the consequential choice, or improve the nearest distractor. Label invented measurements as hypothetical in the stem.
 
 ## What NOT to Include
 
@@ -457,6 +459,8 @@ For an existing reflection or faded-example prompt, use the conversion rule abov
 - 1 Ordering exercise (if the section teaches a process/algorithm/proof) OR 1 Fill-in exercise (if the section has a worked example)
 - Total: 3-4 exercises per section, distributed across subsections (one every ~400-500 words)
 
+Check the accepted plan for practice that belongs in this section, including any planned transfer to a different case. Look for stretches with no opportunity to apply what has just been taught, using the approximate spacing guidance and actual teaching order. Move an existing item to a better location within the authorized operation when appropriate. Count existing valid items toward the budget. Leave closing retrieval to the writer and editor.
+
 ### 1e. Write exercises inline
 
 Insert exercises at the appropriate positions within the section's existing content. Use `StrReplace` to insert exercises AFTER specific paragraphs or before specific results.
@@ -486,7 +490,11 @@ Chat: "✓ Skipped `_99-closing.qmd` (already has Retrieval Practice Questions)"
 After all sections are processed:
 
 1. Apply `exercise-syntax` from context for final validation.
-2. **Scan EVERY exercise in EVERY section file** for these specific violations:
+2. **Independently solve every final graded item in scope.** Assign a different reader from the item author. Start from a clean conversation and use the [comprehension-reader packet](../writing-rules/prompts/comprehension-reader.md#dispatch-one-question), with one item per checkpoint. Supply the ordinary prerequisites, the preceding learner-visible material from the section, figures when needed, and the final displayed question and options in order. Withhold keys, feedback, later prose, earlier evaluations and the author’s reasoning. A reader may handle successive questions in reading order while the parent withholds solutions. Use a fresh reader after exposure. If an independent check is unavailable, record the affected items as unverified.
+   - Obtain the answer in the words displayed to the learner, the evidence or calculation that supports it, and any other answer permitted by the stem. Ask what excludes the nearest plausible alternative. For a claim of sufficiency, try a small allowed input or arrangement for which the proposed condition holds but the result fails. For an ordering, verify each dependency permits only the keyed sequence. A valid objection can stand even if the reader selected the keyed option.
+   - The main agent adjudicates the reader’s reasoning against the final text and the source where needed. Distinguish faulty arithmetic from a missing prerequisite, premature reveal, insufficient condition or ambiguous key. Check feedback as the learner sees it, including after a wrong answer. Name the displayed answer in fill-in feedback because dropdowns show text. Check-mode reports the defect. In add or regenerate mode, repair within scope and retest. Prefer terms already taught when adding feedback. Report any prerequisite repair outside the requested scope.
+   - Keep a local run record or working-context entry per item with its section, stem locator, checked version, independent answer, evidence, and outcome. A substantive change to the premise, stem, options, key or feedback reopens that item and affected dependencies. This applies to edits by the main agent too. Finish on the actual final version. Browser grading checks the stored key and interface separately.
+3. **Scan EVERY exercise in EVERY section file** for these specific violations:
    - Options formatted as standalone paragraphs instead of bullet lists (`- text`)
    - Blank lines between bullet list items (splits into multiple BulletLists)
    - Letter prefixes on options (`A)`, `B)`, `[A]`, `[B]`)
@@ -498,10 +506,11 @@ After all sections are processed:
    - Prediction Prompt missing `.predict-reveal` nested div
    - Ordering missing `.order-feedback` nested div
    - Fill-in missing `.fillin-feedback` nested div
-3. In check mode report each violation. In an authorized editing mode, fix violations in scope and verify the resulting blocks.
-4. Tally the total exercises added across all sections.
-5. Verify the distribution matches the budget (19-26 total, ~10-14 MCQs, ~6 Prediction Prompts, ~6 Ordering/Fill-in).
-6. Chat: "✓ Exercise workflow complete: [total] exercises added ([MCQ] MCQs, [predict] Prediction Prompts, [order] Ordering, [fillin] Fill-in) across [N] sections. Final syntax validation passed."
+4. In check mode report each violation. In an authorized editing mode, fix violations in scope and verify the resulting blocks.
+5. Tally the total exercises added across all sections.
+6. Verify the distribution matches the budget (19-26 total, ~10-14 MCQs, ~6 Prediction Prompts, ~6 Ordering/Fill-in).
+7. On the final rendered page, inspect each question in its unanswered state. Try the displayed choices against the independently verified key, check correct and incorrect feedback, reveal and reset, and reload an answered item to test saved state. For an ordering exercise, try the correct and an incorrect sequence. Check that mathematical notation and controls remain usable at the tested widths. Recheck controls affected by a repair.
+8. Report the exercise inventory and section coverage, independent answer results, final-version render and browser checks, and each outstanding defect or unverified item in chat. Claim completion only after each applicable requirement passes on the delivered version.
 
 ---
 
@@ -516,6 +525,7 @@ Before marking the workflow as complete, verify:
 - [ ] Total exercises: 19-26
 
 **Exercise Quality:**
+- [ ] Every final graded item has an independent solution and checked feedback against the delivered version. Subsequent changes and their dependencies have been retested.
 - [ ] Every MCQ tests conceptual understanding, not trivial recall
 - [ ] Every MCQ has 4 plausible options (1 correct + 3 distractors reflecting misconceptions)
 - [ ] Every MCQ has both `.feedback-correct` and `.feedback-incorrect` divs
