@@ -137,7 +137,9 @@ Use an analogy only when you can state what corresponds to what and where the co
 
 ## Emphasis and stress
 
-Choose the lightest treatment that serves the reader. Keep existing semantic color, labels, and markup intact during prose-only revisions; the editing stage owns the chapter-wide color pass.
+Before finishing the motivating example, identify the exact words the reader should carry into the chapter. Use **1–3 deliberate uses of emphasis across the whole opening**, with **at least 1 in its final paragraph** on the general problem the reader will learn to solve. The other 0–2 can draw attention to a human consequence, a consequential constraint or the choice that changes the outcome. A use is a passage where the author deliberately makes a particular meaning stand out. Several devices acting on the same words count once. An ordinary comma, the last sentence, a bold option label, or a button name counts only if its treatment draws attention to that meaning. Check what becomes harder to notice when you read the passage with neutral wording and formatting.
+
+In the rest of the chapter, use emphasis occasionally, where overlooking the point could change the reader’s interpretation, calculation, or decision. Examples include the condition that limits a result, the input that differs between 2 cases, and the consequence of a worked calculation. An ordinary paragraph or a whole subsection can remain plain. Keep existing semantic color, labels, and markup intact during prose-only revisions. The editing stage owns chapter-wide coloring.
 
 | Treatment | When it adds information |
 |---|---|
@@ -149,7 +151,11 @@ Choose the lightest treatment that serves the reader. Keep existing semantic col
 | Exact quotation | Preserve a source's wording when the wording itself matters; explain and attribute it. |
 | Callout | Put a likely misconception, a prediction, or an optional explanation where it will be useful. |
 
-Use the one-highlight test: if the reader highlighted one short passage here, which distinction or result would make the next inference possible? Put bold on those words. Keep an entire bold paragraph, a sequence of bold definitions, or several neighboring bold spans only if the reader can still tell what deserves attention; otherwise reduce them. Italics introduce a term or supply a light stress when it changes the reading. Reserve a callout for a misconception, prediction, or point the learner may revisit.
+Use the one-highlight test. If the reader remembers one phrase, which one would help them make the next inference? Put the substantive result in the main clause or in a short final sentence. A condition can come first so that it governs the conclusion. Repeat a technical term or a clause opening to make the one changed input stand out. Use a genuine question when the reader now has a choice they can investigate. Prefer italics for a word whose stress changes the interpretation, and bold when the reader needs to locate a distinction again. Keep underlining for links. Words, position and punctuation should still convey the meaning when styling is unavailable. [Purdue OWL on visual emphasis](https://owl.purdue.edu/owl/general_writing/academic_writing/adding_emphasis/index.html) · [Word choice and repetition](https://owl.purdue.edu/owl/general_writing/academic_writing/adding_emphasis/choice_and_arrangement.html) · [Sentence and clause position](https://owl.purdue.edu/owl/general_writing/academic_writing/adding_emphasis/sentence_and_clause_arrangement.html)
+
+The [punctuation examples above](#make-the-relationship-visible) distinguish a colon that introduces the decisive detail from a comma that carries a condition into a claim. This project also uses a semicolon to keep related complete clauses together, and parentheses for a minor gloss. An importance announcement such as “crucially” rarely tells a learner which fact deserves attention. [Purdue OWL on punctuation and emphasis](https://owl.purdue.edu/owl/general_writing/academic_writing/adding_emphasis/punctuation_marks.html)
+
+For example, suppose one editor saves every keystroke and another waits for a pause. “Both modes offer **automatic saving**” attracts attention to a feature they share. A more useful final question is “If the app closes while you are still typing, which edits are **still only in memory**?” The stressed phrase carries the specific choice into the general problem of recovering unsaved work.
 
 Frequency alone does not determine emphasis. Repeated bold, identical callouts, or a restatement that only repeats the preceding sentence can conceal the result the reader needs.
 
