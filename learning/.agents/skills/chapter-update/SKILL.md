@@ -16,7 +16,7 @@ You are an expert technical editor performing a **content update** on an existin
 
 The user will provide:
 
-1. **Path to the existing chapter's index `.qmd` file** (e.g., `Preference Learning/Ranking Preferences.qmd`)
+1. **Path to the existing chapter's index `.qmd` file** (e.g., `modules/<Module>/<Chapter>.qmd`)
 2. **New source URLs** — a list of arXiv papers, blog posts, documentation pages, PDFs, etc.
 3. **Optional: brief note** on what these sources cover or why they are relevant
 
@@ -112,7 +112,7 @@ Total Word Count: ~[estimate]
 
 **Steps:**
 
-1. **Check for existing sources** — for each URL, check if it already exists in `AI-Learning-Gems/.cache/sources/` (see `.agents/skills/web-source-fetching/SKILL.md`). If it exists, skip downloading.
+1. **Check for existing sources** — for each URL, check if it already exists in `.cache/sources/` (see `.agents/skills/web-source-fetching/SKILL.md`). If it exists, skip downloading.
 
 2. **Download new sources** — follow the rules in `.agents/skills/web-source-fetching/SKILL.md` for site-specific strategies.
 
@@ -262,7 +262,7 @@ Write `UPDATE-PLAN.md` to the chapter folder (alongside `TEXTBOOK-PLAN.md`):
    ## Source N+1: [Title]
    - URL: [url]
    - Type: [arXiv/blog/docs/etc.]
-   - Downloaded to: AI-Learning-Gems/.cache/sources/[folder]
+   - Downloaded to: .cache/sources/[folder]
    - Status: ✅ Downloaded and processed
    - Key content: [2-3 sentence summary]
    - Triage: (A) REINFORCES / (B) EXTENDS
@@ -415,7 +415,7 @@ Use the applicable instructions already in context:
 6. **Check section transitions.** Read the last paragraph of each section and the first paragraph of the next section. Do they connect? If not, adjust the transition.
 
 7. **Final rules validation on all modified sections:**
-   - Scan for em dashes (must be zero in new/modified text)
+   - Scan new or revised authored prose for em dashes. Apply the shared exceptions for exact quotations, source titles, code, identifiers, and mathematical operators.
    - Scan for banned AI-tell words (delve, tapestry, navigate, etc.)
    - Scan for filler phrases ("It's worth noting that...")
    - Scan for unlinked citations: parentheticals like `(Author et al., YYYY)` without `](http` hyperlinks

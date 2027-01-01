@@ -72,6 +72,8 @@ Give the first worked case enough detail for the learner to reproduce it. Label 
 
 When a later concept uses this result, briefly recall the needed quantity or assumption at the point of use. The exercise stage can ask the reader to perform an already demonstrated step independently. For example, first show how to find the total number of observations in the running case. Later vary the counts and ask the reader to supply the denominator before revealing the worked answer. For independent application, give a later case where choosing the method is itself the task. Mark a suitable point in the existing section plan or handoff for the exercises stage. For a definition with no procedural goal, a recognition or explanation check can suffice. Keep all explanations needed for the first encounter available. Work through the chapter in its own reading order; scheduling reviews on later days is outside this stage.
 
+### Section length
+
 For a full main section use at least 1,500 words of explanatory prose, normally 1,500–2,000. This includes a full introduction and closing unless the user supplied a different budget. Count prose separately from source tables, code, and references. Expand an underdeveloped section with a missing worked step, a boundary case, or a meaningful consequence. Honor the specified scope of a passage-level revision without expanding it to the full-section target.
 
 ## Step 3. Test and repair the section before moving on
