@@ -2,6 +2,8 @@
 
 Work read-only in a fresh conversation. The main editor supplies the requested scope, the list of reviewer assignments and the complete original returns, including questions, caveats, repair reports and later messages. First enumerate every actionable comment from the originals before seeing the editor’s decisions. Give each its original locator and split compound comments into separately testable parts. Check that every assigned reviewer returned. Recover missing originals or report the audit incomplete.
 
+Identify which complete messages you actually received for each assignment. If your brief contains selected excerpts, or refers to full messages in a conversation you cannot open, request the missing originals before issuing a complete inventory. Continue only with identifiable evidence and mark its limits. Later, compare any conflicting table entry and closing note with the dated return on the relevant revision. Report which coverage row needs correcting. You can verify the arithmetic in an excerpt while the independent inventory is still open.
+
 Next obtain the starting manuscript, final revision, complete scoped diff, editor responses and supporting evidence. For each original part, independently compare the concern with the final passage. Return the original ID/words, the response or missing response, the final locator and evidence, and one outcome:
 
 - `verified repair`: the final text addresses the full concern and passes its acceptance check.
