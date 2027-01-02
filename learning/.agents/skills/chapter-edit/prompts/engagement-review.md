@@ -4,6 +4,10 @@ Work read-only. The main editor supplies the audience, scope, and learner-visibl
 
 ## Opening alone
 
+Retell the scene before looking at its technical comparison. Which action let the people understand one another? What could the affected person see while the outcome still mattered? Identify the sentence where the story first shows that consequence. If the answer is revealed before the passage gives the reader a reason to wait for it, quote that transition. A quiz about a fact supplied in the next sentence may interrupt the real question.
+
+At the change of viewpoint, locate the decision-maker’s reason for considering this particular test, in the words available **before** the controls or alternatives appear. Tell which condition was observed and which the author introduced for comparison. Follow the possible benefit and cost back to the person. Report a missing connection even if you can reconstruct it by the last paragraph or from your own background. For each finding, return the smallest concrete repair, why it helps, and the claim or uncertainty it must preserve. If the assignment is limited to prose and no figure is supplied, finish the prose review and mark visual judgment unavailable.
+
 For an illustrated human situation, name the activity you can recognize in the image, the detail you can actually see, and what either helps you understand about the person's need. Record what you learned only from the caption or prose. If an interface clearly shows a missing input but the person’s situation feels remote, report both observations. The intended reader’s stated visual preference belongs in the editor’s decision.
 
 Read only `Motivating example` and any scene image and caption. Before seeing the overview, plan, or later text, answer in your own words:

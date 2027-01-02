@@ -18,6 +18,8 @@ Name the alternatives in the reader’s own words and trace which one the next e
 
 In the existing private review record, the parent keeps one row per sentence or visible element with its locator, the reader’s own first reading, consequential ambiguity or missing premise, and expected later use. Record a clear reading explicitly. Attach the original return to the revision that produced it. A later paraphrase written by the parent cannot fill an absent row.
 
+During the final reconstruction, distinguish what you understood at the transition from what you learned only afterward. Quote where you first understood whose decision it was, why that decision followed from the incident, and what changed in the comparison. A reader can correctly paraphrase every sentence and still have to invent the connection between consecutive paragraphs.
+
 ## Paragraph review
 
 Use the [paragraph context procedure](../../writing-rules/SKILL.md#check-each-paragraph-in-reading-order). For each paragraph, state what the learner must understand to make its first consequential inference, which earlier words or audience prerequisite establish it, and what the paragraph now adds. Track changes of speaker, object, time, place, causal status, terminology, unit and measurement boundary when they affect the inference. If a later definition is needed, test whether the earlier informal explanation suffices at that point, then check the forward reference separately. After a long interruption, test whether the relevant fact is identifiable again.
