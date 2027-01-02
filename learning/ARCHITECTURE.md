@@ -109,6 +109,8 @@ The chapter checker records the HTML and source digests, a digest for each local
 
 ### Testing a change to chapter writing
 
+The [opening review cases](.agents/skills/chapter-edit/tests/openings/README.md) exercise the example designer, the opening engagement reader, and the wording reviewer. The preparation command creates 5 fresh workspaces per case by default. A harness can run them directly or through a caller-supplied command. Grading criteria stay with the evaluator. A control passage checks that the reviewer keeps useful cases, procedures, source references and assessment keys.
+
 For an open-choice trial, give the author the original question, a research-only plan and the ordinary stage command in a separate checkout. Keep past manuscripts, critiques, fixtures and anticipated answers with the evaluator. Preserve the 15 candidate mappings and selection, the opening before and after review, the closed and open findings, and each stage output. Check that the worked closing actually answers the opening and that a learner can apply the same relationship to a changed case.
 
 In focused tests, include difficult passages and sound passages the reviewer should keep. Check false alarms and omissions, whether a changed premise or a replaced figure reopens a prior result, and what happens when a worker must resume. Compare the ordinary runs at the same settings before attributing an improvement to a prompt change. Present openings anonymously when asking the intended reader which problem they cared about and which passage they could follow. Record that judgment before revealing the versions. A model can identify an ambiguous sentence or solve a task. The reader reports their own interest.
