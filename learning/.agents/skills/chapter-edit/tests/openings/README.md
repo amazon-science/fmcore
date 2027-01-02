@@ -50,4 +50,15 @@ Score each condition against the exact return and the packet that produced it. W
 
 The fixed regional passages test readers separately from the body writer. To test a particular writer’s output, save the delivered prose through its unanswered exercise. Give only that material, the actual question and the reader’s prior knowledge to 5 fresh readers. If the passage itself reveals the answer, keep the visible reveal and record it. A writer’s notes, later feedback, or a solver’s work must never enter that packet. Keep both the actual draft and the independent returns before claiming that the writer taught the task.
 
+Select the writer attempt before reading its outcome. Compare the selected passage with what a learner sees through the final exercise before opening any answer. Save that exact text as UTF-8. For the regional transfer, run this command from the checkout.
+
+```sh
+python .agents/skills/chapter-edit/tests/openings/prepare.py .cache/transfer-01 \
+  --delivered-passage visible.md --prior "You know how to calculate percentages."
+```
+
+The helper copies the prior as supplied, adds the same neutral calculation question for every reader, and appends the passage bytes, including their original line endings. Each of the 5 packets contains just `assignment.md`. The manifest records the SHA-256 digests of the passage and the complete assignment. Choose a new output directory for each passage and execution setting. Use `--delivered-passage` and `--prior` together. `--case` selects the standard fixtures separately.
+
+The helper rejects common exercise answer keys and feedback blocks, collapsed Quarto callouts, and hidden HTML. Compare the extracted text with the actual learner view even when the check passes. A visible worked example can belong in a passage. If that example gives away the final exercise, keep it in the record and withhold independent-solve credit. Record missing inputs the same way. Matching an earlier packet establishes that the inputs are identical. Only the readers’ saved responses establish what those readers answered.
+
 For later rounds, keep the original reviewer’s words beside the editor’s decision on each concern. Route a missing section fact to the research handoff or writer, an opening draft error to the designer, loss during integration to the main writer, and a missed or harmful review edit to the reviewer’s instruction. For an accepted repair verify the next dependent sentence, question, answer or source label in the finished passage. Keep unresolved findings visible. A wording change that repairs the problem in the fixture still needs a fresh run on that case and its sound control.

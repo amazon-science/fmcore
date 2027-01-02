@@ -1,11 +1,14 @@
 """Check the test material. These checks do not score a worker's response."""
 
 from fractions import Fraction
+import hashlib
 import json
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
+import tempfile
 import unittest
 
 import prepare
@@ -13,6 +16,97 @@ import prepare
 
 def brief(case):
     return prepare.packet(case, prepare.SKILLS)["assignment.md"].decode()
+
+
+class DeliveredPassageTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.room = Path(temp.name)
+        self.passage = self.room / "visible.md"
+        self.output = self.room / "packets"
+
+    def run_cli(self, *options):
+        return subprocess.run([sys.executable, "-B", prepare.__file__, self.output, *options],
+                              cwd=self.room, capture_output=True, text=True)
+
+    def test_exact_visible_bytes_and_prior_in_every_packet(self):
+        raw = "Álvaro measures 4 μs.\r\n\r\nWhich wait is longer?".encode()
+        self.passage.write_bytes(raw)
+        prior = "  You know fractions.\nYou use µs. "
+        result = self.run_cli("--delivered-passage", self.passage, "--prior", prior)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        intro = (prior + " Read the passage below through its final exercise. Answer that exercise "
+                 "in your own words and show your calculation. Identify the first piece of information "
+                 "you needed but could not get from the passage, if any.\n\n").encode()
+        packet = intro + raw
+        manifest = json.loads((self.output / "manifest.json").read_bytes())
+        self.assertEqual(manifest["published_passage_sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(manifest["cases"], {"delivered-passage": {"assignment.md": hashlib.sha256(packet).hexdigest()}})
+        self.assertEqual(manifest["repeats"], 5)
+        for i in range(1, 6):
+            room = self.output / "delivered-passage" / str(i)
+            self.assertEqual([p.name for p in room.iterdir()], ["assignment.md"])
+            self.assertEqual((room / "assignment.md").read_bytes(), packet)
+
+    def test_input_errors_leave_no_packet(self):
+        input_args = ["--delivered-passage", self.passage]
+        self.passage.write_text("Question?")
+        for options in (input_args, [*input_args, "--prior", " \t "], ["--prior", ""],
+                        [*input_args, "--case", "design", "--prior", "You use fractions."],
+                        ["--delivered-passage", self.room / "missing.md", "--prior", "You use fractions."]):
+            with self.subTest(options=options):
+                self.assertIn("error:", self.run_cli(*options).stderr)
+                self.assertFalse(self.output.exists())
+        for body in (b"", "\u00a0 \r\n".encode(), b"\xff"):
+            with self.subTest(body=body):
+                self.passage.write_bytes(body)
+                self.assertNotEqual(self.run_cli(*input_args, "--prior", "You use fractions.").returncode, 0)
+                self.assertFalse(self.output.exists())
+
+    def test_refuses_existing_output(self):
+        self.passage.write_text("New prose.")
+        self.output.mkdir()
+        receipt = self.output / "manifest.json"
+        receipt.write_bytes(b"prior evidence")
+        self.assertNotEqual(self.run_cli("--delivered-passage", self.passage, "--prior", "Read.").returncode, 0)
+        self.assertEqual(receipt.read_bytes(), b"prior evidence")
+
+    def test_known_hidden_answer_markup(self):
+        for marker in ('::: {.exercise-mcq correct = "B"}', '::: .feedback-correct', '::: {.feedback-incorrect}',
+                       ':::: {.predict-reveal}', '::: fillin-feedback', '::: {.order-feedback}', '{B|A: red|B: plum}',
+                       '::: {.callout-note title="Worked answer" collapse="true"}', '<!-- later feedback -->',
+                       '<HTML lang="en">', '<details><summary>Work</summary>Answer</details>',
+                       '<div class="order-feedback">', '<span hidden>', '<section style="display: none">'):
+            with self.subTest(marker=marker):
+                self.passage.write_text("What happens next?\n\n" + marker + "\n")
+                result = self.run_cli("--delivered-passage", self.passage, "--prior", "You know fractions.")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(self.output.exists())
+
+    def test_visible_markup_and_worked_arithmetic_survive(self):
+        text = ('A worked example gives 7/10. The variable correct=4 records 4 correct answers.\n'
+                '::: {.callout-note collapse="false"}\nA visible <em>example</em>.\n:::\n'
+                'The literal `<details>` tag appears in the following example.\n'
+                '```html\n<details>\n```\nWhat changes with the new draw?\n\n')
+        self.passage.write_bytes(text.encode())
+        result = self.run_cli("--delivered-passage", self.passage, "--prior", "You read code.", "--repeats", "1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.output / "delivered-passage/1/assignment.md").read_bytes().endswith(text.encode()))
+
+    def test_default_cli_uses_standard_cases_and_assigned_files(self):
+        result = self.run_cli("--repeats", "1")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = json.loads((self.output / "manifest.json").read_bytes())
+        self.assertEqual(set(manifest), {"repeats", "cases"})
+        cases = set(prepare.CASES) | set(prepare.LEARNER_CASES)
+        self.assertEqual(set(manifest["cases"]), cases)
+        for case in cases:
+            expected = prepare.packet(case, prepare.SKILLS)
+            self.assertEqual(manifest["cases"][case],
+                             {name: hashlib.sha256(data).hexdigest() for name, data in expected.items()})
+            for name, data in expected.items():
+                self.assertEqual((self.output / case / "1" / name).read_bytes(), data)
 
 
 class PacketTests(unittest.TestCase):

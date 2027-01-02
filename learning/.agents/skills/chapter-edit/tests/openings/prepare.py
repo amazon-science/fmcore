@@ -3,6 +3,8 @@
 import argparse
 import hashlib
 import json
+import re
+from html.parser import HTMLParser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -34,6 +36,38 @@ for version in (1, 2):
     CASES[f"dispatch-wording-{version}"] = ("dispatch-wording.md", None, (WORDING, WRITING))
     CASES[f"dispatch-engagement-{version}"] = ("dispatch-engagement.md", None, (ENGAGEMENT,))
 LEARNER_CASES = ("bus-read-1", "bus-read-2", *REGION_DRAWS)
+FEEDBACK_CLASSES = {"feedback-correct", "feedback-incorrect", "predict-reveal", "fillin-feedback", "order-feedback"}
+
+
+class PassageHTML(HTMLParser):
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        classes = set((attributes.get("class") or "").lower().split())
+        if (tag in {"html", "head", "body", "script", "template"}
+                or (tag == "details" and "open" not in attributes)
+                or {"hidden", "data-correct", "correct"} & attributes.keys()
+                or (attributes.get("aria-hidden") or "").lower() == "true"
+                or (tag == "input" and (attributes.get("type") or "").lower() == "hidden")
+                or classes & FEEDBACK_CLASSES or ("collapse" in classes and "show" not in classes)
+                or re.search(r"display\s*:\s*none\b|visibility\s*:\s*hidden\b", attributes.get("style") or "", re.I)):
+            raise ValueError("extract the learner-visible text from the HTML first")
+
+
+def check_delivered_passage(text):
+    if not text.strip():
+        raise ValueError("the learner-visible passage is empty")
+    # Ordinary Markdown code examples can visibly quote exercise or HTML syntax.
+    markup = re.sub(r"(?ms)^ {0,3}(`{3,}|~{3,})[^\r\n`~{]*\r?\n.*?^ {0,3}\1[ \t]*\r?$", "", text)
+    markup = re.sub(r"(?<!`)(`+)(?!`)[^\r\n]*?(?<!`)\1(?!`)", "", markup)
+    for header in re.findall(r"(?im)^[ \t>]*:{3,}[ \t]*([^\r\n]*)", markup):
+        classes = set(re.findall(r"(?:^|[{\s])\.?([\w-]+)(?=[\s}:]|$)", header.lower()))
+        if classes & FEEDBACK_CLASSES or re.search(r"""\bcorrect\s*=|\bcollapse\s*=\s*["']?true\b""", header, re.I):
+            raise ValueError("extract the learner-visible text from the exercise or collapsed callout first")
+    if re.search(r"\{[A-Z]\s*\|\s*[A-Z]\s*:|<!--|<!doctype\s+html\b", markup, re.I):
+        raise ValueError("extract the learner-visible text before preparing packets")
+    html = PassageHTML()
+    html.feed(markup)
+    html.close()
 
 
 def fixture(name):
@@ -108,14 +142,34 @@ def main():
     parser.add_argument("output", type=Path, help="new run directory outside the tracked sources")
     parser.add_argument("--skills", type=Path, default=SKILLS, help="skills directory of the revision under test")
     available = (*CASES, *LEARNER_CASES)
-    parser.add_argument("--case", action="append", choices=available, help="default: all cases")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--case", action="append", choices=available, help="default: all cases")
+    source.add_argument("--delivered-passage", type=Path, help="verified learner-visible text through its unanswered quantitative exercise")
+    parser.add_argument("--prior", help="actual learner prerequisites for --delivered-passage")
     parser.add_argument("--repeats", type=int, default=5)
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("--repeats must be positive")
-    cases = dict.fromkeys(args.case or available)
-    packets = {case: packet(case, args.skills) for case in cases}
-    args.output.mkdir(parents=True, exist_ok=False)
+    if args.delivered_passage:
+        if not args.prior or not args.prior.strip():
+            parser.error("state the reader's prior knowledge with --prior")
+        try:
+            body = args.delivered_passage.read_bytes()
+            check_delivered_passage(body.decode("utf-8"))
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        intro = (args.prior + " Read the passage below through its final exercise. Answer that exercise "
+                 "in your own words and show your calculation. Identify the first piece of information "
+                 "you needed but could not get from the passage, if any.\n\n").encode()
+        packets = {"delivered-passage": {"assignment.md": intro + body}}
+    else:
+        if args.prior is not None:
+            parser.error("--prior belongs with --delivered-passage")
+        packets = {case: packet(case, args.skills) for case in dict.fromkeys(args.case or available)}
+    try:
+        args.output.mkdir(parents=True, exist_ok=False)
+    except FileExistsError:
+        parser.error(f"output already exists: {args.output}")
     manifest = {}
     for case, files in packets.items():
         manifest[case] = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
@@ -126,6 +180,8 @@ def main():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
     record = {"repeats": args.repeats, "cases": manifest}
+    if args.delivered_passage:
+        record["published_passage_sha256"] = hashlib.sha256(body).hexdigest()
     (args.output / "manifest.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     print(f"Prepared {len(packets) * args.repeats} independent assignments under {args.output}")
 
