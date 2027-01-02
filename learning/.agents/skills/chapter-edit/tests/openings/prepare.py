@@ -14,11 +14,11 @@ WRITER = "chapter-write/SKILL.md"
 BUS_CONTROL = "You replay the traveler’s request alongside 3 other translation requests, using the same arrival times in both tests."
 BUS_PURPOSE = "**Could running several requests together finish the group sooner and still make the person first in line wait longer?**"
 BUS_QUESTION = "What can you tell so far about what the 2 tests are meant to find out?"
-REGION_QUESTION = "What return rate can you give the regional manager for this check?"
+REGION_QUESTION = "What is the chance that the order selected for the check was returned?"
 REGION_DRAWS = {
     "region-1": "For her check, the manager draws 1 order at random from the region’s file. Every order in the file has the same chance of being drawn.",
     "region-2": "For her check, the manager draws 1 store at random, giving each store the same chance. She then draws 1 of that store’s orders, giving each of its orders the same chance.",
-    "region-3": "The manager needs a return rate for the regional report.",
+    "region-3": "For her check, the manager reviews the single order chosen by the regional audit system.",
 }
 CASES = {
     "design": ("design-assignment.md", None, ("chapter-write/prompts/running-example.md", WRITING)),
