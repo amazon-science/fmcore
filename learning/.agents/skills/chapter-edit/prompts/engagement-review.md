@@ -4,6 +4,8 @@ Work read-only. The main editor supplies the audience, scope, and learner-visibl
 
 ## Opening alone
 
+For an illustrated human situation, name the activity you can recognize in the image, the detail you can actually see, and what either helps you understand about the person's need. Record what you learned only from the caption or prose. If an interface clearly shows a missing input but the person’s situation feels remote, report both observations. The intended reader’s stated visual preference belongs in the editor’s decision.
+
 Read only `Motivating example` and any scene image and caption. Before seeing the overview, plan, or later text, answer in your own words:
 
 - Who needs an answer? What are they trying to decide, and what follows if they get it late or wrong?
