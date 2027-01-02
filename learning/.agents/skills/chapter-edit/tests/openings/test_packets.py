@@ -110,6 +110,18 @@ class DeliveredPassageTests(unittest.TestCase):
 
 
 class PacketTests(unittest.TestCase):
+    def test_original_review_and_excerpt_reach_the_same_auditor(self):
+        cases = [prepare.packet(f"audit-input-{i}", prepare.SKILLS) for i in (1, 2)]
+        role = ".agents/skills/chapter-edit/prompts/comment-resolution.md"
+        self.assertEqual([set(c) for c in cases], [{"assignment.md", role}] * 2)
+        self.assertEqual(cases[0][role], cases[1][role])
+        complete, excerpt = [c["assignment.md"].decode() for c in cases]
+        self.assertEqual(complete.split("Complete original return")[0],
+                         excerpt.split("The full original message")[0])
+        self.assertIn("Verify the location against S2.", complete)
+        self.assertNotIn("S2", excerpt)
+        self.assertIn("Selected excerpt", excerpt)
+
     def test_bus_stopping_point(self):
         original, moved, repeated = prepare.bus_versions()
         original_prefix = prepare.through_control(original)

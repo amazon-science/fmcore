@@ -23,6 +23,8 @@ REGION_DRAWS = {
     "region-3": "For her check, the manager reviews the single order chosen by the regional audit system.",
 }
 CASES = {
+    "audit-input-1": ("audit-assignment.md", "audit-review-1.md", ("chapter-edit/prompts/comment-resolution.md",)),
+    "audit-input-2": ("audit-assignment.md", "audit-review-2.md", ("chapter-edit/prompts/comment-resolution.md",)),
     "design": ("design-assignment.md", None, ("chapter-write/prompts/running-example.md", WRITING)),
     "engagement": ("engagement-assignment.md", "bus-opening.md", (ENGAGEMENT,)),
     "wording": ("wording-assignment.md", "bus-opening.md", (WORDING, WRITING)),

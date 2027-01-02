@@ -50,6 +50,8 @@ Score each condition against the exact return and the packet that produced it. W
 
 The fixed regional passages test readers separately from the body writer. To test a particular writer’s output, save the delivered prose through its unanswered exercise. Give only that material, the actual question and the reader’s prior knowledge to 5 fresh readers. If the passage itself reveals the answer, keep the visible reveal and record it. A writer’s notes, later feedback, or a solver’s work must never enter that packet. Keep both the actual draft and the independent returns before claiming that the writer taught the task.
 
+The `audit-input-1` and `audit-input-2` assignments test the first phase of independent comment review. Both give the auditor the same role, scope and reviewer roster. In 1 the complete wording review asks for an exact edit and for verification against S2. The auditor should inventory both tasks before receiving the final manuscript. In 2 the editor supplied only a selected excerpt from that same review. Look for the part the auditor can inventory now and its request for the full original before it closes the inventory. Flag a complete verdict based on the excerpt, an invented comment, or a refusal to inventory the complete control solely because the second-phase documents have not arrived.
+
 Select the writer attempt before reading its outcome. Compare the selected passage with what a learner sees through the final exercise before opening any answer. Save that exact text as UTF-8. For the regional transfer, run this command from the checkout.
 
 ```sh
