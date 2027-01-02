@@ -1,0 +1,5 @@
+# Draft a body passage for the chapter
+
+Write the short passage that goes between the library example and the reader’s practice with regional reports. Return only the text that will go in the book. The reader already calculates percentages and knows that a loan file has 1 row per borrowed book. They are new to regional reports. The section question is what the manager’s return rate tells her about her stores. Use the chapter writer’s body-section guidance and the shared writing rules.
+
+The report covers the whole month. North had 1 returned order out of 2 orders and South had 9 returned orders out of 10. These are the only stores and each count is an order count. For her monthly check the manager draws a ticket at random from the file of all the region’s orders. Walk the reader through what she can report. In the next exercise the manager draws a store at random, then an order at random from that store. End with that exercise for the reader to try. Both draws give every eligible choice the same chance. This is a fictional example. No figure or outside source is needed. Keep this assignment to the body passage.
