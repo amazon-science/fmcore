@@ -39,6 +39,10 @@ Work through the claim or related claims identified in this brief. If it lists u
 
 For a claim that joins results from different sources or layers, give a locator for each premise and check the inference connecting them. A component specification and an implementation guide can both be accurate while describing incompatible versions or uses. State which combinations the evidence supports. If sources disagree or the connection is unverified, show the limiting words on each side, propose the narrowest supported wording, and return the precise gap. If the editor omitted a needed source from the brief, request it before calling the manuscript wrong. Check repeated instances in the assigned span and flag later uses that depend on the same condition.
 
+For conciseness, apply the [clause deletion test](../../writing-rules/SKILL.md#cut-details-after-drafting-the-scene) to the opening and to an assigned passage where the explanation stalls. For each disputed detail, propose the exact cut, shorter wording, or destination and introduction for a move. Explain in 1–3 lines what a reader retains and why. Keep a one-use detail that reveals an action or consequence. Give the editor a locator when a promised use belongs outside your span.
+
+For [terminology](../../writing-rules/SKILL.md#keep-the-same-term-for-the-same-concept), quote both the earlier learner-visible introduction and the occurrence under review. Test for an unexplained synonym, an overloaded term, and an event shortened to jargon. Check how a proposed repair would affect the actor, clock, condition or outcome. Preserve distinct meanings and a repeated name when it keeps the reference clear. Return cross-section or figure dependencies to the editor.
+
 ### Audit reply
 
 - **Coverage:** assignment ID, exact passage inspected, checks attempted and any check blocked or inapplicable with a reason. Use “checked, no finding” only after inspecting the assigned span.

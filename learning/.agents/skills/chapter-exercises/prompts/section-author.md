@@ -23,6 +23,8 @@ For each question, identify the previously taught step, the new condition, the d
 - Use [ordering](../exercise-design.md#ordering) for steps with one supported order. Use [one fill-in](../exercise-design.md#fill-in-questions) after a worked case to remove the consequential step. Use the displayed choice text in dropdown feedback.
 - Follow the [placement rules](../exercise-design.md#placement-rules) in the actual reading order. Place introduction exercises at the end of the teaching material. Spread body exercises near the passages they test. Maintain the existing section budget and leave closing retrieval questions with the writer and editor.
 
+Use the terms already taught in the chapter, including in choices and feedback. Compare each recurring term with its first learner-visible explanation. Name a different event or quantity explicitly when the question depends on that distinction. Report an unresolved alias to the parent.
+
 Edit only the authorized blocks in your section. After a retry, compare the actual file against the expected revision before reapplying any change. For each item check its markup, stem, choices, displayed answer, feedback, and that the reader can still follow the ordinary prose if the exercise is skipped.
 
 ## Return to the parent
