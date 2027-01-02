@@ -187,6 +187,8 @@ For a comparison, pin each version of the skills and give each author a separate
 
 When evaluating a change, identify what each result establishes. Compare the final artifact with a checkable reference or counterexample for factual work. Include a sound passage as well as a defective one when testing a reviewer. Report correct passages wrongly changed, missed issues, failed deliveries and evaluator interventions alongside verified repairs. Compare a learner’s ability to apply the idea using a fresh problem. A simulated reader can identify an unsupported inference. Only the intended reader can report their own interest or preference. A single pair of chapters can show concrete differences; estimating reliability requires repeated ordinary attempts under stated conditions.
 
+Isolate worker status as well as chat and files. A harness can return the full answers of unrelated workers when an author checks which slots are free. In a shared agent tree, authors and their workers must query only their own subtree or known child handles. For example, pass the author’s task path as `path_prefix` to `list_agents`. If the harness cannot filter a status query, use a separate top-level session or wait on the assigned handles. Keep the evaluator’s roster outside the author’s conversation. If earlier answers appear anyway, record when and to whom. Preserve the work already completed before exposure and identify the later stages that need a clean run before calling the result uncoached.
+
 ## Environment and changes
 
 - Use the `ai-learning-gems` conda environment for project Python tools. Resolve its interpreter from the installed conda environment.
