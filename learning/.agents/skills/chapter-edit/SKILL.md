@@ -60,6 +60,8 @@ Protect existing source headers from incidental edits. When the evidence review 
 
 When two individually sensible repairs conflict, identify the learner’s task and the source conditions both must preserve. Try the combined revision in reading order, including the first later passage that uses the changed premise. Record the decision for each concern separately, even when one edit settles both. Preserve the original reader reply if the defect instead lies in the review packet or its test question. Correct that input and repeat the check before editing the chapter.
 
+If a proposed rewrite or learner question changes an observer, measurement, condition, or causal claim, give another section reviewer the [independent passage check](prompts/section-review.md#independent-check-of-a-proposed-passage). Send the original brief, passage and the actual proposal, including its fallback and learner check. Decide its findings alongside the first reviewer’s. After applying a repair, retest the affected meaning before sign-off. Use an existing independent review when it already tested that exact proposal and its learner check.
+
 For example, accept a finding that a rate changes its denominator without explaining the sampling rule. Narrow an overlong proposed rewrite to the missing assumption and its calculation. Reject a suggestion to replace a repeated technical term with a synonym when both occurrences deliberately name the same quantity. Record the reason so a later pass can distinguish an intentional use from an overlooked finding.
 
 ## 4. Resume workers for approved repairs

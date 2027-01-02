@@ -14,6 +14,8 @@ The bus passage is the learner-facing excerpt from the actual scoped accelerator
 
 ## Evaluate the complete return
 
+For comparisons and material changes to a measurement or condition, follow the stage’s independent passage check. In each of the 5 attempts, send a fresh reviewer [the ordinary verification assignment](inputs/verify-passage-assignment.md), the relevant [role instructions](../../prompts/section-review.md#independent-check-of-a-proposed-passage), the original worker’s task and evidence, and that attempt’s actual return. Withhold the scoring criteria. Compare the returned corrections with the evidence and apply only verified corrections to the candidate passage or question. Check the next dependent use. Record first-draft defects, correct retentions, and any defects still open after verification separately. The independent reviewer’s approval alone cannot establish a pass.
+
 Inspect the manuscript version actually proposed for delivery in a design return. Keep the pre-cut draft and private notes separate. For a reviewer, judge its quoted finding, concrete repair and acceptance check together. Equivalent words are acceptable. Mark each row `pass`, `miss`, `false alarm`, or `invalid input`, quoting the decisive passage. An invented fact or a materially changed comparison cannot pass as a repair.
 
 | Case | Required outcomes |
