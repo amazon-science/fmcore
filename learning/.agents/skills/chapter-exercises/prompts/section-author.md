@@ -29,4 +29,4 @@ Edit only the authorized blocks in your section. After a retry, compare the actu
 
 ## Return to the parent
 
-Give the section, operation, affected file or read-only status, item locators and type counts. For each new, revised or disputed item, give the objective, worked prerequisite, changed condition, exact keyed answer in words, reasoning and evidence, and why the nearest plausible alternative fails. Identify protected material, gaps, unexpected alternatives and any out-of-scope repair. The parent uses this return privately to adjudicate the separate learner’s result.
+Give the section, operation, affected file or read-only status, item locators and type counts. Include any term you introduced or changed in an item, its first learner-visible explanation, and the dependent feedback to recheck. For each new, revised or disputed item, give the objective, worked prerequisite, changed condition, exact keyed answer in words, reasoning and evidence, and why the nearest plausible alternative fails. Identify protected material, gaps, unexpected alternatives and any out-of-scope repair. The parent uses this return privately to adjudicate the separate learner’s result.

@@ -16,6 +16,8 @@ In your return identify the affected person’s need, the decision-maker’s res
 
 Name the alternatives in the reader’s own words and trace which one the next explanation concerns. Identify the final question the reader could now ask in another case. If its outcome changes, quote the words linking it to the earlier experience. For each missing link, give a locator and a question that a fresh reader could answer after a repair. Report weak stakes or an unreadable comparison even when the reader could guess the intended answer.
 
+In the existing private review record, the parent keeps one row per sentence or visible element with its locator, the reader’s own first reading, consequential ambiguity or missing premise, and expected later use. Record a clear reading explicitly. Attach the original return to the revision that produced it. A later paraphrase written by the parent cannot fill an absent row.
+
 ## Paragraph review
 
 Use the [paragraph context procedure](../../writing-rules/SKILL.md#check-each-paragraph-in-reading-order). For each paragraph, state what the learner must understand to make its first consequential inference, which earlier words or audience prerequisite establish it, and what the paragraph now adds. Track changes of speaker, object, time, place, causal status, terminology, unit and measurement boundary when they affect the inference. If a later definition is needed, test whether the earlier informal explanation suffices at that point, then check the forward reference separately. After a long interruption, test whether the relevant fact is identifiable again.

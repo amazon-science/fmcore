@@ -107,6 +107,12 @@ For a new full chapter, an assigned figure worker generates or finds a licensed 
 
 The chapter checker records the HTML and source digests, a digest for each local asset loaded by the browser at the two tested widths, and their combined digest. A filename can remain the same after a figure is replaced. The writer or editor reopens any affected visual and learner checks. Interaction-only and remote resources require separate inspection when they carry information the learner needs.
 
+### Testing a change to chapter writing
+
+For an open-choice trial, give the author the original question, a research-only plan and the ordinary stage command in a separate checkout. Keep past manuscripts, critiques, fixtures and anticipated answers with the evaluator. Preserve the 15 candidate mappings and selection, the opening before and after review, the closed and open findings, and each stage output. Check that the worked closing actually answers the opening and that a learner can apply the same relationship to a changed case.
+
+In focused tests, include difficult passages and sound passages the reviewer should keep. Check false alarms and omissions, whether a changed premise or a replaced figure reopens a prior result, and what happens when a worker must resume. Compare the ordinary runs at the same settings before attributing an improvement to a prompt change. Present openings anonymously when asking the intended reader which problem they cared about and which passage they could follow. Record that judgment before revealing the versions. A model can identify an ambiguous sentence or solve a task. The reader reports their own interest.
+
 ## Deep factual search
 
 The main agent follows `.agents/skills/deep-factual-search/SKILL.md`. Every research worker follows `prompts/research-subagent.md` inside that skill. The worker prompt contains the retrieval procedure and the Markdown source-list template. Each worker has the same responsibility in a focused or multi-angle search. The main agent saves each initial and follow-up brief in the ignored run’s `dispatch/` directory and records the active brief with its worker handle in `workers.md` so delivery can be recovered.
