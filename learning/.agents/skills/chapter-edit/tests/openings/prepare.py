@@ -54,7 +54,8 @@ def main():
                 target = room / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(data)
-    (args.output / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    record = {"repeats": args.repeats, "cases": manifest}
+    (args.output / "manifest.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     print(f"Prepared {len(packets) * args.repeats} independent assignments under {args.output}")
 
 
