@@ -93,7 +93,7 @@ Use the familiar technical detail that makes the choice intelligible. Move dimen
 
 End the motivation by moving from this person’s observation to a question the reader can use in another case. Name the computation, choice, or mechanism they will learn to reason about and the observation that could distinguish the alternatives. Check that the quantities in the final question have been introduced. A first response, a pause during it, and completion are distinct events. If a new outcome enters the final question, explain its relationship to the original problem. A worked solution belongs after the question has been earned.
 
-For a motivating comparison, check what **each** alternative changes and who can observe each outcome. If one alternative changes two things, the reader can compare the complete alternatives. Attributing the result to one of those changes requires a comparison that isolates it. Carry the same outcome through the body and work through the step that connects the example to the closing question.
+For a motivating comparison, check what **each** alternative changes and who can observe each outcome. If one alternative changes two things, the reader can compare the complete alternatives. If the chapter asks what one change achieves, include a comparison that actually isolates it. For example, if a shop introduces a discount and free delivery together, compare the same discount with and without free delivery to learn the effect of adding free delivery. The old price versus both changes still answers a separate question about the combined offer. Carry the same outcome through the body and work through the step that connects the example to the closing question.
 
 ## Basic style and information flow
 
