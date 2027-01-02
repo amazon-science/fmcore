@@ -165,6 +165,8 @@ $$ {#eq-label}
 
 ### Lists
 
+Choose the form using the [shared writing rules](../writing-rules/SKILL.md#make-the-relationship-visible). For normal prose, write `- **Name.** Explanation` for an unordered list with descriptive names. When a later argument needs lettered or Roman cases, use Pandoc's native `(a)`, `(b)` or `(i)`, `(ii)` at the start of successive lines. Inspect the actual render for one marker per item and usable references. A bullet followed by a typed or escaped letter produces competing markers. Preserve independent equation numbers and figure-panel labels. Graded options follow [exercise syntax](../exercise-syntax/SKILL.md) and receive their display labels from the extension.
+
 **Bullet points:**
 - Use hyphens (`-`) for bullet points, NOT asterisks (`*`)
 - Each bullet point MUST start on its own line

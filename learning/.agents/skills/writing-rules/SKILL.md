@@ -126,7 +126,24 @@ If “this” could refer to the operation, its input, or its result, name the r
 
 Unless the user specifies a different audience, write for a third-year computer science undergraduate who has programmed and is new to the chapter’s specialty. This describes the starting knowledge. Keep the requested technical depth. Choose the most specific familiar word that preserves the claim. If the passage means calculations, say “calculations” or “computations.” If it means fetching values from memory, say “memory reads.” An umbrella word such as “work” is useful when it genuinely includes both and the reader knows which activities it covers. Introduce a specialist unit when the reader needs it.
 
-When a decision has alternatives the reader will compare or refer back to, give a 1–2-line lead-in naming the decision. Put each alternative on its own short, parallel line, labeled `(a)` and `(b)` or `(i)` and `(ii)`. Reuse the label with a short identifying phrase when explaining a particular choice. Put a shared condition before or after the list. If both options sometimes produce the same result, name the condition under which they differ and use that difference in the later question. For a policy that waits for an event, say what happens if the event never occurs. For two distinct outcomes that fit in one sentence, naming both inline can be clearer. An ordinary sequence of events can stay in prose. Bullets inside a motivating example are part of the passage and count toward its explanation.
+Write a connected explanation in prose. Set items on separate lines when that helps the learner compare, find, or carry them out. Give a case a letter or Roman numeral when the reader will use that label to follow a later argument, proof, figure, or question and a short descriptive name would be harder to follow. Keep an established label when the reader needs to match it to the original. Before delivery, locate the use that justifies each label. If the prose always uses the names, keep the names.
+
+Make the decisions in this order. First ask what the learner is doing at this point. Next choose whether to interrupt the paragraph. Only then choose a marker. A forecast such as “There are 2 ways to process the requests” can orient the reader without committing the author to a list.
+
+| What the reader needs to do | Form to use | Test the writer can perform |
+|---|---|---|
+| Follow a person, a cause, or a short contrast | A paragraph, including a short series within a sentence | Read the passage aloud without markers. If the actions and their relationship are clear, carry on in prose. Preserve words such as *while*, *because* and *only if* when they carry the explanation. |
+| Scan independent peers or compare alternatives with substantial conditions | Plain bullets, or bullets beginning with short descriptive names | Swap the items. If their meaning survives and separate lines make an actual distinction easier to find, use bullets. Even 2 alternatives can qualify. Reuse meaningful names that the reader already knows. |
+| Carry out a procedure, trace dependent steps, or interpret a genuine ranking | An Arabic numbered list, `1.`, `2.`, `3.` | State what breaks if the learner swaps steps, or what the rank measures. When only the total matters, give the count in the lead-in. |
+| Revisit distinct cases in combinations or follow references across a section | A consistent set such as `(a)`, `(b)`, `(c)` | Point to where the learner later needs each case. A comparison of (a) with (b), followed by (b) with (c), can justify labels. Writing “under (b)” purely to meet the rule creates circular justification. Prefer a short name if it is easier at both ends. |
+| Track formal conditions, subparts, or an existing convention | `(i)`, `(ii)`, `(iii)` or the labels already in use | A proof can invoke condition (ii) separately from equation (2). Several conditions can hold together. Keep their labels stable within the argument. Roman numerals can also serve a major comparison when the user or an established source uses them. |
+| Look up a term, or compare the same attributes for several cases | A term with its definition, or a table with named columns | If readers compare each schedule’s start rule, memory traffic, and completion event, align those attributes in columns. Keep the explanation of why one affects another in prose. |
+
+Short names work inside a sentence or on separate lines. For a longer in-sentence series, parenthetical letters can clarify where parallel parts begin. First try ordinary syntax. For chapters, prefer the shorter construction the reader can still parse. Keep nesting shallow and consistent. Extra explanation can follow its item in a sentence or indented paragraph. When a premise has subparts that a later proof actually invokes, a nested list can be useful. Changing marker styles for visual variety makes readers look for a change in meaning.
+
+**When a vertical list earns its space**, introduce exactly what the items represent. Say whether the reader chooses one, needs all, follows an order, or is seeing examples whenever the distinction matters. Put a shared condition before the list and a case-specific condition beside its case. Make the items grammatical peers and give each the same kind of information. A complete lead-in can introduce standalone sentences with a colon. Fragments can also complete a grammatical lead-in. Use consistent capitalization and punctuation within either form. After the list, a fresh sentence can draw an inference or pose the next question. A dangling qualifier makes its scope unclear. A closing sentence that merely counts the options again can be deleted.
+
+If the alternatives sometimes produce the same result, give the condition under which they differ. For a policy that waits for an event, say what happens if it never occurs. [Purdue OWL on lists in prose and vertical lists](https://owl.purdue.edu/owl/research_and_citation/mla_style/mla_formatting_and_style_guide/mla_formatting_lists.html) · [Purdue OWL on seriation](https://owl.purdue.edu/owl/research_and_citation/apa_style/apa_formatting_and_style_guide/apa_headings_and_seriation.html) · [Parallel structure](https://owl.purdue.edu/owl/general_writing/mechanics/parallel_structure.html) · [Google Technical Writing on lists and tables](https://developers.google.com/tech-writing/one/lists-and-tables)
 
 Choose punctuation by the relationship it makes readable. The following fragments show where each mark belongs.
 
@@ -138,10 +155,12 @@ Choose punctuation by the relationship it makes readable. The following fragment
 
 For example, a text editor can save the same edits in either of 2 ways.
 
-- **(a) Save immediately.** Write each keystroke to storage as it arrives.
-- **(b) Wait for a pause.** Write the accumulated changes together.
+- **Save immediately.** Write each keystroke to storage as it arrives.
+- **Wait for a pause.** Write the accumulated changes together.
 
-The next paragraph can now ask why (b), waiting for a pause, reduces the number of writes and which changes remain unsaved during the wait. The editor checks whether the reader can identify the alternatives, what stays fixed, and which one the explanation concerns. A quota for punctuation or lists cannot test that.
+The next paragraph can now ask why waiting for a pause reduces the number of writes and which changes remain unsaved during the wait. The editor checks whether the reader can identify the alternatives, what stays fixed, and which one the explanation concerns. A quota for punctuation or lists cannot test that.
+
+**Keep labels for a genuinely branching comparison.** Suppose a later lesson varies 3 policies. Under (a) the service starts one ready request immediately. Under (b) it immediately starts all compatible requests already ready. Under (c) it can briefly wait for more compatible requests before starting. A worked question can compare **(a) with (b)** to study grouping without a deliberate wait, then **(b) with (c)** to study allowing the wait. The question holds the requests, arrival schedule, hardware, and other applicable conditions fixed. Here the labels help the reader select the right comparison twice.
 
 ### Sentence length and openings
 
@@ -155,7 +174,7 @@ Choose the opening words for what the reader needs first. Start with the actor w
 | Put a restriction where the reader first needs it. | “The 2 groups gave the same average rating. This was true only among customers who completed the survey.” | “Among customers who completed the survey, the 2 groups gave the same average rating.” The reader knows the population before comparing the ratings. |
 | Keep a deliberate repetition. | “With 5 reviews, one new rating can move the average substantially. With 500 reviews, the same rating moves it much less.” | Keep both openings. The repeated “With” directs attention to the changed input. Varying the opening here would make comparison harder. |
 
-Try the paragraph on a first read. When two sentences repeat an action, identify the fact or handoff each supplies. Keep a repeated actor or term that resolves a reference. Combine or cut a repeated proposition if nothing needed for the next inference is lost. For example, “The analyst has the receipt. The analyst can read the receipt. The receipt identifies the transaction to look up” can become “The analyst uses the transaction number on the receipt to look up the sale.” If the source of the receipt was unclear, retain the sentence explaining who sent it. At a consequential comparison, try a common lead-in and parallel clauses or labeled lines, then check that the distinguishing words are visible on a skim. A qualification essential to the comparison belongs in the main explanation.
+Try the paragraph on a first read. When two sentences repeat an action, identify the fact or handoff each supplies. Keep a repeated actor or term that resolves a reference. Combine or cut a repeated proposition if nothing needed for the next inference is lost. For example, “The analyst has the receipt. The analyst can read the receipt. The receipt identifies the transaction to look up” can become “The analyst uses the transaction number on the receipt to look up the sale.” If the source of the receipt was unclear, retain the sentence explaining who sent it. At a consequential comparison, try parallel clauses or descriptive names, using labels only for a genuine later reference, then check that the distinguishing words are visible on a skim. A qualification essential to the comparison belongs in the main explanation.
 
 #### Choose a sentence form for the inference
 
@@ -279,7 +298,7 @@ For a textbook section (`##`), name the concept being introduced. Prefer 1–4 w
 
 ## Forecasting counts and transitions
 
-Use `(a)–(c)` or `(i)–(iii)` for a small set of consequential choices that later passages develop. Keep the choices parallel, reuse their names when they return, and check where each is resolved. Everyday lists can stay in ordinary prose.
+A count can help the learner keep track of cases. Use the [comparison guidance](#make-the-relationship-visible) to choose how to present them. Track the actual names back to the decisions or calculations that use them.
 
 When the reader must track a set of cases or steps, give its size if known and distinguish the items clearly. Use a short list for parallel cases and a numbered sequence when order matters. For example, “Two choices determine the estimate: which reviews count and how much weight each gets.” The count lets the reader check whether both choices have been covered. Keep a linked calculation intact in prose when a list would hide the dependence. At a transition, identify the result that carries forward, the next question, and why it follows. Supply only the part missing from the adjacent prose or heading.
 
