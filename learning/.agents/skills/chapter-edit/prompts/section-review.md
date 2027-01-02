@@ -13,7 +13,7 @@ Learner: <prior knowledge and one section question>
 Context: <preceding result, relevant definitions and symbols, running-example state, next dependency>
 Check: <one named rule family; specific subset for a long passage>
 Evidence if needed: <each original passage and locator needed for the claim, versions, assumptions, units, and unresolved facts>
-Protected: <facts, labels, quotations, code, equations, exercise answers, or other user edits>
+Protected: <specific source or figure identifiers, referenced case labels, quotations, facts, code, equations, actual graded controls/keys, or user-protected text>
 For repairs only: <accepted IDs, exact scope per ID, acceptance check, other pending work>
 ```
 
@@ -34,6 +34,8 @@ For [emphasis](../../writing-rules/SKILL.md#emphasis-and-stress), first skim the
 On a first read, mark where you first had to reinterpret a clause, actor, term or comparison. For repeated sentences, identify what each contributes and try deleting only the repeated proposition. Keep the actor or term when repetition establishes a handoff. For paired outcomes or alternatives, try a common lead-in and parallel clauses or names. Read the distinguishing words on a skim, then read the full claim including its conditions. Keep the simpler arrangement that preserves the inference. Report the first difficulty, the smallest repair, and what meaning would be lost by the wrong repair.
 
 For a consequential comparison, test a second explanation consistent with the evidence, or identify what rules it out. State what both alternatives can already do. If two features change together and the text attributes the outcome to one, ask for the missing matched case or limit the conclusion to the complete alternatives. Give the object, denominator, interface or clock where it matters.
+
+Classify the passage before protecting its markers. Ordinary prose with a bullet and a typed letter is still prose. A source-panel reference, a later citation of a case, an actual grading control or an explicit instruction supplies a reason to protect a label. For a narrative pair that is only called by name afterward, return an exact **label-free replacement** in prose or with descriptive names. If only an excerpt is available, also ask the editor to search the rest of the chapter before applying the change. Give both the local remedy and the limited scope of the search. When a later use is present, quote it and retain the identifier with one native marker. An imagined exercise or cross-reference cannot establish protection.
 
 If a policy depends on when inputs are available, test the stated controls as well as the policy descriptions. Could the very same inputs be ready at different times or in a different order in the two tests? Quote where the text fixes the timing at the boundary that matters. If it does not, identify the missing condition separately from any other differences between policies. Propose a matched test or narrow the inference. Do not add a timing control as though it had been observed.
 

@@ -43,6 +43,8 @@ Return the mapping itself for each completed slice in a form the writer can reta
 
 ## Draft the motivation
 
+Recover the accepted case itself before drafting. A case ID alone does not tell a fresh worker where the information came from, who supplied it, who needs it, or what the writer fixed. If the brief refers to an earlier map outside your context, ask for it or the relevant passage. Keep the people and the handoff that made the case work when shortening the text. Check that the delivered opening still lets a first-time reader follow the interaction without borrowing a fact from your private notes.
+
 Before drafting, describe the sequence privately in ordinary language. Show how the person communicates their need, what they actually observe before they can act, and the point at which the answer becomes useful. Then identify what reaches the decision-maker and why they would consider this particular change. Use the [opening guidance](../../writing-rules/SKILL.md#what-belongs-in-the-motivating-example) to put those links in the learner's text. Give the decision before the test setup. Show how a possible benefit for the system could help or hurt this person. Leave the direction and size of an unmeasured effect open. If the overview can teach the exact mechanism later, a short concrete explanation here is enough.
 
 On this later assignment the case is already chosen. Obtain the audience, learning goal, chosen setting, what the person observes, the consequential decision, the section outline and the boundary between illustrative assumptions and source-supported claims. For a revision, ask for the passage that lost the reader and their specific difficulty. Use numbered model inputs only when the reader needs them to grasp the initial choice.
