@@ -177,7 +177,7 @@ For example, a text editor can save the same edits in either of 2 ways.
 
 The next paragraph can now ask why waiting for a pause reduces the number of writes and which changes remain unsaved during the wait. The editor checks whether the reader can identify the alternatives, what stays fixed, and which one the explanation concerns. A quota for punctuation or lists cannot test that.
 
-**Keep labels for a genuinely branching comparison.** Suppose a later lesson varies 3 policies. Under (a) the service starts one ready request immediately. Under (b) it immediately starts all compatible requests already ready. Under (c) it can briefly wait for more compatible requests before starting. A worked question can compare **(a) with (b)** to study grouping without a deliberate wait, then **(b) with (c)** to study allowing the wait. The question holds the requests, arrival schedule, hardware, and other applicable conditions fixed. Here the labels help the reader select the right comparison twice.
+**Keep labels for a genuinely branching comparison.** Suppose a later lesson varies 3 policies. Under (a) the service starts one ready request immediately. Under (b) it starts immediately and groups the compatible requests it can process at that instant. Under (c) it can briefly wait for more compatible requests before starting. A worked question can compare **(a) with (b)** to study grouping without a deliberate wait, then **(b) with (c)** to study allowing the wait. The question holds the requests, arrival schedule, hardware, and other applicable conditions fixed. Here the labels help the reader select the right comparison twice.
 
 ### Sentence length and openings
 
