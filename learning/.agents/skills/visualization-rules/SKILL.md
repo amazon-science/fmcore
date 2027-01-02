@@ -23,6 +23,8 @@ The main writer opens the actual image in the rendered motivating subsection at 
 
 ## Briefing a figure worker
 
+For the assigned reader task, identify what the picture alone establishes at reading size and what the prose must still supply before the reader can act. Put a necessary label or spatial relation in the figure when it can show that relation more clearly. Keep the person's goal and any invisible condition in the prose. Check them together where the learner first uses the image.
+
 Give the worker this skill path, the learning question and reader prerequisites, the selected running example and fixed inputs, the section brief, the passage immediately before and after the figure, and the exact source passages or data. Include the figure's job, units, notation, established colors, and the label or comparison the learner should notice. Supply paths the worker can actually open. An inherited conversation may help; check that the worker has the required inputs even when the harness supports inheritance.
 
 Ask the worker to describe what the reader can infer from the figure and return the editable source, render, verified inputs, and any uncertain mapping. Have the main writer inspect the render at reading size alongside its surrounding prose and check labels, scope, and the decision it supports. Use `fletcher-diagram` for drawing diagrams and the plotting instructions below for data figures.
